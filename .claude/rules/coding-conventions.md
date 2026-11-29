@@ -17,3 +17,22 @@
 - **ViewModel**: `XxxxViewModelContract.kt` / `XxxxViewModel.kt` / `MockXxxxViewModel.kt`
 - **UseCase**: `XxxxUseCaseContract.kt` / `XxxxUseCase.kt`
 - **Repository**: `XxxxRepositoryContract.kt` / `XxxxRepository.kt`
+
+---
+
+## 判定基準（rules-reviewer）
+
+**チェック対象ファイル**: `*ViewModel.kt` / `*ViewModelContract.kt` / `Mock*ViewModel.kt` / `*UseCase.kt` /
+`*UseCaseContract.kt` / `*Repository.kt` / `*RepositoryContract.kt` / `*DataSource*.kt` / `*.common.kt` /
+`*.android.kt` / `*.ios.kt` / Room の `*Entity.kt` / `*Dao.kt` / `RamenNoteDatabase*.kt` / `DataModule.common.kt`
+
+| ID | 区分 | チェック項目 |
+|---|---|---|
+| CC-1 | 必須 | 新規 ViewModel に Contract・実装・Mock の3点セットが揃っている |
+| CC-2 | 必須 | ViewModel の状態が private `MutableStateFlow` + public `StateFlow` で公開されている |
+| CC-3 | 必須 | UseCase が Contract + 実装で、`operator fun invoke()` で呼び出し、結果を `RunStatus<T>` でラップしている |
+| CC-4 | 必須 | Repository が Contract + 実装で、Entity ↔ Domain モデル変換を担っている |
+| CC-5 | 必須 | 各層が Contract 経由で依存し、実装クラスを直接参照していない |
+| CC-6 | 必須 | ファイル命名規則（`Xxxx.common.kt` / `XxxxViewModelContract.kt` 等）に沿っている |
+| CC-7 | 必須 | Room の Entity・スキーマを変更した場合、DB バージョンの更新と `DataModule.common.kt` へのマイグレーション追加が差分に含まれている |
+| CC-8 | 推奨 | UseCase が単一責任（1操作）になっている |

@@ -10,3 +10,10 @@ ktlint 対象外: テストコード、ビルド出力、Gradle ファイル、s
 ./gradlew ktlintCheck                            # lint チェック
 ./gradlew ktlintFormat                           # lint 自動修正
 ```
+
+---
+
+## 判定基準（rules-reviewer）
+
+**チェック対象ファイル**: なし（rules-reviewer の判定対象外）。整形・lint は pre-commit の `ktlintFormat` と
+`ktlintCheck` が機械的に担うため、レビューでは扱わない。

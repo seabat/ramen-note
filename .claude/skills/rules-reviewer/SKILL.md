@@ -1,161 +1,113 @@
 ---
 name: rules-reviewer
-description: .claude/rules/ 配下のコーディング規約（coding-conventions / di-koin / navgraph-preview / platform-specific / ai-implementation / secrets）に、現在の差分（git diff）が準拠しているかレビューする。
-disable-model-invocation: true
+description: .claude/rules/ 配下の全ルール（コーディング規約・UI/UX・Compose/KMP の落とし穴・過去のデグレ再発防止チェック等）に、現在の差分（git diff）が準拠しているかを各ルールの「判定基準」節に従ってレビューする。commit 前のルール準拠確認、pre-commit フック、code-reviewer エージェントから呼ばれる。
 allowed-tools: Read, Glob, Bash
 ---
 
 # ルール準拠レビュー
 
-`.claude/rules/` に定義されたコーディング規約に、現在の差分が準拠しているかを静的にレビューする。
-すべての出力は日本語で行う。
+`.claude/rules/` に定義されたルールに、現在の差分が準拠しているかを静的にレビューする。
+すべての出力は日本語で行う。**このスキルは修正を行わない**（指摘と修正案の提示のみ）。
 
-## 対象範囲
+判定基準（どのファイルが対象か・何を確認するか・必須か推奨か）は**各ルールファイル側**に持たせている。
+本スキルはそれを読んで機械的に適用するだけなので、ルールを追加・変更しても本ファイルの変更は不要。
 
-以下の6ルールのみを対象とする。それ以外（`ktlint.md` / `dependencies.md`）は
-自動化済み・対象外のためレビューしない。
+---
 
-- `coding-conventions.md`
-- `di-koin.md`
-- `navgraph-preview.md`
-- `platform-specific.md`
-- `ai-implementation.md`
-- `secrets.md`
+## 引数
 
-> `secrets.md` は Hook（`.claude/settings.json` の PreToolUse）が `local.properties` /
-> `google-services.json` / `.env` への**編集そのもの**を既にブロックしているが、Hook はファイルパスしか
-> 見ないため「コード内への秘密情報のベタ書き」までは防げない。このすり抜けを検知するために
-> 対象に含める（他の5ルールとは異なり、ファイルの構造・命名規則ではなく**diffの内容**を確認する）。
+| 引数 | 意味 |
+|---|---|
+| `--staged` | `git diff --cached` のみを対象にし、最終行に判定マーカーを出力する（`.githooks/pre-commit` 用） |
+| `--base <branch>` | 未 commit の変更がない場合の比較基準ブランチ（例 `1.5.0`） |
 
 ---
 
 ## ステップ1: 差分の取得
 
-**引数に `--staged` が指定されている場合**（`.githooks/pre-commit` からの自動呼び出しを想定）は、
-以下の判定を行わず `git diff --cached` のみを無条件にレビュー対象にする。これから commit される
-内容だけを見るべきで、commit に含まれない未ステージの変更まで対象にすると誤ってブロックしうるため。
+**`--staged` 指定時**は `git diff --cached` のみを無条件に対象にする（commit される内容だけを見るため。
+未ステージの変更まで見ると誤ってブロックしうる）。
 
-```bash
-git diff --cached              # --staged 指定時は常にこれ
-```
+**それ以外**は `git status --porcelain` を確認する。
 
-**引数がない場合**（対話的な呼び出し）は、以下の判定を行う。
-
-```bash
-git status --porcelain
-```
-
-- **出力があれば**（未コミットの変更がある）→ `git diff HEAD` でその内容をレビュー対象にする
-- **出力がなければ** → `git diff main...HEAD` で現在ブランチと main の差分をレビュー対象にする
-
-```bash
-git diff HEAD                  # 未コミットがある場合
-git diff main...HEAD           # ない場合（ブランチ全体）
-```
+- 出力があれば（未 commit の変更がある）→ `git diff HEAD`
+- 出力がなければ → `git diff <基準>...HEAD`。基準は `--base` 指定があればそれ、なければ現在ブランチの
+  分岐元を推定する（`main` と `X.Y.Z` 形式のブランチそれぞれと `git merge-base` を取り、
+  最も新しい分岐点を持つブランチを基準にする。推定した基準は報告に明記する）
 
 > 新規追加ファイル（untracked）は `git diff` に出ないため、`git status --porcelain` の `??` 行から
-> 別途対象に含める。
+> 別途対象に含め、内容を Read で確認する。
 
 ---
 
-## ステップ2: 対象ルールの判定
+## ステップ2: ルールと判定基準の読み込み
 
-差分に含まれるファイルパスを、以下のパターンと照合する。**マッチしないルールは「対象外」として
-スキップし、チェック項目は列挙しない。**
+1. `.claude/rules/*.md` を Glob ですべて列挙する
+2. 各ファイルの「## 判定基準（rules-reviewer）」節を読む。この節を持たないファイルは対象外とする
+3. 節内の「**チェック対象ファイル**」と、差分に含まれるファイルパス・内容を照合する
+   - 対象が「なし」と明記されたルールはスキップする
+   - `regression-patterns.md` のように、セクションごと（`CHECK-N`）に対象ファイルが書かれている
+     ルールは、セクション単位で照合する
+4. 該当しないルール（セクション）は「対象外」とし、チェック項目は列挙しない
 
-| ルール | 対象ファイルパターン |
+判定の根拠を理解するため、該当したルールは判定基準節だけでなく**本文も読む**こと。
+
+---
+
+## ステップ3: チェックの実施
+
+該当したルールのチェック項目を、**差分で追加・変更された行**に対して確認する。
+変更されていない既存行の違反は対象外とする（既存コードに残る違反で commit が止まらないようにするため）。
+ただし「Contract・実装・Mock が揃っているか」「DI に登録されているか」のように、変更が既存ファイルとの
+整合を要求する項目は、必要な範囲で既存ファイルも読んで判定する。
+
+各項目を次のように判定する。
+
+| 判定 | 意味 |
 |---|---|
-| `coding-conventions` | `*ViewModel.kt` / `*ViewModelContract.kt` / `Mock*ViewModel.kt` / `*UseCase.kt` / `*UseCaseContract.kt` / `*Repository.kt` / `*RepositoryContract.kt` / `*DataSource*.kt` / `*.common.kt` / `*.android.kt` / `*.ios.kt` / Room の Entity・Migration |
-| `di-koin` | `ViewModelModule.kt` / `DomainModule.kt` / `DataModule.common.kt` / `UiModule.common.kt`、または新規 ViewModel・UseCase・Repository・DataSource ファイルの追加 |
-| `navgraph-preview` | `*Screen.kt` |
-| `platform-specific` | `androidMain/` または `iosMain/` 配下の `*.android.kt` / `*.ios.kt`、`iosApp/` 配下の Swift 実装 |
-| `ai-implementation` | `ShopAiDataSource*` および Firebase AI Logic 呼び出しを含む UseCase・ViewModel |
-| `secrets` | `*Config*.kt` / `*Repository*.kt` / `*DataSource*.kt`（秘密情報を扱いやすい箇所）、`build.gradle.kts`、および `local.properties` / `google-services.json` / `.env` 自体が diff に含まれる場合 |
-
----
-
-## ステップ3: 該当ルールのチェック実施
-
-対象と判定したルールについてのみ `.claude/rules/<ルール名>.md` を読み込み、以下のチェック項目に沿って
-差分の内容を確認する。各項目を ✅ PASS / ❌ FAIL / ⚠️ 要確認 で判定する。
-
-### coding-conventions
-
-- ViewModel: Contract + 実装 + Mock の3点セットが揃っているか
-- ViewModel の状態は private `MutableStateFlow` + public `StateFlow` になっているか
-- UseCase: Contract + 実装が揃い、単一責任（1操作）か。`operator fun invoke()` で呼び出しているか。
-  結果を `RunStatus<T>` でラップしているか
-- Repository: Contract + 実装が揃い、Entity ↔ Domain モデル変換を担当しているか
-- ファイル命名規則（`Xxxx.common.kt` / `.android.kt` / `.ios.kt`、`XxxxViewModelContract.kt` 等）に
-  沿っているか
-- 各層が Contract（インターフェース）経由で依存しており、実装クラスを直接参照していないか
-
-### di-koin
-
-- 新規追加された ViewModel・UseCase・Repository・DataSource が、対応する DI モジュールファイルに
-  登録されているか
-- 登録方法（`viewModel { }` / `single<Contract> { Impl(...) }` 等）が規約通りか
-
-### navgraph-preview
-
-- `@Preview` の import が `androidx.compose.ui.tooling.preview.Preview` か
-  （`org.jetbrains.compose.ui.tooling.preview.Preview` になっていないか）
-- 画面 Composable に `@NavDestination` と `@NavPreview` が付与されているか
-
-### platform-specific
-
-- androidMain 側（または Contract 実装）を変更した場合、iosMain・`iosApp/` の Swift 実装にも
-  同等の変更が差分に含まれているか。片方のみの変更であれば ⚠️ 要確認として指摘する
-
-### ai-implementation
-
-- バックエンドが `GenerativeBackend.agentPlatform(...)` か（`vertexAI()` を使っていないか）
-- モデル名・`location = "global"` が明示されているか
-- `thinkingConfig { thinkingBudget = 0 }` が設定されているか
-- `maxOutputTokens` が設定されているか（絞りすぎで JSON が切れる値になっていないか）
-- `responseMimeType = "application/json"` + `responseSchema` で構造化出力しているか
-- パース失敗時に例外を投げず、空のドメインモデルを返しているか
-- キャッシュ参照 → ミス時のみ API 呼び出し → 成功時のみ保存、の順序になっているか
-- 多重実行ガード（実行中の再呼び出し防止）があるか
-
-### secrets
-
-- 追加・変更された行に、API キーやトークンらしき文字列リテラルが直接ハードコードされていないか
-  （`BuildSecrets.UNSPLASH_ACCESS_KEY` / `BuildSecrets.GOOGLE_MAPS_API_KEY` のように
-  `BuildSecrets.*` 経由の参照になっているか）
-- 新しい秘密情報を追加する変更であれば、`local.properties` → `generateBuildSecrets` タスク →
-  `BuildSecrets.kt` 自動生成 → `BuildSecrets.XXX_KEY` 参照という既存パターンに従っているか
-- diff（`git status --porcelain` の結果を含む）に `local.properties` / `google-services.json` /
-  `.env` 自体が追加・変更として含まれていないか（Hook をすり抜けているケースの検知）
+| ✅ PASS | 項目を満たしている |
+| ❌ FAIL | **必須**項目に違反している |
+| ⚠️ WARN | **推奨**項目に違反している、または必須項目だが差分だけでは判断できない |
+| - | 差分がその項目に関係しない |
 
 ---
 
 ## ステップ4: 結果の報告
 
-ルールごとに見出しを立て、対象外・PASS・FAIL・要確認を報告する。FAIL・要確認には具体的な
-問題箇所（ファイルパス・該当箇所）と修正案を示す。**このスキルでは修正の実施は行わない**
-（提示のみ。実際の編集はユーザーの承認を得てから別途行う）。
+ルールごと（`regression-patterns.md` は `CHECK-N` ごと）に見出しを立て、対象外・PASS・FAIL・WARN を報告する。
+FAIL・WARN には**項目 ID**・問題箇所（ファイルパス・該当箇所）・修正案を示す。
 
-**引数に `--staged` が指定されている場合**は、上記の報告に加えて**必ず最後の1行**に以下の
-いずれかを出力する（`.githooks/pre-commit` がこの行を機械的に判定するため、文言・大文字小文字を
-変えないこと）。要確認（⚠️）は commit を止めるほどではないため PASS 扱いとし、FAIL が1件でも
-あれば FAIL とする。
+```
+## ルール準拠レビュー結果（比較基準: git diff HEAD）
+
+### coding-conventions
+| ID | 判定 | 詳細 |
+|----|------|------|
+| CC-1 | ✅ PASS | ShopViewModel は Contract + 実装 + Mock が揃っている |
+
+### di-koin
+| ID | 判定 | 詳細 |
+|----|------|------|
+| DI-1 | ❌ FAIL | ShopUseCase が DomainModule.kt に未登録 |
+修正案: single<ShopUseCaseContract> { ShopUseCase(get()) } を追加
+
+### ui-ux
+| ID | 判定 | 詳細 |
+|----|------|------|
+| UX-5 | ⚠️ WARN | ShopScreen.kt: Color.Blue を直書き。colorScheme.primary を推奨 |
+
+### regression-patterns / CHECK-1
+(対象外: 差分に HistoryScreen.kt が含まれないため)
+
+### 集計
+FAIL: 1 / WARN: 1
+```
+
+**`--staged` 指定時**は、上記に加えて**必ず最後の1行**に次のいずれかを出力する。
+`.githooks/pre-commit` がこの行を機械的に判定するため、文言・大文字小文字を変えないこと。
+WARN は commit を止めないため PASS 扱いとし、FAIL が1件でもあれば FAIL とする。
 
 ```
 RULES_REVIEW_RESULT: PASS
 RULES_REVIEW_RESULT: FAIL
-```
-
-出力フォーマット例:
-
-```
-## coding-conventions
-✅ PASS - ShopViewModel は Contract + 実装 + Mock の3点セットが揃っている
-
-## di-koin
-❌ FAIL - ShopUseCase が DomainModule.common.kt に未登録
-  修正案: single<ShopUseCaseContract> { ShopUseCase(get()) } を追加
-
-## navgraph-preview
-(対象外: 差分に *Screen.kt が含まれないため)
 ```

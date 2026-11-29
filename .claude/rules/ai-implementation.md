@@ -81,3 +81,21 @@
 - 過去に iOS 側がモデル更新（gemini-2.5-flash → gemini-3.1-flash-lite 移行）に追従できておらず、
   廃止直前のモデルを使い続けたことで `FirebaseAILogic.GenerateContentError` が発生した事例がある
   （2026-09-25、`.claude/skills/regression-test-runner/test-case.md` iOS No.5 参照）。
+
+---
+
+## 判定基準（rules-reviewer）
+
+**チェック対象ファイル**: `ShopAiDataSource*`、`iosApp/**/IosShopAiDataSource.swift`、Firebase AI Logic を
+呼び出す UseCase・ViewModel、`shop_ai_cache` 関連の Entity・Dao・Repository
+
+| ID | 区分 | チェック項目 |
+|---|---|---|
+| AI-1 | 必須 | Android のバックエンドが `GenerativeBackend.agentPlatform(location = "global")`（`vertexAI()` / `googleAI()` ではない） |
+| AI-2 | 必須 | iOS のバックエンドが `.vertexAI(location: "global")`（Swift SDK に `agentPlatform` 相当が追加されるまで） |
+| AI-3 | 必須 | モデル名・`thinkingBudget = 0`・`maxOutputTokens` が Android と iOS で一致している |
+| AI-4 | 必須 | `responseMimeType = "application/json"` + `responseSchema` で構造化出力している |
+| AI-5 | 必須 | パース失敗時に例外を投げず、空のドメインモデルを返している |
+| AI-6 | 必須 | キャッシュ参照 → ミス時のみ API 呼び出し → 成功時のみ保存、の順序になっている |
+| AI-7 | 必須 | ViewModel の生成トリガーに多重実行ガード（`RunStatus.Loading` 中の再呼び出し防止）がある |
+| AI-8 | 推奨 | `maxOutputTokens` が想定出力に対して十分な余裕を持っている（現状 512。これより小さくしていないか） |

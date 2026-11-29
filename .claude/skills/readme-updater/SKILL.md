@@ -68,7 +68,7 @@ allowed-tools: Read, Glob, Edit
 | `agent-name`   | エージェントの目的と動作の概要（1〜2文） |
 ```
 
-- テーブルの直後に、チェック項目を持つエージェント（regression-reviewer など）は
+- テーブルの直後に、チェック項目を持つエージェント・スキル（rules-reviewer など）は
   チェック項目テーブルと追記方法の説明を続ける
 
 ### Hooks テーブル
