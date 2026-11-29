@@ -1,41 +1,59 @@
 ---
 name: regression-test-runner
-description: ramen-note のリグレッションテストを Android / iOS の実機・シミュレータ上で実際に操作して実行する。test-case.md のテストケースを現在のコードと照合して自動で追加・更新した上で、android-ui-operator / ios-ui-operator を呼び出して検証し、結果を記録する。
-disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent
+description: ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android / iOS のエミュレータ・シミュレータ上で実際に操作して実行する。test-case.md のテストケースを現在のコードと照合して追加・更新（棚卸し）し、差分から影響しうるケースを選定する選定モード（--affected）と、指定ケースを実行して結果を記録する実行モードを持つ。手動での全件実行や、開発フローのテスト工程（tester エージェント）から使う。
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 ---
 
 # リグレッションテスト実行
 
-`test-case.md`（本スキルと同じディレクトリ）に定義されたテストケースを、実機/シミュレータを
-実際に操作して検証し、結果を記録する。すべての出力は日本語で行う。
+`test-case.md`（本スキルと同じディレクトリ）に定義されたテストケースを、端末を実際に操作して検証し、
+結果を記録する。すべての出力は日本語で行う。
 
-このスキルは**手動呼び出し専用**（`disable-model-invocation: true`）。実機/シミュレータ操作を
-伴う重い処理のため、他の変更をトリガーに自動起動することはない。
+**目的は既存機能のデグレ確認**。今回の設計・実装が受け入れ条件を満たすかの確認（受け入れテスト）は
+`acceptance-test` スキルが担い、本スキルはその後に実行する。
 
-**トークン節約（全ケース実行時）**: 引数なし・複数No.指定などで実行件数が多い場合、UI階層ダンプや
-ビルドログで手元の会話コンテキストが肥大化しやすい。Android・iOS それぞれを `Agent` ツール
-（`subagent_type: "fork"`）でバックグラウンド実行し、各フォークには本ファイルと `test-case.md` の
-該当プラットフォーム表の内容、対象デバイス、実行順序（前提条件の依存関係を考慮した順）を明示した上で、
-`test-case.md` 自体は編集させず結果の要約のみを返させる。呼び出し元は両フォークの結果を受け取ってから
-`test-case.md` に反映する。単一ケースの再実行など軽量な場合はこの限りではなく、直接実行してよい。
+標準端末・テストデータの接頭辞・スクリーンショットの保存先は、プロファイル `.claude/dev-flow.md` の
+「プラットフォーム」節に従う。
 
 ---
 
-## 引数の解釈
+## 引数
 
-呼び出し時の引数で対象範囲を絞り込める。
-
-- 引数なし → 全プラットフォーム（Android・iOS）・全ケースが対象
-- `android` / `ios` → 対象プラットフォームを限定
-- カンマ区切りの数値（例 `3,5`）→ 対象 No. を限定
-- プラットフォームと No. は併用可能（例 `ios 3,5` で iOS の No.3・5 のみ）
+| 引数 | 意味 |
+|---|---|
+| なし | 全プラットフォーム（Android・iOS）・全ケースを実行（手動での全件リグレッション） |
+| `android` / `ios` | 対象プラットフォームを限定 |
+| カンマ区切りの数値（例 `3,5`） | 対象 No. を限定。プラットフォームと併用可（例 `ios 3,5`） |
+| `--affected [--base <branch>] [--design <設計書パス>]` | **選定モード**。棚卸し（ステップ1）と影響ケースの選定（ステップ2）だけを行い、実行はしない |
+| `--skip-inventory` | ステップ1（棚卸し）を省略する。選定モードで棚卸し済みのケースを実行するときに使う |
+| `--device` | Android で物理端末を使う（プロファイルで許可されている場合のみ） |
 
 対象外のケースは今回スキップとし、結果列は変更しない。
+
+### 開発フローからの呼ばれ方
+
+| 呼び出し元 | 引数の例 | 内容 |
+|---|---|---|
+| tester（モード A・1体） | `--affected --base 1.5.0 --design docs/design/1.5.0-xxx.md` | 棚卸しと影響ケースの選定 |
+| tester（モード B・プラットフォームごと） | `android 1,5,22 --skip-inventory` | 選定されたケースの実行と記録 |
+
+---
+
+## 実行方式（直接実行 / fork）
+
+- **プラットフォームが1つに限定されている場合は、fork せず自分で直接実行する。**
+  サブエージェント（tester 等）の中では Agent ツールが使えないため、必ずこの方式になる
+- 対話中のメインセッションで、両プラットフォーム・多数のケースを実行する場合に限り、Android・iOS それぞれを
+  `Agent` ツール（`subagent_type: "fork"`）でバックグラウンド実行してよい（UI 階層ダンプやビルドログで
+  コンテキストが肥大化するのを防ぐため）。各フォークには本ファイルと `test-case.md` の該当プラットフォーム表、
+  対象デバイス、実行順序（前提条件の依存関係を考慮した順）を明示し、`test-case.md` 自体は編集させず
+  結果の要約のみを返させる。呼び出し元は両フォークの結果を受け取ってから `test-case.md` に反映する
 
 ---
 
 ## ステップ1: テストケースの棚卸し（自動追加・更新）
+
+`--skip-inventory` 指定時は省略する。
 
 1. `test-case.md` を読み込む
 2. 対象プラットフォームの画面構成を確認する
@@ -44,77 +62,90 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent
 3. test-case.md に記載済みの No. が対応する機能と突き合わせ、新規画面・新規 CRUD 機能で対応する
    ケースがなければ、既存の表記（No. / 目的 / 手順 / 期待 / 結果）に倣って追加する。既存ケースの
    手順が実装と乖離していれば更新する
+   - `--design` で設計書が渡された場合は、その「受け入れテスト」節のケースのうち、**今後もデグレ確認すべき
+     もの**（新規画面・新規 CRUD など、機能の中核を確かめるケース）を新しい No. として追加する。
+     細かな境界値や一時的な確認は追加しない（リグレッションの肥大化を防ぐため）
    - `.claude/rules/regression-patterns.md` に新たな `CHECK-N` が追記されていれば、対応する
      専用ケースが test-case.md にあるか確認し、なければ追加する
    - Android と iOS で同一シナリオは同じ No. で対応させる（片方にしかない機能は欠番でよい）
-4. 追加・更新した内容があれば `test-case.md` を保存し、内容をステップ6の最終報告に含める。
-   変更がなければそのまま次へ進む
-   - **ユーザーへの事前確認は不要**。自律的に追加・更新して実行まで進め、事後にまとめて報告する
+   - データを登録する手順では、入力値にプロファイルのテストデータ接頭辞（`[test]`）を付ける
+4. 追加・更新した内容があれば `test-case.md` を保存し、内容を最終報告に含める
+   - **ユーザーへの事前確認は不要**。自律的に追加・更新して進め、事後にまとめて報告する
 
 ---
 
 ## ステップ2: 実行対象の決定
 
+### 通常
+
 引数の解釈に従い、実行するプラットフォームと No. の一覧を確定する。
+
+### 選定モード（`--affected`）
+
+差分からデグレが起こりうるケースだけを選ぶ。
+
+1. **差分を取る**: `git diff --name-only <base>...HEAD`、未 commit の変更（`git diff --name-only HEAD`）、
+   untracked ファイルを合わせる。`--base` がなければ `feature-branch` スキルの推定規則で起点を決める
+2. **変更ファイルから影響する画面・機能を特定する**
+
+   | 変更ファイル | 影響範囲の求め方 |
+   |---|---|
+   | `*Screen.kt` | その画面 |
+   | ViewModel | それを使う画面 |
+   | UseCase・Repository・DataSource | 呼び出し元を Grep でたどり、最終的に使う画面すべて |
+   | 共通コンポーネント（`ui/components/`・`ui/screens/componens/`） | それを使う画面すべて |
+   | Entity・Dao・マイグレーション | そのデータを登録・表示・編集・削除する全ケース |
+   | ナビゲーション定義・DI モジュール | 画面遷移を含むケース全般 |
+   | 依存バージョン（`libs.versions.toml` 等）・ビルド設定 | 全件を推奨（選定理由にその旨を書く） |
+   | テストコード・ドキュメントのみ | 対象なし |
+
+3. **画面・機能をケースに対応づける**: `test-case.md` の目的・手順と、`recipe.md` の画面遷移マップ
+   （画面名と表示ラベルの対応）を照合して No. を選ぶ
+4. **前提ケースを加える**: 選んだケースが他のケースで作るデータを前提とする場合（例: 編集・削除は登録が前提）、
+   その前提ケースも加える
+5. **CHECK-N 対応ケースを加える**: `regression-patterns.md` の各 `CHECK-N` の「チェック対象ファイル」に
+   差分が当たる場合、対応する専用ケースを必ず加える
+6. **プラットフォームごとに整理する**: 片方にしかない No. は、そのプラットフォームだけに入れる
+
+選定モードはここで終了し、ステップ7の「選定結果」形式で返す（ステップ3以降は実行しない）。
 
 ---
 
-## ステップ3: ビルド・起動
+## ステップ3: 端末の準備・ビルド・起動
 
-対象プラットフォームごとに、実行前に必ずアプリをビルド・インストール・起動する
-（`android-ui-operator` / `ios-ui-operator` の操作ループに入る前に完了させておく）。
+対象プラットフォームごとに、各操作スキルの `recipe.md`「起動手順」に従って、端末の決定 → ビルド・
+インストール → アプリ起動を行う（本スキルではコマンドを再定義しない）。
 
-**トークン節約**: `./gradlew` / `xcodebuild` はどちらも成功時・失敗時ともに大量の冗長なログを出す。
-生ログをそのままコンテキストに読み込まず、必ずログファイルに保存した上で要点だけを `grep` で抽出する
-（失敗時のみログファイル該当箇所を読みに行く）。
-
-### Android
-
-```bash
-adb devices
-./gradlew :androidApp:installDebug 2>&1 | tee /tmp/android_install.log | grep -E "BUILD (SUCCESSFUL|FAILED)|FAILURE|error:" || true
-adb shell monkey -p dev.seabat.ramennote -c android.intent.category.LAUNCHER 1
-```
-
-### iOS
-
-```bash
-xcrun simctl list devices booted   # 起動中デバイスを確認。0台なら iPhone 17 を起動、複数ならユーザーに確認
-xcrun simctl boot "iPhone 17"      # 対象デバイスを確定してから起動（起動済みならエラーは無視）
-open -a Simulator
-osascript -e 'tell application "Simulator" to activate' \
-  -e 'tell application "System Events" to tell process "Simulator" to perform action "AXRaise" of (first window whose name contains "iPhone 17")'
-
-xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-  -destination 'platform=iOS Simulator,name=iPhone 17' build \
-  2>&1 | tee /tmp/ios_build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-# ↑ BUILD SUCCEEDED が出なければ /tmp/ios_build.log を tail -80 等で確認する
-
-APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "RamenNote.app")
-# ↑ 複数の DerivedData ディレクトリが "iosApp-*" にマッチしうるため "RamenNote.app" まで指定して一意にする
-xcrun simctl install "iPhone 17" "$APP_PATH"
-xcrun simctl launch "iPhone 17" dev.seabat.ramennote
-```
-
-デバイス選択の詳細・複数起動時の確認手順は `ios-ui-operator/SKILL.md` の「デバイス選択」を、
-SPM 解決に失敗した場合は `.claude/rules/dependencies.md` の該当セクションを参照する。
+- Android: `android-ui-operator/recipe.md`。標準は `Pixel_9` AVD、物理端末は `--device` 指定時のみ。
+  **`ANDROID_SERIAL` を必ず設定する**。ビルド済み APK があれば Gradle を起動せず `adb install -r` する
+- iOS: `ios-ui-operator/recipe.md`。標準は `iPhone 17` シミュレータ。UDID で指定する
+- 端末を決められずユーザーの判断が必要になった場合（候補が複数など）は、**ここで停止し「要確認」として返す**
+- SPM 解決に失敗した場合は `.claude/rules/dependencies.md` の該当セクションを参照する
 
 ---
 
 ## ステップ4: 各ケースの実行
 
-対象の各 No. について、以下を1件ずつ実施する。
+対象の各 No. について、前提条件の依存関係を考慮した順に、以下を1件ずつ実施する。
 
 1. `test-case.md` の「手順」に記載された操作を、Skill ツールで該当プラットフォームのスキル
    （Android は `android-ui-operator`、iOS は `ios-ui-operator`）を呼び出して実行する。
    実際の要素特定・タップ座標・キーボード操作等のプラットフォーム固有の作法は、呼び出し先の
    スキルとその `recipe.md` の判断に委ねる（本スキルでは再定義しない）
-2. 実行結果を「期待」と照合し、PASS / FAIL を判定する
-3. **前提条件となるケース（登録系など）が FAIL した場合**、それに依存する後続ケース
-   （編集・削除等）は実施せず `SKIP（前提条件未成立: No.X FAIL）` として記録する
+2. データを登録する操作では、入力値にテストデータ接頭辞（`[test]`）を付ける。編集・削除の対象には、
+   自分が登録した接頭辞付きのデータを使い、**既存データ（接頭辞なし）には触れない**
+3. 実行結果を「期待」と照合し、判定する
+
+   | 判定 | 条件 |
+   |---|---|
+   | PASS | 期待どおり |
+   | FAIL | 期待と異なる・クラッシュ・空白画面・操作不能 |
+   | 環境起因 | プロファイルの「環境起因とみなす事象」に当たる（App Check トークン未登録など） |
+   | SKIP | 前提条件となるケースが FAIL / 環境起因で実施できない |
+
 4. FAIL したケースのみ、証跡としてスクリーンショットを取得する
-   （Android: `android screen capture`、iOS: `take_screenshot` または
-   `xcrun simctl io <device> screenshot`）。本スキルと同じディレクトリの `screenshots/` 配下に
+   （Android: `android screen capture`。複数台接続時は `adb exec-out screencap -p`、iOS: `take_screenshot` または
+   `xcrun simctl io <UDID> screenshot`）。本スキルと同じディレクトリの `screenshots/` 配下に
    `<プラットフォーム>_<No>_<実行日 YYYYMMDD>.png` として保存する（ディレクトリがなければ作成する）
 5. 1件 FAIL・SKIP しても実行を中断せず、対象の全ケースを最後まで実施する
 
@@ -126,34 +157,70 @@ SPM 解決に失敗した場合は `.claude/rules/dependencies.md` の該当セ�
 
 - PASS: `PASS (YYYY-MM-DD)`
 - FAIL: `FAIL (YYYY-MM-DD): <失敗内容の要約>（[証跡](screenshots/<ファイル名>)）`
+- 環境起因: `環境起因 (YYYY-MM-DD): <理由>`
 - SKIP: `SKIP (YYYY-MM-DD): 前提条件未成立（No.X FAIL）`
 
-`test-case.md` を保存する。
+プラットフォーム表の直前にある「実行日」の行も、実行日と使用端末（例: `Pixel_9 AVD` / `iPhone 17 シミュレータ`）に更新する。
+
+**同時書き込みへの配慮**: 開発フローでは Android と iOS の担当が並行して `test-case.md` を更新しうる。
+**書き込む直前に `test-case.md` を読み直し、自分のプラットフォームの表だけを更新する**。Edit が競合で
+失敗したら、読み直して再適用する。
 
 ---
 
-## ステップ6: 実行サマリの報告
+## ステップ6: 後始末
 
-チャット上に以下を日本語でまとめる。
+- テストで登録した、接頭辞（`[test]`）付きのデータだけをアプリの操作で削除する（既存データには触れない）
+- アプリのデータ初期化はしない
+- 端末は起動したまま残す
 
-- 今回追加・更新したテストケース（ステップ1で変更があった場合。なければ「変更なし」と明記）
-- 対象範囲（プラットフォーム・No.）
-- 結果件数（PASS / FAIL / SKIP）
-- FAIL・SKIP したケースの一覧（No. / 目的 / 失敗内容 / 証跡パス）
+---
 
-出力フォーマット例:
+## ステップ7: 報告
+
+### 選定結果（選定モード）
 
 ```
-## リグレッションテスト実行結果（2026-09-23）
+## リグレッション対象の選定（基準: 1.5.0...HEAD）
 
 ### テストケースの更新
-- Android No.28 を追加（新規画面 XxxScreen 対応）
+- No.28 を追加（設計書 AT-1 を定着: 店舗の一括削除）
 
-### 実行結果（Android 全27件）
-PASS: 24 / FAIL: 1 / SKIP: 2
+### 対象ケース
+| プラットフォーム | No. |
+|---|---|
+| android | 1, 5, 9, 22, 28 |
+| ios | 1, 5, 9, 22, 28 |
+
+### 選定理由
+| No. | 理由 |
+|---|---|
+| 22 | AddAreaScreen.kt の変更（CHECK-2 の対象ファイル） |
+| 1 | No.22 の前提（エリア登録） |
+```
+
+### 実行結果（実行モード）
+
+- 今回追加・更新したテストケース（ステップ1で変更があった場合。なければ「変更なし」と明記）
+- 対象範囲（プラットフォーム・No.）と使用端末
+- 結果件数（PASS / FAIL / 環境起因 / SKIP）
+- FAIL・環境起因・SKIP のケース一覧（No. / 目的 / 内容 / 証跡パス）
+- 後始末の結果（削除したテストデータ）
+- 要確認事項（停止した場合はその理由と選択肢）
+
+```
+## リグレッションテスト実行結果（2026-09-23 / android / Pixel_9 AVD）
+
+### テストケースの更新
+変更なし（--skip-inventory）
+
+### 実行結果（Android 5件）
+PASS: 4 / FAIL: 1 / 環境起因: 0 / SKIP: 0
 
 | No. | 目的 | 結果 |
 |-----|------|------|
 | 9 | 食レポ登録 | FAIL: 「レポートする」ボタンがキーボードに隠れて反応しない |
-| 10 | 食レポ一覧表示 | SKIP: 前提条件未成立（No.9 FAIL） |
+
+### 後始末
+[test] データ 3件を削除
 ```

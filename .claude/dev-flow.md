@@ -1,0 +1,103 @@
+# dev-flow プロジェクトプロファイル（ramen-note）
+
+`/dev-flow` と開発エージェント・汎用スキル（design-doc / project-context / verify-build /
+write-unit-tests / acceptance-test / feature-branch / commit-changes / rule-update）が読む、
+**このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
+書かず、すべてここから読む。
+
+- 見出し（`## …`）と表の列名は各スキルが参照するため変更しないこと
+- 項目が存在しない・空欄の場合、その工程は「未実施（プロファイル未定義）」として報告し、フローは止めない
+
+---
+
+## 基本
+
+| 項目 | 値 |
+|---|---|
+| 言語 | 日本語（コード内コメント・commit メッセージ・PR・ドキュメント） |
+| commit メッセージ形式 | `<type>: <日本語の要約>`（type は feat / fix / refactor / perf / test / docs / chore） |
+| ルール索引 | `.claude/CLAUDE.md` の「詳細ルール（必要時に参照）」節 |
+| ルールディレクトリ | `.claude/rules/` |
+
+## ブランチ
+
+| 項目 | 値 |
+|---|---|
+| 起点ブランチの形式 | `X.Y.Z`（正規表現 `^[0-9]+\.[0-9]+\.[0-9]+$`。次バージョンの開発ブランチ） |
+| 起点が推定できない場合 | 最新の `X.Y.Z` ブランチ（ローカル・リモート）。それもなければ `main` |
+| feature ブランチ名 | 設計書の機能名と同じ kebab-case（例: `dev-flow-agents`） |
+
+## 設計書
+
+| 項目 | 値 |
+|---|---|
+| 置き場所 | `docs/design/` |
+| ファイル名 | `<起点ブランチ名>-<機能名>.md`（例: `docs/design/1.5.0-dev-flow-agents.md`） |
+
+## コマンド
+
+| 用途 | コマンド | 実行条件 |
+|---|---|---|
+| 整形 | `./gradlew ktlintFormat` | 常に |
+| 簡易検証 | `./gradlew :androidApp:assembleDebug` | 常に（実装者の引き渡し前確認） |
+| lint | `./gradlew ktlintCheck` | 常に |
+| 単体テスト | `./gradlew :sharedLogic:allTests :sharedUI:allTests` | 常に |
+| ビルド | `./gradlew :androidApp:assembleDebug` | 常に |
+| ビルド | `./gradlew :sharedUI:linkDebugFrameworkIosSimulatorArm64` | 常に（iOS の klib・SKIE 問題を検出するため必須） |
+| 追加検証 | `./gradlew :sharedUI:generatePreviewGallery` | 差分に `*Screen.kt` または `@Preview` の変更がある場合 |
+| 再実行オプション | 上記コマンドに `--rerun-tasks` を付ける | `gradle/libs.versions.toml` 等の依存を変更した場合のみ |
+
+- `:androidApp:testDebugUnitTest` は NO-SOURCE で何も実行しないため**使わない**（テストは `commonTest` にある）
+- Gradle を並列に複数起動しない（同一プロジェクトのロック競合を避ける）
+
+## 単体テスト
+
+| 項目 | 値 |
+|---|---|
+| テストの置き場所 | `sharedLogic/src/commonTest/`、`sharedUI/src/commonTest/` |
+| 必ず書く層 | UseCase、Repository、ViewModel |
+| 書かない層 | プラットフォーム固有の DataSource、Composable、Swift（受け入れテストで確認する） |
+
+## プラットフォーム
+
+| プラットフォーム | 標準端末 | 物理端末 | 操作スキル |
+|---|---|---|---|
+| android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `android-ui-operator` |
+| ios | `iPhone 17` シミュレータ | 非対応（`recipe.md` に手順なし） | `ios-ui-operator` |
+
+- 端末の起動・ビルド・インストール・アプリ起動は、各操作スキルの「起動手順」に従う
+- テストで登録するデータの接頭辞: `[test]`（終了時にこの接頭辞のデータのみ削除する。既存データには触れない）
+- 失敗時スクリーンショットの保存先: `.claude/skills/regression-test-runner/screenshots/`
+
+### 環境起因とみなす事象（差し戻さない）
+
+- AI 呼び出しが `Firebase App Check token is invalid` 等で失敗する（デバッグトークン未登録の可能性。
+  物理端末・未登録の仮想端末で発生しうる。`.claude/rules/ai-implementation.md` 参照）
+- 端末・シミュレータが起動しない、`adb` / `simctl` / Maestro MCP に接続できない
+- SPM のパッケージ解決失敗など、コード変更と無関係なビルド環境の問題（`.claude/rules/dependencies.md` 参照）
+
+## レビュー
+
+| 項目 | 値 |
+|---|---|
+| `/code-review` のレベル | `high`（差戻し2周目以降は `medium`） |
+
+- 2026-11-29 に検証: `high` はサブエージェント（code-reviewer）内で fork 実行され、Agent を使わずに完了し、
+  指摘をテキストで受け取れた。`xhigh` 以上は複数のサブエージェントを起動する前提のため、サブエージェント内では使わない
+- 結果は非同期（task-notification）で届く。呼び出し側は通知を待ってから返答すること
+
+## 役割とスキル
+
+| 役割 | スキル | 備考 |
+|---|---|---|
+| ルール検査 | `rules-reviewer` | `--base <起点ブランチ>` を渡せる |
+| リグレッション | `regression-test-runner` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory` |
+| README 更新 | `readme-updater` | `.claude/` 配下または `build.gradle.kts` を変更したとき |
+| PR 作成 | `seabat-skills:pr-create` | ユーザーの確認後のみ |
+
+## 更新運用
+
+| 区分 | 対象 |
+|---|---|
+| 直接更新してよい | `.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/skills/regression-test-runner/test-case.md` |
+| 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`、`.claude/agents/*.md`、本ファイル |

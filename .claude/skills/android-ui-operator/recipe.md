@@ -9,13 +9,58 @@
 ramen-note は Compose Multiplatform 製であり、`android layout` の出力に **`resource-id` は一切含まれない**（`text` / `content-desc` / `key` / `interactions` / `state` / `bounds` / `center` のみ）。
 UI 要素の特定・操作は `text` または `content-desc` を手がかりに行うこと。`key` は再現性のない内部ハッシュ値なので識別には使わない。
 
-## ビルド・起動手順
+## 起動手順（端末の決定 → ビルド・インストール → アプリ起動）
+
+他のスキル（`acceptance-test`・`regression-test-runner` など）からも呼ばれる共通手順。
+標準端末・物理端末の可否はプロファイル `.claude/dev-flow.md` の「プラットフォーム」節に従う
+（ramen-note の標準は `Pixel_9` AVD。物理端末は呼び出し元が `--device` を指定した場合のみ）。
+
+### 1. 端末を決める
 
 ```bash
-adb devices                              # エミュレータ/実機が接続されているか確認
-./gradlew :androidApp:installDebug 2>&1 | tee /tmp/android_install.log | grep -E "BUILD (SUCCESSFUL|FAILED)|FAILURE|error:" || true
-# ↑ 生ログはコンテキストに直接読み込まず、失敗時のみ /tmp/android_install.log を確認する
-adb shell monkey -p dev.seabat.ramennote -c android.intent.category.LAUNCHER 1   # アプリを起動
+adb devices -l                                   # 接続中の端末（emulator-XXXX がエミュレータ）
+adb -s emulator-5554 emu avd name                # エミュレータの AVD 名を確認（serial は実際の値に置き換える）
+android emulator start Pixel_9                   # 標準端末が未起動なら起動（起動完了まで待って戻る）
+```
+
+| 状況 | 対応 |
+|---|---|
+| 使うべき端末（標準なら `Pixel_9` のエミュレータ）が1台だけ接続済み | それを使う |
+| 標準端末を使う指定で、`Pixel_9` が起動していない | `android emulator start Pixel_9` で起動する。物理端末が接続されていても使わない |
+| 使うべき端末の候補が複数あり決められない | **サブエージェントから呼ばれている場合はここで停止し、候補一覧を「要確認」として返す**（対話中ならユーザーに確認する） |
+
+端末が決まったら serial を固定する。
+
+```bash
+export ANDROID_SERIAL=<serial>    # adb と Gradle（installDebug）はこの端末だけを対象にする
+```
+
+⚠️ `ANDROID_SERIAL` を設定せずに複数台を接続していると、`installDebug` は**接続中のすべての端末**に
+インストールし、`adb` コマンドは「more than one device」で失敗する。普段使いの物理端末にテスト用ビルドが
+入るのを防ぐため、必ず設定すること。
+- `android layout` は `--device=<serial>` で端末を指定する
+- `android screen capture` には端末指定オプションがないため、複数台接続時は
+  `adb exec-out screencap -p > <ファイルパス>` で代用する
+
+### 2. ビルド・インストール
+
+テスト工程などで APK がビルド済みなら、**Gradle を起動せずに** APK をインストールする
+（iOS の `xcodebuild` は内部で Gradle を呼ぶため、iOS と並行して Gradle を動かすとロック競合が起きる）。
+
+```bash
+APK=androidApp/build/outputs/apk/debug/androidApp-debug.apk
+adb install -r "$APK"                            # APK がある場合（既存のアプリデータは保持される）
+
+# APK がない場合のみ（iOS のビルドと同時に実行しないこと）
+LOG="${TMPDIR:-/tmp}/android_install.log"
+./gradlew :androidApp:installDebug > "$LOG" 2>&1; grep -E "BUILD (SUCCESSFUL|FAILED)|FAILURE|error:" "$LOG"
+# ↑ 生ログはコンテキストに直接読み込まず、失敗時のみ $LOG の該当箇所を確認する
+```
+
+### 3. アプリを起動する
+
+```bash
+adb shell monkey -p dev.seabat.ramennote -c android.intent.category.LAUNCHER 1
 ```
 
 - パッケージ名（applicationId）: `dev.seabat.ramennote`

@@ -6,13 +6,19 @@
 
 `android-ui-operator/recipe.md`（Android版）と対になる内容。画面構成・ナビゲーションは基本的に共通（sharedUI の Compose Multiplatform コードをそのまま共有しているため）だが、**プラットフォーム固有の差異と Maestro 特有の操作クセ**がいくつかある。これらは必ず押さえること。
 
-## デバイス確定・起動手順
+## 起動手順（端末の決定 → ビルド → インストール → アプリ起動）
 
-`SKILL.md`「デバイス選択」の手順（起動中デバイスを先に確認する）に従う。このプロジェクトでの推奨デフォルトは **`iPhone 17`**（`.claude/rules/dependencies.md` の SPM トラブルシュート例でも使われている機種）。
+他のスキル（`acceptance-test`・`regression-test-runner` など）からも呼ばれる共通手順。
+標準端末はプロファイル `.claude/dev-flow.md` の「プラットフォーム」節に従う（ramen-note の標準は
+**`iPhone 17`** シミュレータ。物理端末は手順が未整備のため対象外）。
+
+### 1. 端末を決める
+
+`SKILL.md`「デバイス選択」の手順（起動中デバイスを先に確認する）に従う。
 
 ```bash
 xcrun simctl list devices booted                # 手順1: 起動中の iOS シミュレータを確認
-# 0台なら以下で推奨デフォルトを起動、1台ならそれを使う、複数ならユーザーに確認する
+# 0台なら以下で標準端末を起動、1台ならそれを使う
 xcrun simctl boot "iPhone 17"                   # 手順4: 対象デバイスを確定してから起動（起動済みならエラーは無視してよい）
 
 # 対象デバイスを確定・起動した後で Simulator.app を開く（順序を守る。詳細は SKILL.md 参照）
@@ -21,25 +27,38 @@ osascript -e 'tell application "Simulator" to activate' \
   -e 'tell application "System Events" to tell process "Simulator" to perform action "AXRaise" of (first window whose name contains "iPhone 17")'
 
 xcrun simctl list devices booted                # 起動中デバイスの UDID を確認
+UDID=<確定した UDID>
 ```
 
-`device_id`（UDID）が決まったら、以降の `inspect_screen` / `take_screenshot` / `run`（MCP）や `maestro --device <UDID> ...`（CLI）はすべてこの ID を使う。
+- 起動中のシミュレータが**複数**あって決められない場合、**サブエージェントから呼ばれているならここで停止し、
+  候補一覧を「要確認」として返す**（対話中ならユーザーに確認する）
+- `device_id`（UDID）が決まったら、以降の `inspect_screen` / `take_screenshot` / `run`（MCP）や
+  `maestro --device <UDID> ...`（CLI）、`simctl` コマンドはすべてこの ID を使う
+  （同名の `iPhone 17` が複数のランタイムに存在しうるため、名前ではなく UDID で指定する）
 
-## ビルド・起動手順
+### 2. ビルド
 
 ```bash
-cd /path/to/ramen-note
+cd <リポジトリのルート>
+LOG="${TMPDIR:-/tmp}/ios_build.log"
 xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-  -destination 'platform=iOS Simulator,name=iPhone 17' build \
-  2>&1 | tee /tmp/ios_build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+  -destination "platform=iOS Simulator,id=$UDID" build > "$LOG" 2>&1
+grep -E "error:|BUILD (SUCCEEDED|FAILED)" "$LOG"
 # ↑ xcodebuild の生ログは非常に冗長（同じ -F フラグ等が何十行も続く）なのでコンテキストに直接読み込まない。
-#   ログファイルに保存しつつ要点だけ grep で見る。BUILD SUCCEEDED が出なければ /tmp/ios_build.log を確認する
+#   BUILD SUCCEEDED が出なければ $LOG の該当箇所（tail -80 等）を確認する
+```
 
+⚠️ このビルドは内部で Gradle（`:sharedUI:embedAndSignAppleFrameworkForXcode`）を呼ぶ。
+Android 側で同時に Gradle を動かさないこと（Android はビルド済み APK の `adb install` で対応する）。
+
+### 3. インストール・アプリ起動
+
+```bash
 # ビルド成果物のパスは DerivedData 配下。毎回変わるので都度 find で確認する。
 # "iosApp-*" は複数の DerivedData ディレクトリにマッチしうるため "RamenNote.app" まで指定して一意にする
 APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "RamenNote.app")
-xcrun simctl install "iPhone 17" "$APP_PATH"
-xcrun simctl launch "iPhone 17" dev.seabat.ramennote
+xcrun simctl install "$UDID" "$APP_PATH"
+xcrun simctl launch "$UDID" dev.seabat.ramennote
 ```
 
 - バンドルID（appId）: `dev.seabat.ramennote`
