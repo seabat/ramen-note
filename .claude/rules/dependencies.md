@@ -156,3 +156,16 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
   `distributionUrl` を直接書き換える。
 - **Room ↔ androidx.sqlite**: Room の POM が参照する `sqlite` バージョンを確認する。
 - **モデル・AI SDK**: Firebase AI 関連は `.claude/rules/ai-implementation.md` を参照。
+
+---
+
+## 判定基準（rules-reviewer）
+
+**チェック対象ファイル**: `gradle/libs.versions.toml`、`gradle/wrapper/gradle-wrapper.properties`、`gradle.properties`
+
+| ID | 区分 | チェック項目 |
+|---|---|---|
+| DEP-1 | 必須 | `kotlin` / `ksp` / `coil` が「上げられないバージョン」表の固定値を超えていない（制約の前提が解消された根拠が示されている場合を除く） |
+| DEP-2 | 必須 | AGP を上げた場合、Gradle wrapper がその要件（AGP 9.3 以降は Gradle 9.5 以上）を満たしている |
+| DEP-3 | 必須 | `android.newDsl` と `android.builtInKotlin` が連動している（片方だけ `true` になっていない） |
+| DEP-4 | 推奨 | バージョン更新の検証が Android だけでなく iOS のリンク（`linkDebugFrameworkIosSimulatorArm64`）まで行われたことが報告・コミットメッセージ等で示されている |

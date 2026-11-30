@@ -4,6 +4,7 @@ import dev.seabat.ramennote.domain.model.RunStatus
 import dev.seabat.ramennote.domain.usecase.AddAreaUseCaseContract
 import dev.seabat.ramennote.domain.usecase.FetchAndSaveUnsplashImageUseCaseContract
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -83,15 +84,13 @@ class AddAreaViewModelTest {
     }
 
     @Test
-    fun `addArea - fetchUnsplashImageUseCaseがErrorを返した場合、addStateがErrorになる`() = runTest {
+    fun `addArea - fetchUnsplashImageUseCaseがErrorを返した場合でも、登録は成功しているためaddStateはSuccessになる`() = runTest {
         fakeAddAreaUseCase.result = RunStatus.Success("京都")
         fakeFetchUnsplashImageUseCase.result = RunStatus.Error("画像取得失敗")
 
         viewModel.addArea("京都")
 
-        val state = viewModel.addState.value
-        assertIs<RunStatus.Error<ByteArray>>(state)
-        assertEquals("画像取得失敗", state.message)
+        assertIs<RunStatus.Success<ByteArray>>(viewModel.addState.value)
     }
 
     @Test
@@ -104,23 +103,96 @@ class AddAreaViewModelTest {
         assertEquals("北海道", fakeFetchUnsplashImageUseCase.invokedQuery)
     }
 
+    @Test
+    fun `addArea - 画像取得には入力値ではなくUseCaseが返した保存名（トリム済み）が渡される`() = runTest {
+        fakeAddAreaUseCase.result = RunStatus.Success("福岡")
+        fakeFetchUnsplashImageUseCase.result = RunStatus.Success(byteArrayOf())
+
+        viewModel.addArea("  福岡  ")
+
+        assertEquals("福岡", fakeFetchUnsplashImageUseCase.invokedQuery)
+    }
+
+    @Test
+    fun `addArea - AddAreaUseCaseがErrorの場合は画像取得を呼ばない`() = runTest {
+        fakeAddAreaUseCase.result = RunStatus.Error("すでに同じエリア名が登録されています")
+
+        viewModel.addArea("福岡")
+
+        assertEquals(null, fakeFetchUnsplashImageUseCase.invokedQuery)
+        assertIs<RunStatus.Error<ByteArray>>(viewModel.addState.value)
+    }
+
+    // --- 多重実行ガード（AC-6） ---
+
+    @Test
+    fun `addArea - Loading中の再呼び出しは弾かれ、登録も画像取得も1回だけ`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        fakeAddAreaUseCase.result = RunStatus.Success("福岡")
+        fakeAddAreaUseCase.gate = gate
+        fakeFetchUnsplashImageUseCase.result = RunStatus.Success(byteArrayOf())
+
+        viewModel.addArea("福岡")
+        assertIs<RunStatus.Loading<ByteArray>>(viewModel.addState.value)
+        viewModel.addArea("福岡")
+        viewModel.addArea("福岡")
+        gate.complete(Unit)
+
+        assertEquals(1, fakeAddAreaUseCase.invokeCount)
+        assertEquals(1, fakeFetchUnsplashImageUseCase.invokeCount)
+        assertIs<RunStatus.Success<ByteArray>>(viewModel.addState.value)
+    }
+
+    @Test
+    fun `addArea - Success後の再呼び出しは弾かれ、登録も画像取得も1回だけ`() = runTest {
+        fakeAddAreaUseCase.result = RunStatus.Success("福岡")
+        fakeFetchUnsplashImageUseCase.result = RunStatus.Success(byteArrayOf())
+
+        viewModel.addArea("福岡")
+        viewModel.addArea("福岡")
+
+        assertEquals(1, fakeAddAreaUseCase.invokeCount)
+        assertEquals(1, fakeFetchUnsplashImageUseCase.invokeCount)
+    }
+
+    @Test
+    fun `addArea - Error後は再実行できる`() = runTest {
+        fakeAddAreaUseCase.result = RunStatus.Error("すでに同じエリア名が登録されています")
+        viewModel.addArea("福岡")
+        assertIs<RunStatus.Error<ByteArray>>(viewModel.addState.value)
+
+        fakeAddAreaUseCase.result = RunStatus.Success("福岡")
+        fakeFetchUnsplashImageUseCase.result = RunStatus.Success(byteArrayOf())
+        viewModel.addArea("福岡")
+
+        assertEquals(2, fakeAddAreaUseCase.invokeCount)
+        assertIs<RunStatus.Success<ByteArray>>(viewModel.addState.value)
+    }
+
     // --- フェイク実装 ---
 
     private class FakeAddAreaUseCase : AddAreaUseCaseContract {
         var invokedAreaName: String? = null
         var result: RunStatus<String> = RunStatus.Success("")
+        var invokeCount = 0
+        // 設定すると complete されるまで invoke が中断する（Loading 中の状態を作るため）
+        var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun invoke(areaName: String): RunStatus<String> {
+            invokeCount++
             invokedAreaName = areaName
+            gate?.await()
             return result
         }
     }
 
     private class FakeFetchAndSaveUnsplashImageUseCase : FetchAndSaveUnsplashImageUseCaseContract {
         var invokedQuery: String? = null
+        var invokeCount = 0
         var result: RunStatus<ByteArray> = RunStatus.Idle()
 
         override suspend fun invoke(query: String): RunStatus<ByteArray> {
+            invokeCount++
             invokedQuery = query
             return result
         }

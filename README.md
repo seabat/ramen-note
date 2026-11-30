@@ -86,6 +86,29 @@ ramen-note/
 - `sharedUI` の `ui/`: 画面、コンポーネント、ナビゲーション
 - `sharedUI` / `sharedLogic` の `di/`: 依存性注入（Koin）の設定
 
+## AI 支援開発
+
+このプロジェクトは [Claude Code](https://claude.ai/code) による AI 支援開発に対応しています。
+Claude Code の設定（プロジェクト設定・スキル・サブエージェント・Hooks）については [.claude/README.md](.claude/README.md) を参照してください。
+
+### dev-flow スキルによるエージェント開発
+
+Claude Code のカスタムスキル `dev-flow` を `/dev-flow <要件>` の形で実行すると、進行役の `dev-flow` が次のカスタムサブエージェントを順に動かし、設計・実装・レビュー・テストの各工程をエージェントが担当します。人が判断するのは、設計と結果の2回の承認だけです。
+
+| エージェント | 役割 |
+|-------------|------|
+| `feature-designer` | 要件から、受け入れ条件を中心とした設計書を作る |
+| `feature-implementer` | 設計書に沿って実装する |
+| `code-reviewer` | 設計との照合・プロジェクトのルール・コードの正しさの観点でレビューする |
+| `tester` | 単体テスト・受け入れテスト・リグレッションテストを行う（端末でのテストは Android / iOS を並列に実行） |
+
+```
+/dev-flow エリアを登録するときに名前の前後の空白を除いて保存する
+/dev-flow --quick 店舗詳細画面の誤字を直す    # 小さな修正向け（設計書を作らない軽量モード）
+```
+
+エージェント・スキルの詳細は [.claude/README.md](.claude/README.md) を参照してください。
+
 ## セットアップ
 
 ### 必要な環境
@@ -102,15 +125,14 @@ ramen-note/
 git config core.hooksPath .githooks
 ```
 
-**仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形・
-`rules-reviewer` によるコーディング規約準拠レビュー・`regression-reviewer` によるデグレ再発防止
-レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、差分が出れば再ステージした上で
-commit を中止します（差分がなければそのままレビューへ進みます）。`rules-reviewer` は対象ファイル
-（`coding-conventions` / `di-koin` / `navgraph-preview` / `platform-specific` / `ai-implementation` /
-`secrets`）が含まれる場合のみ、`regression-reviewer` は対象ファイル（`HistoryScreen.kt`、または
-LazyColumn・onCompleted を含む `*Screen.kt`）が含まれる場合のみ、現在ログイン中のセッションで
-`claude -p` を実行して行い、FAIL があれば commit を中止します（レビュー自体が実行できなかった場合も
-安全側に倒して中止）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
+**仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
+`rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
+ステージ済みのファイルに差分が出れば、そのファイルだけを再ステージした上で commit を中止します（差分がなければそのままレビューへ進みます。ステージしていない別の変更は commit に含めません）。
+続いて、ステージにドキュメント・画像（`*.md` / `*.png` 等）以外のファイルが含まれる場合に、現在ログイン中の
+セッションで `claude -p` を1回実行して `rules-reviewer` を動かします。`rules-reviewer` は `.claude/rules/`
+配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
+従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
+実行できなかった場合も安全側に倒して中止）。なお `/dev-flow` の開発エージェントが作る commit では、環境変数 `DEV_FLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
 
 ### Unsplash API の設定
 
@@ -225,85 +247,6 @@ compose-nav-graph プラグイン（0.2.1）を導入しており、IDE の **Na
 ```
 
 > **注意**: `@Preview` アノテーションは `androidx.compose.ui.tooling.preview.Preview` を使用してください。`org.jetbrains` 版は Compose Multiplatform 1.9.0 で deprecated となり、compose-nav-graph の KSP プロセッサが認識しません。
-
-## Claude Code
-
-このプロジェクトは [Claude Code](https://claude.ai/code) による AI 支援開発に対応しています。
-
-### プロジェクト設定（CLAUDE.md）
-
-`.claude/CLAUDE.md` にアーキテクチャ・コーディング規約・DI 登録ルール・PR フォーマットなどのプロジェクト固有の指示を記載しています。Claude Code はこのファイルを自動的に読み込み、プロジェクトのルールに従った提案・実装を行います。
-
-### スキル（Skills）
-
-Claude Code のカスタムスキルを `.claude/skills/` に定義しています。
-
-| スキル                       | 説明                                                                                                                                         |
-|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。ビルド手順・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
-| `/icon-replacer`            | Android・iOS 両プラットフォームのアプリアイコン・スプラッシュスクリーン・タスクスイッチャーオーバーレイを一括で差し替える。開発者が `content_image`・`transparent_image`・`bg_color` を用意し、明示的に実行する |
-| `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。ビルド手順・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
-| `/readme-updater`           | ramen-note の README.md をプロジェクトの実態と同期させる。エージェント・スキル・Hooks・技術スタックのいずれかが変更されたとき、またはユーザーが明示的に依頼したときに実行する |
-| `/regression-reviewer`      | 過去に発生したデグレの再発防止チェックリスト（HistoryScreen.kt 自動スクロール、RunStatus.Success 完了コールバックの LaunchedEffect ラップ）に現在の差分が抵触していないかレビューする。指摘・修正案の提示のみ行い、修正自体はユーザー承認後に別途実施する。`git commit` 時に対象ファイルがあれば pre-commit フックから自動実行される（詳細は後述） |
-| `/regression-test-runner`   | ramen-note のリグレッションテストを Android・iOS の実機/シミュレータ上で実際に操作して実行する。同ディレクトリの `test-case.md` に定義したテストケースを現在のコードと照合して自動で追加・更新した上で、`/android-ui-operator` / `/ios-ui-operator` を呼び出して検証し、結果（PASS/FAIL/SKIP）を記録する。実機操作を伴う重い処理のため手動呼び出し専用（`disable-model-invocation: true`） |
-| `/release-prep`             | リリース前の準備作業。現在ブランチと main のバージョン比較・確認 → 前回リリース差分の把握 → ストア向けリリースノートの作成・保存。バージョンの更新自体は `/version-increment` に委譲する |
-| `/rules-reviewer`           | `.claude/rules/` のコーディング規約（coding-conventions / di-koin / navgraph-preview / platform-specific / ai-implementation / secrets）に現在の差分が準拠しているかレビューする。指摘・修正案の提示のみ行い、修正自体はユーザー承認後に別途実施する |
-| `/version-increment`        | Android・iOS のアプリバージョンを同じ値に更新してコミットする。`androidApp/build.gradle.kts` の `versionCode` / `versionName` と `project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`（Debug・Release）を書き換える。引数なしならマイナー +1 案を提示。push・PR は行わない |
-
-#### regression-reviewer のチェック項目
-
-| チェック ID | 対象機能 | 主な確認内容 |
-|------------|---------|------------|
-| CHECK-1 | HistoryScreen 自動スクロール | `LaunchedEffect` のキーが `reportId` のみか／全件待機ループの有無／LazyColumn の item オフセット値／インデックス増分順序（increment-then-check）／`clearReportIdParam()` の呼び出しタイミング |
-| CHECK-2 | RunStatus.Success 完了コールバックの LaunchedEffect ラップ | onCompleted 等のナビゲーション系コールバックが RunStatus.Success 分岐で LaunchedEffect(state) { onCompleted() } の形で呼ばれているか（LaunchedEffect なしで直接呼ぶと popBackStack() が二重実行されタブ誤遷移・空白画面につながる） |
-
-> **チェック項目の追加方法**: `.claude/rules/regression-patterns.md` に `CHECK-N` セクションを追記する（`SKILL.md` 自体の変更は不要）。新たなデグレが発生した際は根本原因・検出方法・修正方針を記録し、次回以降の自動チェックに組み込む。
-
-#### UI 操作系スキルの前提条件
-
-`/android-ui-operator` と `/ios-ui-operator` は実機・シミュレータを直接操作して動作確認を行うスキルのため、他のスキルにはない追加のセットアップが必要です（Claude Code 自体はインストール済みの前提）。
-
-**`/android-ui-operator`**
-- Android SDK が導入済みで、Android CLI（`android` コマンド）が PATH に通っていること
-- `adb`（Android SDK platform-tools に含まれる）
-- 操作対象の Android エミュレータ（AVD）または実機が起動し、`adb devices` で認識されていること
-
-`android layout` / `android screen` / `adb shell input` を Bash 経由で直接実行して UI を操作する。
-
-**`/ios-ui-operator`**
-- Xcode（Xcode Command Line Tools を含む）
-- [Maestro CLI](https://maestro.dev/)（`brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro`）
-- Maestro MCP サーバーの登録（開発者ごとに1回、このMac上で実行）: `claude mcp add -s user maestro -- maestro mcp`
-- 操作対象の iOS シミュレータが起動していること（`xcrun simctl boot "<device name>"`）
-
-**UI 操作の仕組み**: iOS には Android CLI に相当する単発実行コマンドが無いため、[Maestro](https://maestro.dev/) の MCP サーバー（`maestro mcp`）を経由して操作する。Maestro は内部的に iOS 標準の XCUITest ベースの自前ドライバ（テスト実行中に常駐する HTTP サーバーを介して UI 階層取得・タップ命令をやり取りする方式）でシミュレータ・実機を制御しており、以前使われていた idb（Facebook製）は信頼性の問題により Maestro 自身によって置き換えられた経緯がある。MCP から提供される `list_devices` → `inspect_screen`（UI階層取得）→ `run`（その場で組み立てた1行の inline YAML を実行）というワークフローにより、Android 版と同様に「画面を見る → 判断する → 操作する → 再度画面を見る」という対話的な操作が可能。
-
-制御パスを Android と比較した図: [docs/ios-ui-control-path.png](docs/ios-ui-control-path.png)
-
-**セキュリティについて**: Maestro MCP はこの Mac 上で `maestro` CLI をローカル起動するだけであり、実際に使用する `list_devices` / `inspect_screen` / `take_screenshot` / `run` は外部と通信しない（Claude Code ↔ `maestro mcp` は標準入出力、`maestro mcp` ↔ シミュレータはローカルの XCUITest HTTP サーバー経由）。そのため、これらの操作でアプリの画面内容やデータが外部に漏れることはない。なお Maestro CLI 自体には匿名の利用状況分析（コマンド名・成否・実行時間などのメタデータのみで、アプリの実データやスクリーンショットは含まれない）がデフォルトで有効になっており、無効化したい場合は環境変数 `MAESTRO_CLI_NO_ANALYTICS` を設定する。
-
-### サブエージェント（Agents）
-
-`.claude/agents/` にカスタムサブエージェントを定義しています。
-
-| エージェント          | 説明                                                                                                                                                                    |
-|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ui-ux-designer`    | Compose Multiplatform 画面の UI/UX レビュー・改善提案・実装を行う専門エージェント。Material Design 3 準拠・アクセシビリティ・ユーザビリティの観点で分析し、`.claude/agent-memory/ui-ux-designer/` に知識を蓄積する。`*Screen.kt`（`sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下）を作成・大きく変更したとき、または UI/UX レビュー依頼時に自動的に起動を促す |
-
-### Hooks
-
-`.claude/settings.json` に以下の自動処理を設定しています（Claude Code 経由の操作にのみ働く）。
-
-| タイミング                | 処理                                                                                          |
-|--------------------------|-----------------------------------------------------------------------------------------------|
-| `Edit` / `Write` 前      | `local.properties`・`google-services.json`・`.env` への変更をブロック |
-| `Bash` 前（危険コマンド）| `push --force`・`reset --hard`・`clean -fd`・`rm -rf /` をブロック                           |
-| `Edit` / `Write` 後      | 変更ファイルに応じてサブエージェント・スキル起動を促すリマインダを表示（`.claude/` 配下 または `build.gradle.kts` → readme-updater スキル／`*Screen.kt` → ui-ux-designer エージェント） |
-| 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
-
-これとは別に、`git commit` 実行時には git 標準の pre-commit フックが ktlint 整形と
-`rules-reviewer`・`regression-reviewer` レビューを行います（Claude Code を介さない commit にも効く）。
-詳細は「セットアップ」の [Git Hooks の設定](#git-hooks-の設定) を参照してください。
 
 ## ライセンス
 

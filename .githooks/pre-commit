@@ -1,5 +1,5 @@
 #!/bin/sh
-# commit 前の ktlint 整形 + rules-reviewer レビュー + regression-reviewer レビュー。
+# commit 前の ktlint 整形 + rules-reviewer レビュー。
 #
 # 1. ステージ済みファイルに *.kt が含まれる場合のみ ktlintFormat を実行する
 #    （Claude Code の Hook ではなく git 標準の pre-commit に統一。旧来
@@ -9,20 +9,12 @@
 #    変わってしまい、何をレビューすべきか曖昧になるため。開発者は差分を
 #    確認して再度 commit すればよい（次回は整形差分が出ないためそのまま
 #    ステップ3に進む）
-# 3. 整形で変化がなければ、.claude/skills/rules-reviewer/SKILL.md が定義する
-#    6ルール（coding-conventions / di-koin / navgraph-preview /
-#    platform-specific / ai-implementation / secrets）に関連しそうな
-#    ファイルがステージされている場合のみ、Claude Code をヘッドレス実行して
-#    レビューし、FAIL が1件でもあれば commit を中止する
-# 4. .claude/skills/regression-reviewer/SKILL.md が定義する過去のデグレ
-#    チェックリスト（HistoryScreen.kt 自動スクロール、RunStatus.Success 完了
-#    コールバックの LaunchedEffect ラップ）に関連しそうなファイルがステージ
-#    されている場合のみ、同様に Claude Code をヘッドレス実行してレビューし、
-#    FAIL が1件でもあれば commit を中止する
-#    （旧来 .claude/agents/regression-reviewer.md + PostToolUse フックの
-#    リマインダで対話セッション中の起動を促していたが、セッションの
-#    context を消費し起動が保証されないため、rules-reviewer と同じ
-#    pre-commit 方式に統一した）
+# 3. 整形で変化がなければ、ドキュメント・画像以外のファイルがステージされて
+#    いる場合に Claude Code をヘッドレス実行して rules-reviewer でレビューし、
+#    FAIL が1件でもあれば commit を中止する。どのルールが対象になるかは
+#    各ルールファイルの「判定基準」節に従い rules-reviewer 側で判定する
+#    （.claude/rules/ 配下の全ルール。過去のデグレ再発防止チェック
+#    regression-patterns.md も含む。旧 regression-reviewer は統合済み）
 #
 # 有効化（開発者ごとに1回、クローン後に実行）:
 #   git config core.hooksPath .githooks
@@ -32,7 +24,7 @@
 
 set -eu
 
-# ステップ3・4共通の一時ファイル群。EXIT 時にまとめて削除する
+# ステップ3の一時ファイル群。EXIT 時にまとめて削除する
 # （trap を複数回上書き登録すると最後の登録分しか効かず、先行分が
 # 削除されずに残ってしまうため、リストに蓄積する方式にしている）。
 TMP_FILES=""
@@ -51,18 +43,34 @@ fi
 
 # --- ステップ1/2: ktlint 整形 ---
 
-if echo "$STAGED_FILES" | grep -qE '\.kt$'; then
+# 整形の判定と再ステージは「ステージ済みの *.kt」だけを対象にする。
+# 変更をまとまりごとに分けて commit する運用（/dev-flow）では、ステージしていない別の変更が
+# 作業ツリーに残っていることがある。以前の `git status` 全体の比較と `git add -u` では、
+# 別のファイルの変化で誤って中止したり、別の変更まで commit に混ぜたりしていた。
+# 注意: ステージ済みファイルに未ステージの差分（部分ステージ）がある場合、整形後の再ステージで
+# その差分も含まれる。部分ステージを使うときは整形済みの状態でステージすること。
+STAGED_KT=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.kt$' || true)
+
+if [ -n "$STAGED_KT" ]; then
   echo "pre-commit: ステージに *.kt が含まれるため ktlintFormat を実行します..."
 
-  BEFORE_STATUS=$(git status --porcelain)
-  ./gradlew ktlintFormat --rerun-tasks
-  AFTER_STATUS=$(git status --porcelain)
+  staged_kt_digest() {
+    echo "$STAGED_KT" | while IFS= read -r f; do
+      [ -f "$f" ] && git hash-object -- "$f"
+    done
+  }
 
-  if [ "$BEFORE_STATUS" != "$AFTER_STATUS" ]; then
-    git add -u
+  BEFORE_DIGEST=$(staged_kt_digest)
+  ./gradlew ktlintFormat --rerun-tasks
+  AFTER_DIGEST=$(staged_kt_digest)
+
+  if [ "$BEFORE_DIGEST" != "$AFTER_DIGEST" ]; then
+    echo "$STAGED_KT" | while IFS= read -r f; do
+      [ -f "$f" ] && git add -- "$f"
+    done
     echo "" >&2
-    echo "pre-commit: ktlintFormat がファイルを整形したため commit を中止しました。" >&2
-    echo "  整形済みの変更は再ステージ済みです。差分を確認し、再度 'git commit' してください。" >&2
+    echo "pre-commit: ktlintFormat がステージ済みのファイルを整形したため commit を中止しました。" >&2
+    echo "  整形したファイル（ステージ済みのものだけ）を再ステージしました。差分を確認し、再度 'git commit' してください。" >&2
     echo "  （整形で変化がなければ、その回はそのままレビューへ進みます）" >&2
     exit 1
   fi
@@ -73,11 +81,29 @@ fi
 # ktlintFormat で git add -u は発生していない想定だが、念のため最新のステージ内容を取り直す。
 STAGED_FILES=$(git diff --cached --name-only)
 
-# rules-reviewer の6ルールの対象ファイルパターン（SKILL.md ステップ2と同じ内容）。
-# ここでの判定はコスト削減のための高速フィルタであり、最終判断は claude -p 側で行う。
-PATTERN='(ViewModel(Contract)?\.kt$|UseCase(Contract)?\.kt$|Repository(Contract)?\.kt$|DataSource.*\.kt$|Config.*\.kt$|\.common\.kt$|\.android\.kt$|\.ios\.kt$|Screen\.kt$|ViewModelModule\.kt$|DomainModule\.kt$|DataModule\.common\.kt$|UiModule\.common\.kt$|build\.gradle\.kts$|local\.properties$|google-services\.json$|\.env$|\.swift$)'
+# コスト削減のための高速フィルタ。ドキュメント・画像だけの commit ではレビューを省略する。
+# ルールごとの対象ファイル判定は rules-reviewer 側（各ルールの「判定基準」節）で行うため、
+# ここにルール別のファイルパターンは持たない（ルール追加時に同期漏れが起きないようにするため）。
+SKIP_PATTERN='\.(md|png|jpg|jpeg|gif|webp|svg|drawio)$'
 
-if ! echo "$STAGED_FILES" | grep -qE "$PATTERN"; then
+if ! echo "$STAGED_FILES" | grep -qvE "$SKIP_PATTERN"; then
+  exit 0
+fi
+
+# /dev-flow（開発エージェント）が作る commit では、ルール検査（claude -p）を省く。
+#
+# 本当は commit のたびにルール検査を実行し、違反を1件ずつの commit の時点で止めたい。
+# しかし /dev-flow は変更のまとまりごとに小さく commit する（1回の開発で 5〜15 commit 程度）ため、
+# commit ごとに実行すると約 0.4 ドル・30〜60秒 × commit 数のトークンと時間がかかる。
+# 同じルール検査（rules-reviewer）は、code-reviewer エージェントがブランチの差分全体（最終状態）に対して
+# 承認前に必ず実行し、差戻し後にも再実行するため、ここで省いても検出できる違反の範囲はほぼ変わらない。
+# そこで、トークン節約のために /dev-flow の commit ではここでの実行を省いている。
+#
+# 人が手で行う commit には code-reviewer が入らないため、この環境変数を付けずに commit すれば
+# 従来どおりここでルール検査を実行する（ktlint の整形はどちらの場合も実行する）。
+# 環境変数名はプロファイル .claude/dev-flow.md の「commit」節で定義し、commit-changes スキルが付与する。
+if [ "${DEV_FLOW_SKIP_RULES_REVIEW:-}" = "1" ]; then
+  echo "pre-commit: /dev-flow の commit のため、ルール検査を省略します（code-reviewer がブランチ全体を検査します）。"
   exit 0
 fi
 
@@ -144,93 +170,6 @@ fi
 
 if ! printf '%s' "$RESULT_TEXT" | grep -q "RULES_REVIEW_RESULT: PASS"; then
   echo "rules-reviewer: 判定マーカーが出力されなかったため commit を中止します。" >&2
-  exit 1
-fi
-
-# --- ステップ4: regression-reviewer 対象判定（コスト削減のための高速フィルタ） ---
-
-STAGED_FILES=$(git diff --cached --name-only)
-
-# regression-reviewer の対象判定は「*Screen.kt かつ LazyColumn または onCompleted を含む」
-# という内容ベースの高速フィルタ（SKILL.md ステップ2と同じ考え方）。
-# ここでの判定はコスト削減のための高速フィルタであり、最終判断は claude -p 側で行う。
-REGRESSION_TARGET=false
-OLDIFS=$IFS
-IFS='
-'
-for f in $STAGED_FILES; do
-  case "$f" in
-    *Screen.kt)
-      if [ -f "$f" ] && grep -qE 'LazyColumn|onCompleted' "$f"; then
-        REGRESSION_TARGET=true
-      fi
-      ;;
-  esac
-done
-IFS=$OLDIFS
-
-if [ "$REGRESSION_TARGET" != "true" ]; then
-  exit 0
-fi
-
-if ! command -v claude >/dev/null 2>&1; then
-  echo "regression-reviewer: claude コマンドが見つからないため commit を中止します。" >&2
-  echo "  (Claude Code が未インストール、または PATH が通っていません)" >&2
-  exit 1
-fi
-
-if ! command -v jq >/dev/null 2>&1; then
-  echo "regression-reviewer: jq コマンドが見つからないため commit を中止します。" >&2
-  exit 1
-fi
-
-echo "regression-reviewer: 対象ファイルを検出しました。レビューを実行します（数十秒かかる場合があります）..."
-
-# 注意: プロンプトは "/regression-reviewer ..." を先頭に単独で置く必要がある。
-# 前後に他の文言を混ぜると「Unknown command: /regression-reviewer」としてスキルが解決されない
-# （rules-reviewer で動作検証済みの制約と同じ）。
-PROMPT='/regression-reviewer --staged'
-
-STDOUT_FILE=$(mktemp)
-STDERR_FILE=$(mktemp)
-TMP_FILES="$TMP_FILES $STDOUT_FILE $STDERR_FILE"
-
-set +e
-claude -p "$PROMPT" \
-  --allowedTools "Read,Glob,Bash" \
-  --permission-prompts none \
-  --output-format json \
-  --max-budget-usd 2.00 \
-  > "$STDOUT_FILE" 2> "$STDERR_FILE"
-STATUS=$?
-set -e
-
-if [ "$STATUS" -ne 0 ]; then
-  echo "regression-reviewer: claude -p の実行に失敗したため commit を中止します（ネットワーク・認証エラー等の可能性）。" >&2
-  cat "$STDERR_FILE" >&2
-  cat "$STDOUT_FILE" >&2
-  exit 1
-fi
-
-RESULT_TEXT=$(jq -r '.result // empty' "$STDOUT_FILE" 2>/dev/null || true)
-
-if [ -z "$RESULT_TEXT" ]; then
-  echo "regression-reviewer: レビュー結果を取得できなかったため commit を中止します。" >&2
-  cat "$STDOUT_FILE" >&2
-  exit 1
-fi
-
-printf '%s\n' "$RESULT_TEXT"
-echo ""
-
-if printf '%s' "$RESULT_TEXT" | grep -q "REGRESSION_REVIEW_RESULT: FAIL"; then
-  echo "regression-reviewer で FAIL が検出されたため commit を中止しました。" >&2
-  echo "  修正するか、緊急時は 'git commit --no-verify' で回避してください。" >&2
-  exit 1
-fi
-
-if ! printf '%s' "$RESULT_TEXT" | grep -q "REGRESSION_REVIEW_RESULT: PASS"; then
-  echo "regression-reviewer: 判定マーカーが出力されなかったため commit を中止します。" >&2
   exit 1
 fi
 
