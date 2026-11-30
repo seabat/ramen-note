@@ -34,8 +34,8 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 
 | 呼び出し元 | 引数の例 | 内容 |
 |---|---|---|
-| tester（単体テスト工程・1体） | `--affected --base 1.5.0 --design docs/design/1.5.0-xxx.md` | 棚卸しと影響ケースの選定 |
-| tester（端末テスト工程・プラットフォームごと） | `android 1,5,22 --skip-inventory` | 選定されたケースの実行と記録 |
+| tester（`regression select`・1体） | `--affected --base 1.5.0 --design docs/design/1.5.0-xxx.md` | 棚卸しと影響ケースの選定 |
+| tester（`regression run <platform>`・プラットフォームごと） | `android 1,5,22 --skip-inventory` | 選定されたケースの実行と記録 |
 
 ---
 
