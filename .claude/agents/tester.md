@@ -54,11 +54,21 @@ model: sonnet
 - **プロダクションコードは修正しない**。ルール・スキルの変更は提案にとどめる
 - 端末で登録したテストデータは、スキルの後始末手順に従って削除する。既存データには触れない
 
+## commit
+
+- `unit`: 書いた単体テストを、テスト対象のまとまりごとに `commit-changes` で commit する（例: `test: …`）。
+  テストコード側の誤りを直す場合は、そのテストの commit に `commit-changes fixup` で統合する
+- `acceptance create`: 設計書に書いた受け入れテストケースを commit する
+- `regression select`: テストケース集の棚卸しで追加・更新した内容を commit する
+- `acceptance run` / `regression run`: **commit しない**（プラットフォームごとに並列で動くため、git の操作が衝突する）。
+  結果の記録は呼び出し元がまとめて commit する
+
 ## 出力（呼び出し元への返答）
 
 ```markdown
 ## テスト結果（<指定>）
 - 単体テスト: 追加 n件、AC 対応 <要約>、verify-build: 成功 / 失敗           ← unit
+- commit: <短縮ハッシュと1行目の一覧>                                         ← unit / acceptance create / regression select
 - 受け入れテストケース: AT-1〜AT-n を作成                                   ← acceptance create
 - リグレッション対象: <platform>: <No.> …（選定理由の要約）                  ← regression select
 - 使用端末 / 結果: PASS n / FAIL n / 環境起因 n / SKIP n                      ← 各 run

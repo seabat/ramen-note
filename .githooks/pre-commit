@@ -43,18 +43,34 @@ fi
 
 # --- ステップ1/2: ktlint 整形 ---
 
-if echo "$STAGED_FILES" | grep -qE '\.kt$'; then
+# 整形の判定と再ステージは「ステージ済みの *.kt」だけを対象にする。
+# 変更をまとまりごとに分けて commit する運用（/dev-flow）では、ステージしていない別の変更が
+# 作業ツリーに残っていることがある。以前の `git status` 全体の比較と `git add -u` では、
+# 別のファイルの変化で誤って中止したり、別の変更まで commit に混ぜたりしていた。
+# 注意: ステージ済みファイルに未ステージの差分（部分ステージ）がある場合、整形後の再ステージで
+# その差分も含まれる。部分ステージを使うときは整形済みの状態でステージすること。
+STAGED_KT=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.kt$' || true)
+
+if [ -n "$STAGED_KT" ]; then
   echo "pre-commit: ステージに *.kt が含まれるため ktlintFormat を実行します..."
 
-  BEFORE_STATUS=$(git status --porcelain)
-  ./gradlew ktlintFormat --rerun-tasks
-  AFTER_STATUS=$(git status --porcelain)
+  staged_kt_digest() {
+    echo "$STAGED_KT" | while IFS= read -r f; do
+      [ -f "$f" ] && git hash-object -- "$f"
+    done
+  }
 
-  if [ "$BEFORE_STATUS" != "$AFTER_STATUS" ]; then
-    git add -u
+  BEFORE_DIGEST=$(staged_kt_digest)
+  ./gradlew ktlintFormat --rerun-tasks
+  AFTER_DIGEST=$(staged_kt_digest)
+
+  if [ "$BEFORE_DIGEST" != "$AFTER_DIGEST" ]; then
+    echo "$STAGED_KT" | while IFS= read -r f; do
+      [ -f "$f" ] && git add -- "$f"
+    done
     echo "" >&2
-    echo "pre-commit: ktlintFormat がファイルを整形したため commit を中止しました。" >&2
-    echo "  整形済みの変更は再ステージ済みです。差分を確認し、再度 'git commit' してください。" >&2
+    echo "pre-commit: ktlintFormat がステージ済みのファイルを整形したため commit を中止しました。" >&2
+    echo "  整形したファイル（ステージ済みのものだけ）を再ステージしました。差分を確認し、再度 'git commit' してください。" >&2
     echo "  （整形で変化がなければ、その回はそのままレビューへ進みます）" >&2
     exit 1
   fi
