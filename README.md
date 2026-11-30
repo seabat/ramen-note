@@ -246,7 +246,7 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | `/release-prep`             | リリース前の準備作業。現在ブランチと main のバージョン比較・確認 → 前回リリース差分の把握 → ストア向けリリースノートの作成・保存。バージョンの更新自体は `/version-increment` に委譲する |
 | `/rules-reviewer`           | `.claude/rules/` 配下の全ルールに現在の差分が準拠しているかを、各ルールの「判定基準」節に従ってレビューする（判定は差分の追加・変更行のみ。必須は FAIL、推奨は WARN）。指摘・修正案の提示のみ行う。`git commit` 時は pre-commit フックから自動実行され、`code-reviewer` エージェントからも呼ばれる（詳細は後述） |
 | `/version-increment`        | Android・iOS のアプリバージョンを同じ値に更新してコミットする。`androidApp/build.gradle.kts` の `versionCode` / `versionName` と `project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`（Debug・Release）を書き換える。引数なしならマイナー +1 案を提示。push・PR は行わない |
-| `/dev-flow`                 | 要件を受け取り、設計 → 承認 → 実装 → レビュー → テスト → 承認 → commit までを開発エージェントに任せて進める進行役。使い方: `/dev-flow [--quick] [--device <platform>] <要件>`。`--quick` は設計書を作らず作業メモで進める軽量モード。差戻しは必須指摘・テスト失敗のみ最大3周。モデルからは自動起動しない（詳細は後述） |
+| `/dev-flow`                 | 要件を受け取り、設計 → 承認 → 実装 → レビュー → テスト → 承認 → commit までを開発エージェントに任せて進める進行役。使い方: `/dev-flow [--quick] [--device <platform>] <要件>`。`--quick` は設計書を作らず作業メモで進め、リグレッションテストも省略する軽量モード。差戻しは必須指摘・テスト失敗のみ最大3周。モデルからは自動起動しない（詳細は後述） |
 | `/design-doc`               | 設計書（`docs/design/<起点ブランチ>-<機能名>.md`、10節構成）または作業メモを、受け入れ条件（`AC-n`・検証タグ `[単体]`/`[端末]`）中心の決まった形式で作成する |
 | `/project-context`          | 作業内容に関係するルール・スキル・プロファイル設定を CLAUDE.md の索引とルールの判定基準から動的に選び、要点を返す。開発エージェントが作業開始時に呼ぶ |
 | `/verify-build`             | プロファイルに定義された整形・lint・単体テスト・ビルドのコマンドを実行し、ログを要約して失敗原因を分類する（`quick`: 実装者の引き渡し前 / `full`: テスト工程） |

@@ -42,7 +42,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 | 引数 | 意味 |
 |---|---|
 | `<要件>` | 実現したいこと（必須） |
-| `--quick` | 軽量モード（設計エージェントを使わず作業メモで進める） |
+| `--quick` | 軽量モード（設計エージェントを使わず作業メモで進め、リグレッションテストを省略する） |
 | `--device <platform>` | そのプラットフォームの受け入れテスト・リグレッションで物理端末を使う（プロファイルで許可されている場合のみ） |
 
 ---
@@ -58,7 +58,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 4. レビュー: code-reviewer
 5. 単体テスト: tester（unit）
 6. 受け入れテスト: tester（acceptance create）→ tester（acceptance run <platform>）× プラットフォーム数（並列）
-7. リグレッションテスト: tester（regression select）→ tester（regression run <platform>）× プラットフォーム数（並列）
+7. リグレッションテスト: tester（regression select）→ tester（regression run <platform>）× プラットフォーム数（並列）※軽量モードでは省略
    ↑ 4〜7 で差戻し対象があれば 3 へ（全体で最大3周）
 ★ 承認②
 8. commit
@@ -75,7 +75,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
    - `--quick` 指定 → 軽量モード
    - 指定なしでも、要件が小さな修正に見える場合（目安: 変更が1〜2ファイル、新規の画面・クラス・
      データ構造の変更・プラットフォーム固有の変更を含まない）は、AskUserQuestion で軽量モードを提案し、
-     **同意された場合のみ**切り替える
+     **同意された場合のみ**切り替える。提案時は「設計書を作らない」「リグレッションテストを省略する」の2点を伝える
 3. **起点推定**: `feature-branch estimate <機能名>` を実行する。機能名は要件から英小文字の kebab-case で
    決める（設計書ファイル名と feature ブランチ名に使う）
 
@@ -135,6 +135,9 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 
 ## 7. リグレッションテスト
 
+**軽量モードではこの工程を省略する**（承認②で「未実施（軽量モード）」と報告する）。過去のデグレ再発防止の
+静的チェック（ルール検査）は、レビュー工程と pre-commit で引き続き行われる。
+
 1. `tester` を `regression select` で起動する（1体）。差分から影響しうる既存ケースを選び、プラットフォームごとの
    対象 No. を受け取る（定着させる受け入れテストケースのケース集への追加もここで行う）
 2. プラットフォームごとに `tester` を `regression run <platform>` で並列に起動し、端末でリグレッションテストを実行する。
@@ -161,7 +164,7 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 次を報告し、AskUserQuestion で commit してよいかを確認する。
 
 - 変更の要約（変更ファイル）と、受け入れ条件ごとの確認結果（単体テスト / 受け入れテスト）
-- リグレッションの結果、環境起因・未実施の工程
+- リグレッションテストの結果（軽量モードでは「未実施（軽量モード）」）、環境起因・未実施の工程
 - 推奨の指摘（対応するかどうかはユーザーが決める。対応する場合は実装へ戻す。周回数には数えない）
 - 全エージェントの「ルール・スキル更新の提案」をまとめたもの（どれを反映するか選んでもらう）
 
