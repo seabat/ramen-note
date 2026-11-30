@@ -67,6 +67,25 @@ adb shell monkey -p dev.seabat.ramennote -c android.intent.category.LAUNCHER 1
 - 既存のアプリデータ（エリア・店舗・食レポ等）は `installDebug` では消えない。まっさらな状態から確認したい場合のみ `adb uninstall dev.seabat.ramennote` してから `installDebug` する
 - `設定` タブに表示されるバージョンは `androidApp/build.gradle.kts` の `versionName` 依存。リリース間近のブランチでない場合、最新の機能追加より古いバージョン表記になっていることがある（バグではない）
 
+## 端末操作の注意（2026-11-30 の試運転で判明）
+
+- **日本語は `adb shell input text` で入力できない**（ADB Keyboard 未導入のため）。テストの入力値は ASCII に置き換える
+  （例: `[test]福岡` → `[test]Fukuoka`）。前後の空白は `%s` で表す（例: `adb shell input text "%s\[test\]Fukuoka%s"`。
+  記号はシェルのエスケープに注意）
+- **Maestro MCP の `inputText` を Android エミュレータで使わない**。使ったところ `system_server` が再起動し、エミュレータが
+  操作不能になった事例がある
+- **エミュレータの再起動後は、画面の消灯・ロックで操作できないことがある**。最初に次で状態を確認する
+
+  ```bash
+  adb shell dumpsys power | grep -E 'mWakefulness'               # Awake 以外なら KEYCODE_WAKEUP を送る
+  adb shell dumpsys window | grep -E 'isKeyguardShowing|mCurrentFocus'
+  adb shell svc power stayon true                                 # 操作中に消灯しないようにする
+  ```
+
+  PIN・パターン等の**画面ロック（secure）はエージェントでは解除できない**。テスト用 AVD は、設定 > セキュリティ >
+  画面ロックを「なし」にしておくこと。解除できない場合は無理に続けず、ユーザーに確認する
+- `android layout` が「Failed to retrieve UI dump」で失敗したら、`adb exec-out screencap -p > <ファイルパス>` で画面を取得して代用する
+
 ## 画面遷移マップ
 
 ボトムナビゲーション（5タブ、ルート画面のみに表示）: `ホーム` / `予定` / `ノート` / `食レポ` / `設定`

@@ -75,6 +75,8 @@ write-unit-tests / acceptance-test / feature-branch / commit-changes / rule-upda
   物理端末・未登録の仮想端末で発生しうる。`.claude/rules/ai-implementation.md` 参照）
 - 端末・シミュレータが起動しない、`adb` / `simctl` / Maestro MCP に接続できない
 - SPM のパッケージ解決失敗など、コード変更と無関係なビルド環境の問題（`.claude/rules/dependencies.md` 参照）
+- Unsplash の画像取得が失敗する（応答が `UnsplashPhoto` として解析できない `Illegal input: Fields [id, urls, user] are required ...`、
+  レート制限・API キー等。2026-11-30 に iOS で発生）。空白なしの名前など、変更と無関係な条件でも同じ失敗が出ることで切り分ける
 
 ## レビュー
 
