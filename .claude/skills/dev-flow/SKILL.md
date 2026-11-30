@@ -1,6 +1,6 @@
 ---
 name: dev-flow
-description: 要件を受け取り、設計 → 承認 → 実装 → レビュー → テスト → 承認 → commit までを開発エージェント（設計・実装・レビュー・テスト）に任せて進める。小さな修正向けの軽量モード（--quick）あり。使い方: /dev-flow [--quick] [--device <platform>] <要件>
+description: 要件を受け取り、設計・実装・レビュー・テストの各工程を開発エージェントに任せて進める進行役（承認は設計後と結果確認の2回。commit は各工程で変更のまとまりごとに作られる）。小さな修正向けの軽量モード（--quick）あり。使い方: /dev-flow [--quick] [--device <platform>] <要件>
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestion
 ---

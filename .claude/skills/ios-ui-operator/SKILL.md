@@ -13,7 +13,7 @@ description: ramen-note の iOS アプリをシミュレータ / 実機で操作
 
 # 前提
 
-- Maestro MCP サーバーがこの Mac に登録されていること（`claude mcp add -s user maestro -- maestro mcp`。README.md の「UI 操作系スキルの前提条件」参照）
+- Maestro MCP サーバーがこの Mac に登録されていること（`claude mcp add -s user maestro -- maestro mcp`。`.claude/README.md` の「UI 操作系スキルの前提条件」参照）
 - `mcp__maestro__*` ツールが deferred（未ロード）の場合は、使う前に必ず `ToolSearch` で読み込む：
   `ToolSearch({query: "select:mcp__maestro__list_devices,mcp__maestro__inspect_screen,mcp__maestro__take_screenshot,mcp__maestro__run,mcp__maestro__cheat_sheet"})`
 

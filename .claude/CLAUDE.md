@@ -81,9 +81,9 @@ ramen-note/
 判定するため、ルールを追加する際は同じ形式の節を設けること。
 
 ## 開発エージェント（/dev-flow）
-`/dev-flow [--quick] [--device <platform>] <要件>` で、設計（`feature-designer`）→ 承認 → 実装
-（`feature-implementer`）→ レビュー（`code-reviewer`）→ テスト（`tester`）→ 承認 → commit までを
-エージェントに任せて進める。エージェント・汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の
+`/dev-flow [--quick] [--device <platform>] <要件>` で、設計（`feature-designer`）・実装
+（`feature-implementer`）・レビュー（`code-reviewer`）・テスト（`tester`）の各工程をエージェントに任せて進める
+（承認は設計後と結果確認の2回。commit は各工程で変更のまとまりごとに作られる）。エージェント・汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の
 値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/dev-flow.md`（プロファイル）にまとめている。
 設計は `docs/design/1.5.0-dev-flow-agents.md` を参照。
 
