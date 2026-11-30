@@ -102,15 +102,14 @@ ramen-note/
 git config core.hooksPath .githooks
 ```
 
-**仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形・
-`rules-reviewer` によるコーディング規約準拠レビュー・`regression-reviewer` によるデグレ再発防止
-レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、差分が出れば再ステージした上で
-commit を中止します（差分がなければそのままレビューへ進みます）。`rules-reviewer` は対象ファイル
-（`coding-conventions` / `di-koin` / `navgraph-preview` / `platform-specific` / `ai-implementation` /
-`secrets`）が含まれる場合のみ、`regression-reviewer` は対象ファイル（`HistoryScreen.kt`、または
-LazyColumn・onCompleted を含む `*Screen.kt`）が含まれる場合のみ、現在ログイン中のセッションで
-`claude -p` を実行して行い、FAIL があれば commit を中止します（レビュー自体が実行できなかった場合も
-安全側に倒して中止）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
+**仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
+`rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
+差分が出れば再ステージした上で commit を中止します（差分がなければそのままレビューへ進みます）。
+続いて、ステージにドキュメント・画像（`*.md` / `*.png` 等）以外のファイルが含まれる場合に、現在ログイン中の
+セッションで `claude -p` を1回実行して `rules-reviewer` を動かします。`rules-reviewer` は `.claude/rules/`
+配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
+従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
+実行できなかった場合も安全側に倒して中止）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
 
 ### Unsplash API の設定
 
@@ -240,23 +239,41 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 
 | スキル                       | 説明                                                                                                                                         |
 |-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。ビルド手順・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
-| `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。ビルド手順・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
+| `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。起動手順（端末の決定 → ビルド・インストール → アプリ起動。標準は `Pixel_9` AVD、`ANDROID_SERIAL` で端末を固定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
+| `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
 | `/readme-updater`           | ramen-note の README.md をプロジェクトの実態と同期させる。エージェント・スキル・Hooks・技術スタックのいずれかが変更されたとき、またはユーザーが明示的に依頼したときに実行する |
-| `/regression-reviewer`      | 過去に発生したデグレの再発防止チェックリスト（HistoryScreen.kt 自動スクロール、RunStatus.Success 完了コールバックの LaunchedEffect ラップ）に現在の差分が抵触していないかレビューする。指摘・修正案の提示のみ行い、修正自体はユーザー承認後に別途実施する。`git commit` 時に対象ファイルがあれば pre-commit フックから自動実行される（詳細は後述） |
-| `/regression-test-runner`   | ramen-note のリグレッションテストを Android・iOS の実機/シミュレータ上で実際に操作して実行する。同ディレクトリの `test-case.md` に定義したテストケースを現在のコードと照合して自動で追加・更新した上で、`/android-ui-operator` / `/ios-ui-operator` を呼び出して検証し、結果（PASS/FAIL/SKIP）を記録する。実機操作を伴う重い処理のため手動呼び出し専用（`disable-model-invocation: true`） |
+| `/regression-test-runner`   | ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android・iOS のエミュレータ/シミュレータ上で実際に操作して実行する。`test-case.md` のテストケースを現在のコードと照合して追加・更新（棚卸し）し、結果（PASS/FAIL/環境起因/SKIP）を記録する。差分から影響しうるケースだけを選ぶ選定モード（`--affected --base <起点>`）と、棚卸しを省いて指定ケースを実行するモード（`<platform> <No.> --skip-inventory`）を持ち、開発フローの `tester` からも呼ばれる |
 | `/release-prep`             | リリース前の準備作業。現在ブランチと main のバージョン比較・確認 → 前回リリース差分の把握 → ストア向けリリースノートの作成・保存。バージョンの更新自体は `/version-increment` に委譲する |
-| `/rules-reviewer`           | `.claude/rules/` のコーディング規約（coding-conventions / di-koin / navgraph-preview / platform-specific / ai-implementation / secrets）に現在の差分が準拠しているかレビューする。指摘・修正案の提示のみ行い、修正自体はユーザー承認後に別途実施する |
+| `/rules-reviewer`           | `.claude/rules/` 配下の全ルールに現在の差分が準拠しているかを、各ルールの「判定基準」節に従ってレビューする（判定は差分の追加・変更行のみ。必須は FAIL、推奨は WARN）。指摘・修正案の提示のみ行う。`git commit` 時は pre-commit フックから自動実行され、`code-reviewer` エージェントからも呼ばれる（詳細は後述） |
 | `/version-increment`        | Android・iOS のアプリバージョンを同じ値に更新してコミットする。`androidApp/build.gradle.kts` の `versionCode` / `versionName` と `project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`（Debug・Release）を書き換える。引数なしならマイナー +1 案を提示。push・PR は行わない |
+| `/dev-flow`                 | 要件を受け取り、設計 → 承認 → 実装 → レビュー → テスト → 承認 → commit までを開発エージェントに任せて進める進行役。使い方: `/dev-flow [--quick] [--device <platform>] <要件>`。`--quick` は設計書を作らず作業メモで進める軽量モード。差戻しは必須指摘・テスト失敗のみ最大3周。モデルからは自動起動しない（詳細は後述） |
+| `/design-doc`               | 設計書（`docs/design/<起点ブランチ>-<機能名>.md`、10節構成）または作業メモを、受け入れ条件（`AC-n`・検証タグ `[単体]`/`[端末]`）中心の決まった形式で作成する |
+| `/project-context`          | 作業内容に関係するルール・スキル・プロファイル設定を CLAUDE.md の索引とルールの判定基準から動的に選び、要点を返す。開発エージェントが作業開始時に呼ぶ |
+| `/verify-build`             | プロファイルに定義された整形・lint・単体テスト・ビルドのコマンドを実行し、ログを要約して失敗原因を分類する（`quick`: 実装者の引き渡し前 / `full`: テスト工程） |
+| `/write-unit-tests`         | 既存テストの書き方を読み取って合わせ、受け入れ条件（`[単体]`）と差分から単体テストを追加し、受け入れ条件との対応表を作る |
+| `/acceptance-test`          | 受け入れ条件から受け入れテストケース（目的・手順・期待）を作成し（`create`）、操作スキルを使って端末で実行・記録する（`run`）。テストデータには `[test]` 接頭辞を付け、終了時にそれだけを削除する |
+| `/feature-branch`           | feature ブランチの起点（`X.Y.Z` 形式の次バージョンブランチ等）を merge-base から推定し（`estimate`）、確認後に作成する（`create`） |
+| `/commit-changes`           | プロファイルの形式（`<type>: <日本語の要約>`）で commit する。パスを指定してステージし、機密ファイルを除外する。pre-commit の自動整形で中止された場合は1回だけ再実行し、`--no-verify` は使わない |
+| `/rule-update`              | 開発中に得た知見をルール・スキルへの更新提案としてまとめ（`propose`）、承認された提案を既存の書式に合わせて反映し、別 commit にする（`apply`） |
 
-#### regression-reviewer のチェック項目
+#### rules-reviewer の判定基準
 
-| チェック ID | 対象機能 | 主な確認内容 |
-|------------|---------|------------|
-| CHECK-1 | HistoryScreen 自動スクロール | `LaunchedEffect` のキーが `reportId` のみか／全件待機ループの有無／LazyColumn の item オフセット値／インデックス増分順序（increment-then-check）／`clearReportIdParam()` の呼び出しタイミング |
-| CHECK-2 | RunStatus.Success 完了コールバックの LaunchedEffect ラップ | onCompleted 等のナビゲーション系コールバックが RunStatus.Success 分岐で LaunchedEffect(state) { onCompleted() } の形で呼ばれているか（LaunchedEffect なしで直接呼ぶと popBackStack() が二重実行されタブ誤遷移・空白画面につながる） |
+各ルールファイルの末尾に「判定基準（rules-reviewer）」節があり、チェック対象ファイルと ID 付きのチェック項目（必須 = FAIL / 推奨 = WARN）を定義しています。`rules-reviewer` は差分がチェック対象ファイルに当たるルールだけを判定します。
 
-> **チェック項目の追加方法**: `.claude/rules/regression-patterns.md` に `CHECK-N` セクションを追記する（`SKILL.md` 自体の変更は不要）。新たなデグレが発生した際は根本原因・検出方法・修正方針を記録し、次回以降の自動チェックに組み込む。
+| ルール | ID | 主な確認内容 |
+|-------|----|------------|
+| `coding-conventions` | CC-1〜8 | ViewModel の3点セット・StateFlow 公開、UseCase の `invoke()` と `RunStatus`、Contract 経由の依存、命名規則、DB スキーマ変更時のマイグレーション |
+| `di-koin` | DI-1〜2 | 新規クラスの DI 登録と登録方法 |
+| `navgraph-preview` | NAV-1〜2 | `@Preview` の import、`@NavDestination` / `@NavPreview` |
+| `platform-specific` | PS-1 | Android / iOS の片方だけの変更（推奨） |
+| `ai-implementation` | AI-1〜8 | バックエンドとロケーション、Android / iOS のモデル・設定の一致、構造化出力、キャッシュ順序、多重実行ガード |
+| `secrets` | SEC-1〜3 | キーの直書き禁止、`BuildSecrets` 経由、機密ファイルの混入 |
+| `dependencies` | DEP-1〜4 | 固定バージョン（kotlin / ksp / coil）の上限、AGP と Gradle、`newDsl` / `builtInKotlin` の連動 |
+| `ui-ux` | UX-1〜9 | タッチターゲット 48dp、`contentDescription`、`stringResource`、BasicTextField 構造の維持、色・文字スタイル（推奨） |
+| `compose-kmp` | CK-1〜7 | 副作用の `LaunchedEffect` 化、`LaunchedEffect` のキー、`GlobalScope` / `runBlocking` の禁止、`collectAsStateWithLifecycle`（推奨） |
+| `regression-patterns` | CHECK-1〜2 | HistoryScreen 自動スクロール、RunStatus.Success 完了コールバックの LaunchedEffect ラップ（過去のデグレの再発防止） |
+
+> **チェック項目の追加方法**: ルールファイルの判定基準節に項目を追記する（`SKILL.md` の変更は不要）。新しいルールファイルを作る場合も同じ形式の判定基準節を設ける。新たなデグレが発生した際は `regression-patterns.md` に `CHECK-N` セクションを追記する。
 
 #### UI 操作系スキルの前提条件
 
@@ -287,7 +304,14 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 
 | エージェント          | 説明                                                                                                                                                                    |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ui-ux-designer`    | Compose Multiplatform 画面の UI/UX レビュー・改善提案・実装を行う専門エージェント。Material Design 3 準拠・アクセシビリティ・ユーザビリティの観点で分析し、`.claude/agent-memory/ui-ux-designer/` に知識を蓄積する。`*Screen.kt`（`sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下）を作成・大きく変更したとき、または UI/UX レビュー依頼時に自動的に起動を促す |
+| `feature-designer`    | 要件から、受け入れ条件（`AC-n`）を中心とした設計書を作る設計担当。未決事項は勝手に決めずに列挙する。書き込めるのは設計書1ファイルだけ |
+| `feature-implementer` | 承認済みの設計書（または作業メモ）に沿って実装する実装担当。差戻し時は必須の指摘だけを直す。引き渡し前に `verify-build quick` を通す。commit はしない |
+| `code-reviewer`       | 差分を ①設計書との照合 ②プロジェクトルール（`rules-reviewer`）③言語・フレームワーク特有の落とし穴とセキュリティ ④正しさ（組み込みの `/code-review`）の観点でレビューし、必須 / 推奨と根拠付きの1つの指摘リストを返す。コードは編集しない |
+| `tester`              | モード A（単体テストの作成、全検証、受け入れテストケースの作成、リグレッション対象の選定）とモード B（プラットフォームごとに並列で受け入れテストとリグレッションを実行）を持つテスト担当。プロダクションコードは直さずに差し戻す |
+
+これらは `/dev-flow` が進行役となって順に起動します（サブエージェントは別のサブエージェントを起動できず、ユーザーにも質問できないため、並列化と承認は `/dev-flow` が行います）。エージェントと汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の値（コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベル）はプロファイル `.claude/dev-flow.md` にまとめています。設計の詳細は [docs/design/1.5.0-dev-flow-agents.md](docs/design/1.5.0-dev-flow-agents.md) を参照してください。
+
+UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、実装時の指針になり、`rules-reviewer` で判定されます。
 
 ### Hooks
 
@@ -297,11 +321,11 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 |--------------------------|-----------------------------------------------------------------------------------------------|
 | `Edit` / `Write` 前      | `local.properties`・`google-services.json`・`.env` への変更をブロック |
 | `Bash` 前（危険コマンド）| `push --force`・`reset --hard`・`clean -fd`・`rm -rf /` をブロック                           |
-| `Edit` / `Write` 後      | 変更ファイルに応じてサブエージェント・スキル起動を促すリマインダを表示（`.claude/` 配下 または `build.gradle.kts` → readme-updater スキル／`*Screen.kt` → ui-ux-designer エージェント） |
+| `Edit` / `Write` 後      | `.claude/` 配下 または `build.gradle.kts` を変更したとき、readme-updater スキルで README を更新するよう促すリマインダを表示 |
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
 これとは別に、`git commit` 実行時には git 標準の pre-commit フックが ktlint 整形と
-`rules-reviewer`・`regression-reviewer` レビューを行います（Claude Code を介さない commit にも効く）。
+`rules-reviewer` レビューを行います（Claude Code を介さない commit にも効く）。
 詳細は「セットアップ」の [Git Hooks の設定](#git-hooks-の設定) を参照してください。
 
 ## ライセンス
