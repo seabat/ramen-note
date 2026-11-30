@@ -109,7 +109,7 @@ git config core.hooksPath .githooks
 セッションで `claude -p` を1回実行して `rules-reviewer` を動かします。`rules-reviewer` は `.claude/rules/`
 配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
 従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
-実行できなかった場合も安全側に倒して中止）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
+実行できなかった場合も安全側に倒して中止）。なお `/dev-flow` の開発エージェントが作る commit では、環境変数 `DEV_FLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
 
 ### Unsplash API の設定
 

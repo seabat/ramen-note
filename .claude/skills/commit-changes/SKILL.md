@@ -56,6 +56,10 @@ git commit -F - <<'EOF'
 EOF
 ```
 
+/dev-flow（開発エージェント）の中から呼ばれた場合は、プロファイルの「commit」節に定義された環境変数を付けて
+commit する（例: `DEV_FLOW_SKIP_RULES_REVIEW=1 git commit -F - …`。fixup commit も同様）。pre-commit の重い処理を
+省くための指定で、省いた検査は /dev-flow のレビュー工程で行われる。人の依頼で直接呼ばれた場合は付けない。
+
 ### pre-commit フックで中止された場合
 
 | 状況 | 対応 |

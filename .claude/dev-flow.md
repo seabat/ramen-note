@@ -78,6 +78,16 @@ write-unit-tests / acceptance-test / feature-branch / commit-changes / rule-upda
 - Unsplash の画像取得が失敗する（応答が `UnsplashPhoto` として解析できない `Illegal input: Fields [id, urls, user] are required ...`、
   レート制限・API キー等。2026-11-30 に iOS で発生）。空白なしの名前など、変更と無関係な条件でも同じ失敗が出ることで切り分ける
 
+## commit
+
+| 項目 | 値 |
+|---|---|
+| /dev-flow の中の commit に付ける環境変数 | `DEV_FLOW_SKIP_RULES_REVIEW=1` |
+
+- pre-commit のルール検査（`claude -p`、約 0.4 ドル・30〜60秒/回）を省くための指定。本当は commit ごとに検査したいが、
+  /dev-flow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は code-reviewer が
+  ブランチの差分全体に対して必ず行う。ktlint の整形は省かない。人が手で行う commit では付けない
+
 ## レビュー
 
 | 項目 | 値 |

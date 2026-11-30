@@ -90,6 +90,23 @@ if ! echo "$STAGED_FILES" | grep -qvE "$SKIP_PATTERN"; then
   exit 0
 fi
 
+# /dev-flow（開発エージェント）が作る commit では、ルール検査（claude -p）を省く。
+#
+# 本当は commit のたびにルール検査を実行し、違反を1件ずつの commit の時点で止めたい。
+# しかし /dev-flow は変更のまとまりごとに小さく commit する（1回の開発で 5〜15 commit 程度）ため、
+# commit ごとに実行すると約 0.4 ドル・30〜60秒 × commit 数のトークンと時間がかかる。
+# 同じルール検査（rules-reviewer）は、code-reviewer エージェントがブランチの差分全体（最終状態）に対して
+# 承認前に必ず実行し、差戻し後にも再実行するため、ここで省いても検出できる違反の範囲はほぼ変わらない。
+# そこで、トークン節約のために /dev-flow の commit ではここでの実行を省いている。
+#
+# 人が手で行う commit には code-reviewer が入らないため、この環境変数を付けずに commit すれば
+# 従来どおりここでルール検査を実行する（ktlint の整形はどちらの場合も実行する）。
+# 環境変数名はプロファイル .claude/dev-flow.md の「commit」節で定義し、commit-changes スキルが付与する。
+if [ "${DEV_FLOW_SKIP_RULES_REVIEW:-}" = "1" ]; then
+  echo "pre-commit: /dev-flow の commit のため、ルール検査を省略します（code-reviewer がブランチ全体を検査します）。"
+  exit 0
+fi
+
 if ! command -v claude >/dev/null 2>&1; then
   echo "rules-reviewer: claude コマンドが見つからないため commit を中止します。" >&2
   echo "  (Claude Code が未インストール、または PATH が通っていません)" >&2
