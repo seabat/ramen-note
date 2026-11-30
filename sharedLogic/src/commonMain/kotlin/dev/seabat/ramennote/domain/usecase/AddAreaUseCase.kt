@@ -24,6 +24,7 @@ class AddAreaUseCase(
                 sort = 0
             )
         )
-        return RunStatus.Success("")
+        // 保存したエリア名（trim 済み）を返す。呼び出し元は画像取得等でこの名前をキーに使う
+        return RunStatus.Success(trimmedName)
     }
 }
