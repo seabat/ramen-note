@@ -93,21 +93,22 @@ Claude Code の設定（プロジェクト設定・スキル・サブエージ�
 
 ### dev-flow スキルによるエージェント開発
 
-Claude Code のカスタムスキル `dev-flow` を `/dev-flow <要件>` の形で実行すると、進行役の `dev-flow` が次のカスタムサブエージェントを順に動かし、設計・実装・レビュー・テストの各工程をエージェントが担当します。人が判断するのは、設計と結果の2回の承認だけです。
+[seabat-skills](https://github.com/seabat/seabat-skills) プラグインの `dev-flow` スキルを `/seabat-skills:dev-flow <要件>` の形で実行すると、進行役の `dev-flow` が次のサブエージェント（同プラグイン）を順に動かし、設計・実装・レビュー・テストの各工程をエージェントが担当します。人が判断するのは、設計と結果の2回の承認だけです。
 
 | エージェント | 役割 |
 |-------------|------|
-| `feature-designer` | 要件から、受け入れ条件を中心とした設計書（軽量モードでは作業メモ）を作る |
-| `feature-implementer` | 設計書に沿って実装する |
-| `code-reviewer` | 設計との照合・プロジェクトのルール・コードの正しさの観点でレビューする |
-| `tester` | 単体テスト・受け入れテスト・リグレッションテストを行う（端末でのテストは Android / iOS を並列に実行） |
-| `rule-updater` | 承認されたルール・スキルの更新を反映する |
+| `seabat-skills:feature-designer` | 要件から、受け入れ条件を中心とした設計書（軽量モードでは作業メモ）を作る |
+| `seabat-skills:feature-implementer` | 設計書に沿って実装する |
+| `seabat-skills:code-reviewer` | 設計との照合・プロジェクトのルール・コードの正しさの観点でレビューする |
+| `seabat-skills:tester` | 単体テスト・受け入れテスト・リグレッションテストを行う（端末でのテストは Android / iOS を並列に実行） |
+| `seabat-skills:rule-updater` | 承認されたルール・スキルの更新を反映する |
 
 ```
-/dev-flow エリアを登録するときに名前の前後の空白を除いて保存する
-/dev-flow --quick 店舗詳細画面の誤字を直す    # 小さな修正向け（設計書を作らない軽量モード）
+/seabat-skills:dev-flow エリアを登録するときに名前の前後の空白を除いて保存する
+/seabat-skills:dev-flow --quick 店舗詳細画面の誤字を直す    # 小さな修正向け（設計書を作らない軽量モード）
 ```
 
+同名のスキルがなければ `/dev-flow` でも起動します。プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
 エージェント・スキルの詳細は [.claude/README.md](.claude/README.md) を参照してください。
 
 ## セットアップ
@@ -133,6 +134,7 @@ claude plugin install seabat-skills@seabat
 
 プラグインが未導入・無効のマシンでは、ルール検査の対象になる commit（ドキュメント・画像以外を含むもの）が、
 導入手順を表示して中止されます。
+プラグインは **1.4.0 以上**が必要です（古い版では更新手順を表示して中止されます）。更新は `claude plugin marketplace update seabat && claude plugin update seabat-skills@seabat` で行います。
 
 **仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
 seabat-skills プラグインの `seabat-skills:rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
@@ -141,7 +143,7 @@ seabat-skills プラグインの `seabat-skills:rules-reviewer` によるルー�
 セッションで `claude -p "/seabat-skills:rules-reviewer --staged"` を1回実行します。`rules-reviewer` は `.claude/rules/`
 配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
 従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
-実行できなかった場合も安全側に倒して中止）。なお `/dev-flow` の開発エージェントが作る commit では、環境変数 `DEV_FLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
+実行できなかった場合も安全側に倒して中止）。なお `/dev-flow` の開発エージェントが作る commit では、環境変数 `DEV_FLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `seabat-skills:code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
 
 ### Unsplash API の設定
 

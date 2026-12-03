@@ -8,7 +8,7 @@
 
 ## 起動手順（端末の決定 → ビルド → インストール → アプリ起動）
 
-他のスキル（`acceptance-test`・`regression-test-runner` など）からも呼ばれる共通手順。
+他のスキル（`seabat-skills:acceptance-test`・`regression-test-runner` など）からも呼ばれる共通手順。
 標準端末はプロファイル `.claude/dev-flow.md` の「プラットフォーム」節に従う（ramen-note の標準は
 **`iPhone 17`** シミュレータ。物理端末は手順が未整備のため対象外）。
 

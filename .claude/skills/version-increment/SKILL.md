@@ -154,9 +154,13 @@ git commit -m "バージョンを ${NEW_NAME} (${NEW_CODE}) に更新" \
 
 - **ktlintFormat は走らない**: フックはステージに `*.kt` が含まれる場合のみ ktlintFormat を実行する。
   本スキルは `build.gradle.kts` と `project.pbxproj` しか変更しないため、この段階はスキップされる
-- **rules-reviewer は走る**: `build.gradle.kts` は `secrets` ルールの対象パターンに一致するため、
+- **ルール検査（seabat-skills プラグインの `seabat-skills:rules-reviewer`）は走る**: ドキュメント・画像以外のファイルをステージするため、
   `claude -p` によるレビューが実行される（実測で数十秒）。
   **この分の待ち時間が発生する旨を実行前にユーザーへ伝える**こと
+- **プラグインが未導入・古い場合は commit が中止される**: seabat-skills プラグイン（1.4.0 以上）が未導入・無効・
+  古い場合、pre-commit が導入・更新手順を表示して commit を中止する。導入・更新してから commit し直すか、
+  `--no-verify` を使う。中止された場合、変更済みのバージョンファイル（`build.gradle.kts`・`project.pbxproj`）は
+  未 commit のまま残る
 
 パス指定コミット自体は、Hook 起因の巻き込みリスクとは無関係に**精度のため引き続き必須**とする
 （本スキルの対象外ファイルが誤って含まれるのを防ぐため）。
@@ -169,7 +173,7 @@ git commit -m "バージョンを ${NEW_NAME} (${NEW_CODE}) に更新" \
 
 ```
 バージョンを 1.4.0 (23) に更新しました。
-push / PR 作成は /pr-create で行ってください。
+push / PR 作成は /seabat-skills:pr-create で行ってください。
 ```
 
 ---
@@ -177,4 +181,4 @@ push / PR 作成は /pr-create で行ってください。
 ## 関連スキル
 
 - `/release-prep` — リリースノート作成など、リリース前の準備作業
-- `/pr-create` — PR の作成
+- `/seabat-skills:pr-create` — PR の作成

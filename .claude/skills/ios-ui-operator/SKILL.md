@@ -6,7 +6,7 @@ description: ramen-note の iOS アプリをシミュレータ / 実機で操作
 # ramen-note 固有の情報
 
 起動手順（端末の決定 → ビルド・インストール → アプリ起動）、画面遷移マップ、機能別の動作確認レシピは `recipe.md` を参照してください。
-他のスキル（acceptance-test・regression-test-runner 等）から端末の準備を求められた場合も、`recipe.md` の「起動手順」に従ってください。
+他のスキル（seabat-skills:acceptance-test・regression-test-runner 等）から端末の準備を求められた場合も、`recipe.md` の「起動手順」に従ってください。
 新しい機能を追加したり既存機能を改修した場合は、確認後に `recipe.md` を更新してください。
 
 以下は Maestro MCP の汎用的な操作基準です（ramen-note 固有ではありません）。
