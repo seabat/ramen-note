@@ -85,7 +85,7 @@ ramen-note/
 （`feature-implementer`）・レビュー（`code-reviewer`）・テスト（`tester`）の各工程をエージェントに任せて進める
 （承認は設計後と結果確認の2回。commit は各工程で変更のまとまりごとに作られる）。エージェント・汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の
 値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/dev-flow.md`（プロファイル）にまとめている。
-設計は `docs/design/1.5.0-dev-flow-agents.md` を参照。
+設計は `docs/design/dev-flow-agents.md` を参照。
 
 ## 自動起動するスキル
 - **`.claude/` 配下（agents / skills / settings.json 等）または `build.gradle.kts` を変更したら** → `readme-updater` スキルで README を最新化（PostToolUse Hook でも該当時にリマインダが出る）

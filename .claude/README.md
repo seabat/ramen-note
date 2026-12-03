@@ -92,7 +92,7 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | 受け入れテスト | 今回の要件が受け入れ条件どおりに動くか | 端末（エミュレータ / シミュレータ） |
 | リグレッションテスト | 既存の機能を壊していないか | 端末（`test-case.md` から影響するケースを選定） |
 
-これらは `/dev-flow` が進行役となって順に起動します（サブエージェントは別のサブエージェントを起動できず、ユーザーにも質問できないため、並列化と承認は `/dev-flow` が行います）。エージェントと汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の値（コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベル）はプロファイル `.claude/dev-flow.md` にまとめています。設計の詳細は [docs/design/1.5.0-dev-flow-agents.md](../docs/design/1.5.0-dev-flow-agents.md) を参照してください。
+これらは `/dev-flow` が進行役となって順に起動します（サブエージェントは別のサブエージェントを起動できず、ユーザーにも質問できないため、並列化と承認は `/dev-flow` が行います）。エージェントと汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の値（コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベル）はプロファイル `.claude/dev-flow.md` にまとめています。設計の詳細は [docs/design/dev-flow-agents.md](../docs/design/dev-flow-agents.md) を参照してください。
 
 UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、実装時の指針になり、`rules-reviewer` で判定されます。
 

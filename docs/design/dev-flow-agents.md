@@ -306,7 +306,7 @@
 - `.claude/agents/feature-designer.md`、`feature-implementer.md`、`code-reviewer.md`、`tester.md`
 - `.claude/skills/{dev-flow,design-doc,project-context,verify-build,write-unit-tests,acceptance-test,feature-branch,commit-changes,rule-update}/SKILL.md`
 - `.claude/rules/ui-ux.md`、`.claude/rules/compose-kmp.md`
-- `docs/design/1.5.0-dev-flow-agents.md`（本書）
+- `docs/design/dev-flow-agents.md`（本書）
 
 ### 変更
 
