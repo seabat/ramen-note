@@ -101,7 +101,8 @@ fi
 #
 # 人が手で行う commit には code-reviewer が入らないため、この環境変数を付けずに commit すれば
 # 従来どおりここでルール検査を実行する（ktlint の整形はどちらの場合も実行する）。
-# 環境変数名はプロファイル .claude/dev-flow.md の「commit」節で定義し、commit-changes スキルが付与する。
+# 環境変数名はプロファイル .claude/dev-flow.md の「commit」節で定義し、/dev-flow の各担当が
+# seabat-skills:commit-changes に --env で渡して付与する。
 if [ "${DEV_FLOW_SKIP_RULES_REVIEW:-}" = "1" ]; then
   echo "pre-commit: /dev-flow の commit のため、ルール検査を省略します（code-reviewer がブランチ全体を検査します）。"
   exit 0
