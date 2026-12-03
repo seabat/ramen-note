@@ -1,0 +1,344 @@
+# dev-flow 一式の seabat-skills プラグインへの移行 設計ドキュメント
+
+## 1. 目的・背景
+
+- `/dev-flow` のエージェント5体と汎用スキル8つは、プロジェクトに依存しない作り（固有値はプロファイル
+  `.claude/dev-flow.md`、固有の規約は `.claude/rules/`）にしてあるが、ramen-note の中に置かれているため他の
+  プロジェクトで使えない。seabat-skills プラグインへ移し、どのプロジェクトでもプロファイルを置けば使えるようにする
+- 先行して `feature-branch`・`commit-changes` を移行済み（#101・#103）。今回で dev-flow 一式の移行を終える
+- あわせて、`docs/design/dev-flow-agents.md`「12. 既知の課題」の1件目（プラグインのエージェントで無視される
+  frontmatter が未確認）を公式ドキュメントで確認して解消し、`rules-reviewer` を移すことで生じる pre-commit フックへの
+  影響（開発する全マシンにプラグインが必要になる）に対処する
+- なお、この /dev-flow の実行自体が、#101・#102 で入った新構成（rule-updater・作業メモモード）の初回の試運転を兼ねる
+
+## 2. スコープ / スコープ外
+
+### スコープ
+
+- seabat-skills（移行先リポジトリ）
+  - 8スキル（`dev-flow`・`design-doc`・`project-context`・`verify-build`・`write-unit-tests`・`acceptance-test`・
+    `rule-update`・`rules-reviewer`）を `plugins/seabat-skills/skills/<name>/SKILL.md` に追加する
+  - 5エージェント（`feature-designer`・`feature-implementer`・`code-reviewer`・`tester`・`rule-updater`）を
+    `plugins/seabat-skills/agents/<name>.md` に追加する
+  - 移行するファイル内のスキル・エージェント参照を `seabat-skills:` の名前空間付きにする
+  - ramen-note の固有名・個人環境を除き、一般的な例に書き換える（`rules-reviewer` の出力例を含む）
+  - `rules-reviewer` のルールディレクトリと出力言語をプロファイルから読むようにする（現状は `.claude/rules/` と日本語の固定）
+  - `rule-update apply` で、対象がプロジェクト外（プラグイン）の提案を反映しないようにする（未決事項 4）
+  - プロファイルのテンプレートを同梱する（未決事項 5）
+  - `plugin.json` の `version`・`description`、`README.md`、`CLAUDE.md` を更新する
+- ramen-note
+  - 上記8スキル・5エージェントを `.claude/skills/`・`.claude/agents/` から削除する
+  - 参照箇所を名前空間付きに更新する（プロファイル・pre-commit・CLAUDE.md・README.md・`.claude/README.md`・
+    ルール・固有スキルの記述・設計書 `dev-flow-agents.md`）
+  - pre-commit フックの呼び出し名を `/seabat-skills:rules-reviewer --staged` に変え、プラグイン未導入時の挙動を加える
+  - README の「Git Hooks の設定」にプラグインが前提であることを明記する
+
+### スコープ外
+
+- アプリのコード（`sharedLogic`・`sharedUI`・`androidApp`・`iosApp`）の変更
+- ramen-note 固有のまま残すもの: `readme-updater`・`regression-test-runner`・`android-ui-operator`・`ios-ui-operator`・
+  `release-prep`・`version-increment`、`.claude/rules/`、プロファイル `.claude/dev-flow.md`（置き場所・見出しは変えない）
+- ルールファイルの見出し「## 判定基準（rules-reviewer）」の変更（スキルが見出しを検索する約束事であり、スキル名の
+  名前空間とは別物として据え置く。変えると全ルールファイルの修正が要る）
+- dev-flow の工程・承認・差戻しの仕様変更（移行に伴う名前の変更以外は変えない）
+- `dev-flow-agents.md`「12. 既知の課題」の2件目以降
+- seabat-skills の `marketplace.json` の description の更新（前例の移行でも未更新。必要なら別途）
+- `check-skills.sh` へのエージェント検査の追加（エージェントの frontmatter は `claude plugin validate` が検査する）
+- スキル・エージェントの description の大幅な書き直し（下記 7. の常駐トークンの懸念を参照）
+
+## 3. 受け入れ条件
+
+本件はツール整備のため、検証タグは `[確認]`（ファイル・設定の静的確認）/ `[試運転]`（実際に動かして確認）を使う
+（`dev-flow-agents.md` の前例どおり）。端末での受け入れテストは対象外。
+
+| ID | 受け入れ条件 | 検証 |
+|---|---|---|
+| AC-1 | seabat-skills に8スキル（`plugins/seabat-skills/skills/<name>/SKILL.md`）と5エージェント（`plugins/seabat-skills/agents/<name>.md`）が存在し、ramen-note の `.claude/skills/` からその8つ、`.claude/agents/` から5つが無くなっている。ramen-note 固有の6スキル・ルール・プロファイルは残っている | [確認] |
+| AC-2 | seabat-skills で `claude plugin validate .`・`claude plugin validate plugins/seabat-skills`・`bash .github/scripts/check-skills.sh` がいずれもエラーなく通る | [確認] |
+| AC-3 | `claude plugin details seabat-skills@seabat` に、移行した8スキルと5エージェントが列挙される | [確認] |
+| AC-4 | 移行したスキル・エージェントに、ramen-note の固有名（アプリ名・画面名・クラス名・パッケージ名・店舗などのドメイン語・`regression-patterns.md` 等のルール名）と個人環境（`/Users/<名前>`・端末名など）が含まれない。`rules-reviewer` の出力例が一般的な例になっている | [確認] |
+| AC-5 | 移行したスキル・エージェントが他のスキル・エージェントを呼ぶ指示は、すべて `seabat-skills:<name>` の形になっている（名前空間なしの呼び出し指示が残っていない） | [確認] |
+| AC-6 | ramen-note 内で移行したスキル・エージェントを指す参照（プロファイルの「役割とスキル」節・冒頭の説明、pre-commit、CLAUDE.md、README.md、`.claude/README.md`、ルール、固有スキルの記述、`dev-flow-agents.md`）が名前空間付きの名前・プラグインの所在に更新され、削除したファイルのパス（`.claude/skills/rules-reviewer/SKILL.md` 等）を指す記述が残っていない | [確認] |
+| AC-7 | 5エージェントの frontmatter が、プラグインのエージェントでサポートされるフィールドだけを使い、無視されるフィールド（`permissionMode`・`hooks`・`mcpServers`・`initialPrompt`）を使っていない。確認結果が `dev-flow-agents.md` の「11. 運用で分かった制約」と seabat-skills の `CLAUDE.md` に記録され、「12. 既知の課題」の1件目が削除されている | [確認] |
+| AC-8 | `plugin.json` の `version` が上がり（1.3.0 → 1.4.0）、`description` と seabat-skills の `README.md` に dev-flow 一式（スキル・エージェント・プロファイルの前提）が載っている | [確認] |
+| AC-9 | `rules-reviewer` が、ルールディレクトリをプロファイルの「ルールディレクトリ」（なければ `.claude/rules/`）から、出力言語をプロファイルの「言語」（なければ日本語）から決める記述になっている | [確認] |
+| AC-10 | プラグインが導入・有効な環境で、ドキュメント・画像以外のファイルを含む commit をすると、pre-commit が `claude -p "/seabat-skills:rules-reviewer --staged"` を実行し、`RULES_REVIEW_RESULT: PASS` なら commit が通り、`FAIL` なら中止される | [試運転] |
+| AC-11 | プラグインが未導入または無効な環境で同じ commit をすると、`claude -p` を実行せずに、プラグインが必要な旨・導入手順・`--no-verify` での回避方法を表示して commit を中止する | [試運転] |
+| AC-12 | `DEV_FLOW_SKIP_RULES_REVIEW=1` を付けた commit では、プラグインの有無に関係なくルール検査を省いて commit が通る（ktlint の整形は従来どおり） | [試運転] |
+| AC-13 | ramen-note の README「Git Hooks の設定」に、`claude`・`jq` に加えて seabat-skills プラグインの導入が前提であることと導入コマンドが書かれ、`.claude/README.md` のスキル・エージェント表から移行分が外れてプラグインの節にまとまっている | [確認] |
+| AC-14 | `rule-update apply` に、対象ファイルがプロジェクト外（プラグイン）の提案は反映せず「反映しなかった提案」として理由付きで返す手順があり、ramen-note のプロファイル「更新運用」節にプラグインのスキル・エージェントの扱いが書かれている | [確認] |
+| AC-15 | 新しいセッションで `/seabat-skills:dev-flow`（名前が衝突しなければ `/dev-flow` でも可）を実行すると、プロファイルを読んで工程0（モード判定・`seabat-skills:feature-branch estimate`）を始め、工程1で `seabat-skills:feature-designer` を起動できる（承認①まで確認できればよい） | [試運転] |
+| AC-16 | プロファイル（`.claude/dev-flow.md`）がないプロジェクトで `/seabat-skills:dev-flow` を実行すると、プロファイルがない旨と同梱テンプレートの場所を伝え、プロファイルに依存する工程を「未実施」として扱う | [確認] |
+
+- AC-10〜12 は、作業ツリーを汚さないよう、使い捨てのクローン（作業用の一時ディレクトリへの `git clone`）で
+  ダミーファイルをステージし、`.githooks/pre-commit` を直接実行して確認する。AC-11 は `PATH` の先頭に
+  `seabat-skills` を含まない JSON を返す `claude` のスタブを置いて再現する（ユーザーのプラグイン設定を変えない）
+- AC-15 は新しいセッションが必要なため、承認②の前後にユーザーが実施する（未決事項 1）
+
+## 4. 変更方針
+
+### 4.1 基本方針: プロファイルはプロジェクトに残し、プラグインがそれを読む
+
+- スキル・エージェントは `.claude/dev-flow.md`（カレントディレクトリ＝プロジェクトルートからの相対パス）を読む。
+  現行どおりで、パスの変更や設定化はしない（一般知識: 置き場所を約束事として固定し、設定項目を増やさない）
+- commit-changes の前例（プロファイルを読まず、呼び出し元が `--env` で渡す）は、プロファイルを読む仕組みそのものを
+  持たないスキル向けの方式。今回はプロファイルを読む側を移すため、プロファイルを読む方式のままにする
+- プラグイン内の参照は `seabat-skills:<name>` に統一する。公式ドキュメント上、名前空間なしの `/<name>` も衝突が
+  なければ動くが、Skill / Agent ツールでの呼び出しは名前空間付きが確実なため（公式ドキュメント「Skills」
+  「Plugin components」）
+
+### 4.2 プラグインのエージェントの frontmatter（要件 b の確認結果）
+
+公式ドキュメント（Plugin components の「Frontmatter fields in plugin agents」、2026-12 時点）による。
+
+| 区分 | フィールド |
+|---|---|
+| サポート | `name`・`description`・`model`・`effort`・`maxTurns`・`autoCompactWindow`・`tools`・`disallowedTools`・`skills`・`memory`・`background`・`omitClaudeMd`・`isolation`（`"worktree"` のみ）・`color`・`experimental.cacheTtl` |
+| 無視される | `permissionMode`・`hooks`・`mcpServers`・`initialPrompt` |
+
+- 5エージェントが使うのは `name`・`description`・`tools`・`model` だけで、**すべて有効**。代替は不要
+  - `feature-implementer`・`tester` は `tools` を持たない（全ツールを継承）。現行どおり
+- 名前は `<plugin>:<name>`（`seabat-skills:feature-designer` 等）。`name` は frontmatter の値、なければファイル名
+- frontmatter が解析できないと、全フィールドが無視されファイル名で読み込まれる（`description` は
+  `Agent from seabat-skills plugin`）。`claude plugin validate` で検出できる
+- `feature-designer` の `tools` にある `mcp__context7__resolve-library-id` / `mcp__context7__query-docs` は、
+  利用者が `context7` という名前で MCP サーバーを登録している場合の名前。プラグイン版 context7 を使う環境では
+  `mcp__plugin_<plugin>_<server>__<tool>` になり一致しない（未決事項 6）
+- `dev-flow-agents.md` の設計原則 8（「`hooks` / `mcpServers` / `permissionMode` は使わない」）に `initialPrompt` を加える
+- プラグインのスキルは、`allowed-tools`・`disable-model-invocation` を含むすべての frontmatter が有効
+  （公式ドキュメント「Skills」）。`dev-flow` の `disable-model-invocation: true` はそのまま使える
+
+### 4.3 seabat-skills 側の変更
+
+#### スキル・エージェントの移設
+
+ramen-note のファイルを内容ごと移し、次だけを変える。
+
+| 対象 | 変更 |
+|---|---|
+| 全ファイル | 他スキル・エージェントの呼び出しを `seabat-skills:<name>` にする（例: エージェント内の「`project-context` スキル」→「`seabat-skills:project-context` スキル」、`verify-build quick` → `seabat-skills:verify-build quick`） |
+| `dev-flow` | 「エージェント・スキルの参照表」の名前を名前空間付きにし、表の前の注記（「プラグインへ移行して名前空間が付いた場合は、この表だけを直す」）を「プラグインの名前空間付きの名前で参照する」旨に改める。プロファイルがない場合に同梱テンプレート（`${CLAUDE_SKILL_DIR}/profile-template.md`）の場所を伝える手順を加える |
+| `design-doc` | 受け入れ条件の例（店舗登録・AI 情報取得）を、ドメインに依存しない例（例: 「登録画面で名前が空のとき『登録』ボタンが無効になる」「一覧の取得が通信エラーになった場合、エラーメッセージと再試行ボタンが表示される」）にする |
+| `acceptance-test` | テストデータの例 `[test]サンプル店` を `[test]サンプル` にする |
+| `rules-reviewer` | ① description から ramen-note 固有のルール名の列挙（UI/UX・Compose/KMP 等）を外し、「プロジェクトのルール（プロファイルのルールディレクトリ、既定 `.claude/rules/`）」と一般化する ② ステップ2のルール列挙をプロファイルの「ルールディレクトリ」から行う（なければ `.claude/rules/`） ③ 出力言語をプロファイルの「言語」に従う（なければ日本語。一般知識: pre-commit の `claude -p` には依頼文の言語がないため、スキル本文の言語を既定にする） ④ `regression-patterns.md` / `CHECK-N` / `HistoryScreen.kt` への言及を「セクションごとに対象ファイルを書いたルール（例: 再発防止チェックを `CHECK-N` 節に分けたもの）」に一般化する ⑤ 出力例を一般的なもの（例: ルール `naming` / `di` / `error-handling`、`OrderService`・`OrderRepository` のような汎用名）に置き換える ⑥ `--staged` の説明の「`.githooks/pre-commit` 用」を「pre-commit フック用」にする。見出し「## 判定基準（rules-reviewer）」の検索とマーカー行 `RULES_REVIEW_RESULT: PASS/FAIL` は変えない |
+| `rule-update` | ① 提案・反映の例の `.claude/rules/regression-patterns.md` / `CHECK-3` を一般的な例（`<ルールディレクトリ>/<ファイル>.md`）にする ② apply の手順の最初に「対象ファイルがプロジェクトの外（プラグインのスキル・エージェント等）なら反映せず、『反映しなかった提案』として『プラグイン側で対応が必要』と返す」を加える（未決事項 4） ③ 呼び出すスキル（ルール検査・README 更新はプロファイルから、commit は `seabat-skills:commit-changes`）の表記を揃える |
+| `rule-updater` | 書き込みの制限に「プロジェクト外のファイル（プラグイン）は書かない」を加える |
+| 5エージェント | frontmatter は変えない（4.2 のとおりすべて有効） |
+
+#### 新規ファイル
+
+- `plugins/seabat-skills/skills/dev-flow/profile-template.md`: プロファイルの見出し・表の列名と各項目の意味を、
+  値を空欄（`<…>`）にして示すテンプレート（未決事項 5）。固有の値は書かない。
+  `check-skills.sh` の検査 4（`.claude/skills` という文字列の検出）に掛からないよう、更新運用の例に
+  `.claude/skills/...` のパスを書かない（`<スキルディレクトリ>` 等のプレースホルダにする）
+
+#### マニフェスト・ドキュメント
+
+- `plugin.json`: `version` を `1.4.0` に上げる（新しいスキル・エージェントの追加のためマイナーを上げる。
+  seabat-skills の CLAUDE.md の手順 6）。`description` に「エージェントによる機能開発フロー（dev-flow）」を加える
+- `README.md`: 収録スキル表に8スキルを、新設の「エージェント」節に5エージェントを載せ、dev-flow の前提
+  （プロジェクトに `.claude/dev-flow.md` を置く・テンプレートの場所・`/seabat-skills:dev-flow` で起動・
+  context7 の MCP サーバー（未決事項 6）・pre-commit から使う場合は各マシンへのプラグイン導入が要ること）を書く。
+  構成図に `agents/` を加える
+- `CLAUDE.md`: `agents/` の行を「サブエージェント（`skills/` と同列）」に改め、「必ず守るルール」に
+  エージェントの frontmatter の注意（4.2 の無視されるフィールド・`name` の扱い）と、プラグイン内の相互参照は
+  `seabat-skills:` 付きで書くことを加える
+
+### 4.4 ramen-note 側の変更
+
+#### 削除
+
+- `.claude/skills/{dev-flow,design-doc,project-context,verify-build,write-unit-tests,acceptance-test,rule-update,rules-reviewer}/`
+- `.claude/agents/{feature-designer,feature-implementer,code-reviewer,tester,rule-updater}.md`
+  （`.claude/agents/` は空になる。ディレクトリは git 上で消える）
+
+#### プロファイル（`.claude/dev-flow.md`）
+
+- 冒頭の説明: 「`/dev-flow` と開発エージェント・汎用スキル（…）が読む」を、seabat-skills プラグインの
+  `seabat-skills:dev-flow` と開発エージェント・汎用スキルが読む旨に改める
+- 「ブランチ」節の注記中の `rules-reviewer` を `seabat-skills:rules-reviewer` にする
+- 「役割とスキル」節: ルール検査を `seabat-skills:rules-reviewer` にする（リグレッション・README 更新は ramen-note の
+  スキルのまま。PR 作成は既に名前空間付き）
+- 「更新運用」節: 「提案 → 承認が必要」から `.claude/agents/*.md` を外し、`.claude/skills/*/SKILL.md` は ramen-note に
+  残る固有スキルを指すことを明記する。新たに「プラグイン（seabat-skills）のスキル・エージェント: ramen-note からは
+  反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する」の行を加える
+
+#### pre-commit フック（`.githooks/pre-commit`）
+
+1. `PROMPT='/rules-reviewer --staged'` を `PROMPT='/seabat-skills:rules-reviewer --staged'` にする
+   （公式ドキュメント: `claude -p` は先頭のスキルだけを読み、残りを引数にする。既存の注意コメントはそのまま有効）
+2. `DEV_FLOW_SKIP_RULES_REVIEW` の判定と `claude`・`jq` の存在確認の**後**、`claude -p` の**前**に、プラグインの確認を加える
+
+   ```sh
+   if ! claude plugin list --json 2>/dev/null \
+       | jq -e 'any(.[]; (.id | startswith("seabat-skills@")) and .enabled)' >/dev/null 2>&1; then
+     echo "rules-reviewer: seabat-skills プラグインが未導入または無効のため commit を中止します。" >&2
+     echo "  ルール検査は seabat-skills プラグインの rules-reviewer スキルで行います。次で導入してください:" >&2
+     echo "    claude plugin marketplace add seabat/seabat-skills" >&2
+     echo "    claude plugin install seabat-skills@seabat" >&2
+     echo "  緊急時は 'git commit --no-verify' で回避できます。" >&2
+     exit 1
+   fi
+   ```
+
+   - 未導入時は中止する（既存の「`claude` がない・レビューを実行できない場合は安全側に倒して中止」の方針に合わせる。未決事項 3）
+   - 確認は約 0.7 秒（手元で計測）。`--json` の `id` は `<plugin>@<marketplace>`、`enabled` は有効状態
+   - `/dev-flow` の commit（環境変数あり）はこの確認より前で抜けるため、プラグインの有無に影響されない（AC-12）
+3. 冒頭コメントの rules-reviewer の説明に「seabat-skills プラグインの `seabat-skills:rules-reviewer`」であることと、
+   プラグインが前提であることを加える
+
+#### ドキュメント・記述の追従
+
+| ファイル | 変更 |
+|---|---|
+| `.claude/CLAUDE.md` | 「詳細ルール」末尾の `rules-reviewer` を `seabat-skills:rules-reviewer`（seabat-skills プラグイン）に。「開発エージェント（/dev-flow）」節で、エージェント・汎用スキルが seabat-skills プラグインにあること、エージェント名（`seabat-skills:feature-designer` 等）、起動は `/seabat-skills:dev-flow`（衝突がなければ `/dev-flow` でも可）であることを書く。「Hooks」節の pre-commit の説明にプラグインが前提であることを加える |
+| `README.md` | 「dev-flow スキルによるエージェント開発」節: 「カスタムスキル `dev-flow`」を seabat-skills プラグインの `dev-flow` スキルに、エージェント表の名前を名前空間付きにし、導入コマンドへの案内を加える。「Git Hooks の設定」節: 前提に seabat-skills プラグインの導入（コマンド）を加え、未導入だと commit が中止されること、レビューは `seabat-skills:rules-reviewer` が行うことを書く |
+| `.claude/README.md` | スキル表から移行した8スキルを、エージェント表から5エージェントを外し、「seabat-skills プラグインのスキル・エージェント」節（名前・役割の要約・導入コマンド）にまとめる。「rules-reviewer の判定基準」節は ramen-note のルールの一覧なので残し、スキル名を名前空間付きにする。Hooks 節の pre-commit の説明を合わせる |
+| `.claude/rules/regression-patterns.md` | 「検知」の `rules-reviewer` スキル（`.claude/skills/rules-reviewer/SKILL.md`）を「seabat-skills プラグインの `seabat-skills:rules-reviewer`」に。`SKILL.md` 側の変更が不要という説明はそのまま有効 |
+| `.claude/skills/regression-test-runner/SKILL.md` | 「`acceptance-test` スキルが担い」を `seabat-skills:acceptance-test` に |
+| `.claude/skills/android-ui-operator/SKILL.md`・`recipe.md`、`.claude/skills/ios-ui-operator/SKILL.md`・`recipe.md` | 「他のスキル（acceptance-test・regression-test-runner 等）」の `acceptance-test` を `seabat-skills:acceptance-test` に |
+| `.claude/skills/version-increment/SKILL.md` | 「rules-reviewer は走る」の説明を `seabat-skills:rules-reviewer` にする（挙動の説明は変えない） |
+| `docs/design/dev-flow-agents.md` | 3.（全体構成）をプラグイン側とプロジェクト側に分けた図にする。5.・6. のエージェント・スキル名を名前空間付きにする。設計原則 7 を「名前空間付きで参照する」に、8 に `initialPrompt` を加える。11. に 4.2 の確認結果（サポート / 無視されるフィールド、名前の付き方）と「pre-commit のルール検査には各マシンにプラグインが要る」を加え、12. の1件目を削除する |
+
+- ルールファイル（`.claude/rules/*.md`）の見出し「## 判定基準（rules-reviewer）」は変えない（2. スコープ外）
+
+### 4.5 2つのリポジトリにまたがる作業の進め方
+
+- seabat-skills の作業は、マーケットプレースとして登録済みのローカルクローンで行う（パスは /dev-flow が実装担当に渡す）。
+  起点は `main`（seabat-skills は Git Flow ではない）。ブランチ名は前例（`feature-branch`・`commit-changes`）に
+  合わせてスキル名とする（未決事項 2）
+- ローカルクローンはプラグインとしてそのまま読み込まれる（`claude plugin list` で `readFromFolder`）。
+  ブランチを切り替えると、手元の全セッションのプラグインの中身が変わる点に注意する
+- commit は seabat-skills でも `seabat-skills:commit-changes` の形式に合わせ、Agent のシェルは呼び出しごとに作業ディレクトリが
+  戻るため、`git -C <クローンのパス>` 等で対象リポジトリを明示する
+- マージの順序: seabat-skills の PR を先にマージし、その後に ramen-note の PR をマージする
+  （ramen-note を先にマージすると、プラグインを更新していないマシンで dev-flow と pre-commit が動かなくなる）
+- 実装の commit の区切り（目安）
+  - seabat-skills: ① 8スキルと5エージェントの追加（名前空間・一般化を含む） ② `rules-reviewer`・`rule-update` の
+    プロファイル読み込み・プラグイン対象外の扱い ③ プロファイルのテンプレート ④ README・CLAUDE.md・plugin.json
+    （前例のように1 commit にまとめてもよい）
+  - ramen-note: ① pre-commit とその説明（README の Git Hooks 節） ② スキル・エージェントの削除と参照の更新
+    （プロファイル・CLAUDE.md・`.claude/README.md`・README の AI 支援開発節・ルール・固有スキル） ③ `dev-flow-agents.md` の更新
+
+## 5. 変更予定ファイル
+
+### seabat-skills（`plugins/seabat-skills/` は `<P>` と略す）
+
+| 区分 | ファイル |
+|---|---|
+| 新規 | `<P>/skills/dev-flow/SKILL.md`、`<P>/skills/dev-flow/profile-template.md` |
+| 新規 | `<P>/skills/design-doc/SKILL.md`、`<P>/skills/project-context/SKILL.md`、`<P>/skills/verify-build/SKILL.md`、`<P>/skills/write-unit-tests/SKILL.md`、`<P>/skills/acceptance-test/SKILL.md`、`<P>/skills/rule-update/SKILL.md`、`<P>/skills/rules-reviewer/SKILL.md` |
+| 新規 | `<P>/agents/feature-designer.md`、`<P>/agents/feature-implementer.md`、`<P>/agents/code-reviewer.md`、`<P>/agents/tester.md`、`<P>/agents/rule-updater.md` |
+| 変更 | `<P>/.claude-plugin/plugin.json`、`README.md`、`CLAUDE.md` |
+
+### ramen-note
+
+| 区分 | ファイル |
+|---|---|
+| 削除 | `.claude/skills/{dev-flow,design-doc,project-context,verify-build,write-unit-tests,acceptance-test,rule-update,rules-reviewer}/SKILL.md` |
+| 削除 | `.claude/agents/{feature-designer,feature-implementer,code-reviewer,tester,rule-updater}.md` |
+| 変更 | `.githooks/pre-commit` |
+| 変更 | `.claude/dev-flow.md`、`.claude/CLAUDE.md`、`.claude/README.md`、`README.md` |
+| 変更 | `.claude/rules/regression-patterns.md` |
+| 変更 | `.claude/skills/regression-test-runner/SKILL.md`、`.claude/skills/android-ui-operator/SKILL.md`、`.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/SKILL.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/skills/version-increment/SKILL.md` |
+| 変更 | `docs/design/dev-flow-agents.md` |
+
+## 6. 適用するルール
+
+| 判断 | 根拠 |
+|---|---|
+| アプリのコードは変えない。`.kt` を含まないため ktlint・Compose/KMP・UI/UX 等のコードのルールは対象外 | プロファイル「コマンド」、各ルールの判定基準（チェック対象ファイルに該当しない） |
+| 変更する文書・スクリプトに API キー等を書かず、機密ファイルを含めない | `secrets.md`（SEC-1〜3。対象は差分の全ファイル） |
+| `.claude/` 配下を変えるため README を更新する（実装担当が `readme-updater` で行う） | `.claude/CLAUDE.md`「自動起動するスキル」、プロファイル「役割とスキル」の README 更新 |
+| プロファイルの見出し・表の列名は変えない（プラグインのスキルが参照する） | プロファイル冒頭の注記 |
+| ルール・スキル・エージェント定義・プロファイルの変更は本設計書の承認（承認①）をもって行う | プロファイル「更新運用」（提案 → 承認） |
+| 公開リポジトリに固有名・個人環境・実測値を書かない。スキルは `skills/<name>/SKILL.md`、`name` はディレクトリ名と一致、同梱ファイルは `${CLAUDE_SKILL_DIR}` で参照、`version` を上げる | seabat-skills の `CLAUDE.md`（「必ず守るルール」「スキル追加・修正の手順」） |
+| プラグイン内の参照は `seabat-skills:<name>`、エージェントは無視されるフィールドを使わない | 公式ドキュメント（Plugin components・Skills） |
+| pre-commit でプラグイン未導入なら中止する | 既存の pre-commit の方針（実行できない場合は安全側に倒して中止）。一般知識: 検査を黙って省くと違反が素通りする |
+| `rules-reviewer` の出力言語の既定を日本語にする | 一般知識（`claude -p` には依頼文の言語がないため、スキル本文の言語を既定にする） |
+| commit は変更のまとまりごとに分け、`DEV_FLOW_SKIP_RULES_REVIEW=1` を `--env` で渡す | プロファイル「commit」、`dev-flow-agents.md` 4.「commit」 |
+
+## 7. 影響範囲・デグレ懸念
+
+- **/dev-flow の起動名**: `/dev-flow` は `/seabat-skills:dev-flow` になる。公式ドキュメント上、名前が衝突しなければ
+  `/dev-flow` でも起動する
+- **開発する全マシンにプラグインが必要**: pre-commit のルール検査（人の commit）と /dev-flow がプラグインに依存する。
+  未導入のマシンでは、ドキュメント・画像以外を含む人の commit が中止される（`--no-verify` で回避可）。
+  README の「Git Hooks の設定」に前提を明記して周知する
+- **プラグインの更新の遅れ**: GitHub から導入した利用者は `version` で固定されるため、seabat-skills の更新後に
+  `claude plugin update seabat-skills@seabat` が要る。ramen-note の変更がプラグインの新しい版を前提にする場合は、
+  マージ順（4.5）で吸収する
+- **常駐トークンの増加**: プラグインはユーザースコープで有効なため、移行した7スキル（`dev-flow` は
+  `disable-model-invocation: true` で常駐しない）と5エージェントの description が、ramen-note 以外の全プロジェクトの
+  セッションにも常駐する。プロファイルのないプロジェクトで誤って起動しても、各スキルは「プロファイルなし」として
+  動く作り。移行前後で `claude plugin details seabat-skills@seabat` の `Always-on` を比べ、大きければ description の
+  短縮を別途検討する（エージェント内から Skill ツールで呼ぶため、`disable-model-invocation` は付けられない）
+- **実行中の /dev-flow への影響**: このフロー自体が移行対象のスキル・エージェントで動いている。工程3（実装）で
+  ramen-note の定義を削除すると、以降の工程のエージェントが呼ぶスキル（`project-context`・`rules-reviewer` 等）が
+  ramen-note から消える。プラグインに追加したスキルはセッションに読み込み直すまで使えない（未決事項 1）
+- **code-reviewer のルール検査**: `seabat-skills:rules-reviewer --base develop` で ramen-note のルールを読む。
+  ルールディレクトリの既定が `.claude/rules/` のままなので結果は変わらない想定
+- **リグレッションテスト**: アプリのコードを変えないため、端末のリグレッションケースへの影響はない
+  （`regression-test-runner` の選定で対象なしになる想定）
+- **他の固有スキル**: `regression-test-runner`・端末操作スキルは `acceptance-test` を説明文で参照しているだけで、
+  呼び出しはしない。記述の更新のみで挙動は変わらない
+
+## 8. 未決事項
+
+> **承認①（2026-12-04）で決定**: 1〜8 はすべて推奨案（1: A、2: ブランチ名 `dev-flow`・seabat-skills の PR を先にマージ、3: A、4: A、5: A、6: A、7: A、8: A）。あわせて 9. の提案 P1（readme-updater）と、進行役からの提案 P2（`seabat-skills:feature-branch` が develop にマージ済みの `feature/*` を再利用しない）を反映する。P2 は seabat-skills の変更として本件の実装に含める
+
+1. **実行中の /dev-flow で、移行後のスキル・エージェントへ切り替えるタイミング**
+   - 選択肢 A（推奨）: 工程3（実装）の完了後、工程4（レビュー）の前に、進行役がユーザーに `/reload-plugins` の実行を
+     依頼する。読み込み直した後は、セッション開始時に読み込まれた旧エージェント定義が名前空間なしで呼ぶスキル名も、
+     衝突がなくなるためプラグインのスキルに解決される（公式ドキュメント: 名前空間なしの名前は衝突しなければ
+     プラグインのスキルを起動する）。AC-15 は承認②の前後にユーザーが新しいセッションで確認する
+   - 選択肢 B: ramen-note 側の削除を工程8（commit 列の確定）の直前まで遅らせ、レビュー・テストは旧定義で行う
+     （削除の差分がレビューを通らない欠点がある）
+   - 選択肢 C: 実装までで /dev-flow を止め、新しいセッションでレビュー以降をやり直す
+2. **seabat-skills 側のブランチ名と PR の扱い**
+   - ブランチ名: 推奨は前例（`feature-branch`・`commit-changes`）に合わせたスキル名の `dev-flow`（`main` 起点）。
+     代案は ramen-note と同じ `move-dev-flow-to-plugin`
+   - PR: 推奨は、工程10で ramen-note の PR と合わせて確認を取り、seabat-skills の PR を先に作成・マージ、
+     その後 ramen-note の PR を作る。/dev-flow は1リポジトリ前提のため、seabat-skills の PR はユーザー確認の上で
+     進行役が `seabat-skills:pr-create` をそのリポジトリで実行する（代案: seabat-skills の PR はユーザーが手で作る）
+3. **プラグイン未導入時の pre-commit の挙動**
+   - 選択肢 A（推奨）: 導入手順と `--no-verify` を表示して commit を中止する（既存の「安全側に倒して中止」と一致）
+   - 選択肢 B: 警告を出してルール検査を省き、commit は通す（検査が黙って抜ける恐れ）
+   - 選択肢 C: 確認せずに名前空間なしの `/rules-reviewer` で `claude -p` を実行し、マーカーが出なければ中止（現状の
+     挙動に近いが、原因が「マーカーが出力されなかった」としか分からない）
+4. **プラグインのスキル・エージェントへの更新提案の扱い**（rule-update / rule-updater）
+   - 選択肢 A（推奨）: ramen-note の /dev-flow からは反映しない。`rule-update apply` は「プラグイン側で対応が必要」として
+     返し、承認②で提示する。プラグインの変更は seabat-skills で別途行う（公開リポジトリのため、固有名の混入確認と
+     版上げを伴う別の作業になる）
+   - 選択肢 B: ローカルクローンがあればそこを編集する（クローンの場所が個人環境に依存し、汎用の作りにできない）
+5. **プロファイルのテンプレートを同梱するか**
+   - 選択肢 A（推奨）: `skills/dev-flow/profile-template.md` を同梱し、プロファイルがない場合に dev-flow がその場所を
+     伝える（プロファイルの見出し・列名はスキル間の約束事なので、プラグインが形を示すのが自然）
+   - 選択肢 B: seabat-skills の README に節の一覧だけを書く
+   - 選択肢 C: 何も同梱しない（ramen-note のプロファイルが唯一の実例になり、他プロジェクトで作りにくい）
+6. **`feature-designer` の context7 ツール名**
+   - 選択肢 A（推奨）: `tools` は現状維持し、README に「context7 を `context7` という名前の MCP サーバーとして
+     登録していると使える。なければ WebFetch / WebSearch で代替する」と書く
+   - 選択肢 B: `tools` をやめて `disallowedTools`（例: `Agent`・`NotebookEdit`）で制限し、利用者の MCP ツールを名前に
+     関係なく継承させる（書き込み制限が指示文だけに寄る）
+7. **設計書 `dev-flow-agents.md` の置き場所**
+   - 選択肢 A（推奨）: ramen-note に残して更新する（ramen-note の値の例・運用で分かった制約・経緯を含むため）。
+     プラグインの利用者向けの説明は seabat-skills の README とテンプレートで足りる
+   - 選択肢 B: 汎用部分を seabat-skills の `plugins/seabat-skills/docs/` に移し、ramen-note には固有部分だけを残す
+8. **ramen-note の `.claude/settings.json` でプラグインをプロジェクトスコープで有効にするか**
+   - 選択肢 A（推奨）: しない。README の明記と pre-commit の確認で足りる。プロジェクトスコープで有効にしても各人の
+     導入は別途要り（公式ドキュメント）、手元のローカルクローン登録（同名マーケットプレース `seabat`）との関係が未確認
+   - 選択肢 B: `enabledPlugins` に `seabat-skills@seabat` を加え、未導入の利用者に Claude Code 上で通知させる
+
+## 9. ルール・スキル更新の提案
+
+| # | 対象ファイル | 区分 | 変更案 | 根拠 |
+|---|---|---|---|---|
+| 1 | .claude/skills/readme-updater/SKILL.md | 承認要 | ステップ1「収集対象」の表に「プラグイン由来のスキル・エージェント: `.claude/dev-flow.md` と `.claude/README.md` の seabat-skills 節（ramen-note の `.claude/skills/`・`.claude/agents/` にはない）」の行を加え、ステップ2の「スキル（Skills）」「サブエージェント（Agents）」に「プラグインに移したものは `.claude/README.md` のプラグイン節に記載し、ローカルの表に戻さない」を加える | 移行後は `.claude/agents/` が空になり、現行の手順どおりに収集すると README からエージェントの説明が消える、またはローカルの表に誤って戻される |
+
+## 10. 受け入れテスト
+
+未実施（[試運転] の条件は端末ではなく作業用の一時クローン・新しいセッションで確認する。3. の注記を参照）
+
+| No. | AC | 対象 | 目的 | 手順 | 期待 | 結果 |
+|---|---|---|---|---|---|---|
