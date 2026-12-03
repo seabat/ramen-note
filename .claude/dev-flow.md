@@ -23,16 +23,18 @@ write-unit-tests / acceptance-test / feature-branch / commit-changes / rule-upda
 
 | 項目 | 値 |
 |---|---|
-| 起点ブランチの形式 | `X.Y.Z`（正規表現 `^[0-9]+\.[0-9]+\.[0-9]+$`。次バージョンの開発ブランチ） |
-| 起点が推定できない場合 | 最新の `X.Y.Z` ブランチ（ローカル・リモート）。それもなければ `main` |
-| feature ブランチ名 | 設計書の機能名と同じ kebab-case（例: `dev-flow-agents`） |
+| 開発ブランチ | `develop`（Git Flow。feature ブランチの起点、差分の比較基準） |
+| feature ブランチのプレフィックス | `feature/` |
+| 機能名の規則 | 英小文字・数字・ハイフンの kebab-case、動詞始まり、2〜5単語、最大 40 文字（例: `improve-feature-branch`）。要件から `feature-branch` スキルが作る |
+
+- Git Flow の feature ブランチのみを扱う（hotfix・release は対象外）
 
 ## 設計書
 
 | 項目 | 値 |
 |---|---|
 | 置き場所 | `docs/design/` |
-| ファイル名 | `<起点ブランチ名>-<機能名>.md`（例: `docs/design/1.5.0-dev-flow-agents.md`） |
+| ファイル名 | `<機能名>.md`（例: `docs/design/improve-feature-branch.md`。機能名は `feature-branch estimate` の結果） |
 
 ## コマンド
 

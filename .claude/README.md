@@ -21,12 +21,12 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | `/rules-reviewer`           | `.claude/rules/` 配下の全ルールに現在の差分が準拠しているかを、各ルールの「判定基準」節に従ってレビューする（判定は差分の追加・変更行のみ。必須は FAIL、推奨は WARN）。指摘・修正案の提示のみ行う。`git commit` 時は pre-commit フックから自動実行され、`code-reviewer` エージェントからも呼ばれる（詳細は後述） |
 | `/version-increment`        | Android・iOS のアプリバージョンを同じ値に更新してコミットする。`androidApp/build.gradle.kts` の `versionCode` / `versionName` と `project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`（Debug・Release）を書き換える。引数なしならマイナー +1 案を提示。push・PR は行わない |
 | `/dev-flow`                 | 要件を受け取り、設計・実装・レビュー・テストの各工程を開発エージェントに任せて進める進行役（承認は設計後と結果確認の2回。commit は各工程で変更のまとまりごとに作られる）。使い方: `/dev-flow [--quick] [--device <platform>] <要件>`。`--quick` は設計書を作らず作業メモで進め、リグレッションテストも省略する軽量モード。差戻しは必須指摘・テスト失敗のみ最大3周。モデルからは自動起動しない（詳細は後述） |
-| `/design-doc`               | 設計書（`docs/design/<起点ブランチ>-<機能名>.md`、10節構成）または作業メモを、受け入れ条件（`AC-n`・検証タグ `[単体]`/`[端末]`）中心の決まった形式で作成する |
+| `/design-doc`               | 設計書（`docs/design/<機能名>.md`、10節構成）または作業メモを、受け入れ条件（`AC-n`・検証タグ `[単体]`/`[端末]`）中心の決まった形式で作成する |
 | `/project-context`          | 作業内容に関係するルール・スキル・プロファイル設定を CLAUDE.md の索引とルールの判定基準から動的に選び、要点を返す。開発エージェントが作業開始時に呼ぶ |
 | `/verify-build`             | プロファイルに定義された整形・lint・単体テスト・ビルドのコマンドを実行し、ログを要約して失敗原因を分類する（`quick`: 実装者の引き渡し前 / `full`: テスト工程） |
 | `/write-unit-tests`         | 既存テストの書き方を読み取って合わせ、受け入れ条件（`[単体]`）と差分から単体テストを追加し、受け入れ条件との対応表を作る |
 | `/acceptance-test`          | 受け入れ条件から受け入れテストケース（目的・手順・期待）を作成し（`create`）、操作スキルを使って端末で実行・記録する（`run`）。テストデータには `[test]` 接頭辞を付け、終了時にそれだけを削除する |
-| `/feature-branch`           | feature ブランチの起点（`X.Y.Z` 形式の次バージョンブランチ等）を merge-base から推定し（`estimate`）、確認後に作成する（`create`） |
+| `/feature-branch`           | Git Flow 前提で、要件から `feature/<機能名>`（動詞始まりの kebab-case）を作り、起点を `develop` に決める（`estimate`）。`develop` を fast-forward で最新にしてから作成し、`feature/*` 上や同名ブランチがある場合はそれを使う（`create`）。hotfix・release は扱わない |
 | `/commit-changes`           | プロファイルの形式（`<type>: <日本語の要約>`）で、変更のまとまりごとの小さな commit にする。パスを指定してステージし、機密ファイルを除外する。差戻しの修正は `fixup` で記録して `autosquash` で原因の commit に統合する（push 済みは書き換えない）。pre-commit の自動整形で中止された場合は1回だけ再実行し、`--no-verify` は使わない |
 | `/rule-update`              | 開発中に得た知見をルール・スキルへの更新提案としてまとめ（`propose`）、承認された提案を既存の書式に合わせて反映し、別 commit にする（`apply`） |
 

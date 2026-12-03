@@ -85,7 +85,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 差分からデグレが起こりうるケースだけを選ぶ。
 
 1. **差分を取る**: `git diff --name-only <base>...HEAD`、未 commit の変更（`git diff --name-only HEAD`）、
-   untracked ファイルを合わせる。`--base` がなければ `feature-branch` スキルの推定規則で起点を決める
+   untracked ファイルを合わせる。`--base` がなければ `.claude/dev-flow.md` の「ブランチ」節の開発ブランチ（未定義なら `develop`）を基準にする
 2. **変更ファイルから影響する画面・機能を特定する**
 
    | 変更ファイル | 影響範囲の求め方 |
