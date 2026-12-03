@@ -354,7 +354,64 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 
 ## 10. 受け入れテスト
 
-未実施（[試運転] の条件は端末ではなく作業用の一時クローン・新しいセッションで確認する。3. の注記を参照）
+本件は端末を使わない。`[試運転]` は作業用の一時クローンで、`[確認]` はコマンドで確認する（3. の注記を参照）。
+実行担当（`acceptance run`、端末なし）は AT-1〜AT-6 を実行する。AT-7 はユーザーが新しいセッションで行う（実行担当は実行しない）。
+
+### 共通の準備（AT-2〜AT-6 の前に1回）
+
+作業ツリーとユーザーのプラグイン設定を汚さないため、すべて一時ディレクトリの中で行う。`claude` はスタブに差し替える
+（`PATH` の先頭に置く。実物の `claude` は AT-2・AT-3 以外では呼ばせない）。
+
+```bash
+T=$(mktemp -d)                                   # 以降 $T を使う（同じシェルで実行する。別シェルなら $T を再設定）
+git clone -q /Users/ryouta/Dev/KMP/ramen-note "$T/repo"
+cd "$T/repo" && git checkout -q feature/move-dev-flow-to-plugin   # クローン直後のブランチが違う場合
+git config user.name tester && git config user.email tester@example.com
+git config core.hooksPath .githooks
+mkdir "$T/bin"
+# スタブ: 呼ばれた引数を $T/claude.log に追記する。
+#   `claude plugin list --json` は $STUB_PLUGINS（JSON）を返す。
+#   `claude -p ...` は $STUB_RESULT を result に入れた JSON を返す。
+cat > "$T/bin/claude" <<'STUB'
+#!/bin/sh
+echo "$*" >> "$(dirname "$0")/../claude.log"
+if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then
+  printf '%s\n' "$STUB_PLUGINS"
+elif [ "$1" = "-p" ]; then
+  jq -n --arg r "$STUB_RESULT" '{result:$r}'
+else
+  echo "unexpected: $*" >&2; exit 2
+fi
+STUB
+chmod +x "$T/bin/claude"
+export PATH="$T/bin:$PATH"
+OK='[{"id":"seabat-skills@seabat","enabled":true}]'
+```
+
+ダミーのステージ（毎回 `$T/repo` で）。ドキュメント・画像以外の拡張子にする（`.md` 等はフィルタで省略される）。
+`*.kt` は使わない（`./gradlew ktlintFormat` が走るため）。
+
+```bash
+cd "$T/repo" && : > "$T/claude.log"; echo "dummy $(date +%s)" > dummy.txt && git add dummy.txt
+```
+
+### ケース
 
 | No. | AC | 対象 | 目的 | 手順 | 期待 | 結果 |
 |---|---|---|---|---|---|---|
+| AT-1 | AC-3 | seabat-skills プラグインの構成 | 移行した8スキルと5エージェントが列挙される | `claude plugin details seabat-skills@seabat` を実行する（`$T` 不要・読み取りのみ） | 出力の `Skills` に `acceptance-test, design-doc, dev-flow, project-context, rule-update, rules-reviewer, verify-build, write-unit-tests` の8つが含まれ（ほかに `commit-changes`・`feature-branch` 等が並んでいてよい）、`Agents (5)` に `code-reviewer, feature-designer, tester, feature-implementer, rule-updater` が並ぶ。版は `seabat-skills 1.4.0` | |
+| AT-2 | AC-10 | pre-commit（プラグイン有効・PASS） | レビュー実行と PASS での commit 成功を確認する | 共通の準備とダミーのステージの後、`STUB_PLUGINS="$OK" STUB_RESULT=$'レビュー結果\nRULES_REVIEW_RESULT: PASS' git commit -m "test: at-2"; echo "exit=$?"; cat "$T/claude.log"` | `exit=0`。`git log -1 --format=%s` が `test: at-2`。標準出力に `rules-reviewer: 対象ファイルを検出しました` と `RULES_REVIEW_RESULT: PASS`。`claude.log` に `plugin list --json` の行と、`-p /seabat-skills:rules-reviewer --staged ...` で始まる行（プロンプトが `/seabat-skills:rules-reviewer --staged`）が1つずつある | |
+| AT-3 | AC-10 | pre-commit（プラグイン有効・FAIL） | FAIL で commit が中止されることを確認する | ダミーを再ステージ（`echo x >> dummy.txt; git add dummy.txt`）し、`STUB_PLUGINS="$OK" STUB_RESULT=$'指摘あり\nRULES_REVIEW_RESULT: FAIL' git commit -m "test: at-3"; echo "exit=$?"; git log -1 --format=%s; git diff --cached --name-only` | `exit=1`。標準エラーに `rules-reviewer で FAIL が検出されたため commit を中止しました`。`git log -1` は `test: at-2` のまま（at-3 の commit はできていない）。`dummy.txt` はステージされたまま。続けて、判定マーカーなし（`STUB_RESULT='ok'`）でも `exit=1` で `判定マーカーが出力されなかったため commit を中止します` が出る | |
+| AT-4 | AC-11 | pre-commit（プラグイン未導入・無効） | `claude -p` を実行せず、案内を出して中止することを確認する | ダミーをステージし（`: > "$T/claude.log"`）、次の2通りを実行する。(a) 未導入: `STUB_PLUGINS='[{"id":"other@x","enabled":true}]' git commit -m "test: at-4a"; echo "exit=$?"` (b) 無効: `STUB_PLUGINS='[{"id":"seabat-skills@seabat","enabled":false}]' git commit -m "test: at-4b"; echo "exit=$?"`。各実行後に `cat "$T/claude.log"` を見る | (a)(b) とも `exit=1`。標準エラーに `seabat-skills プラグインが未導入または無効のため commit を中止します`、導入手順（`claude plugin marketplace add seabat/seabat-skills` と `claude plugin install seabat-skills@seabat`）、`git commit --no-verify` での回避方法が出る。`claude.log` に `-p` の行が**ない**（`plugin list --json` の行のみ）。commit は作られない | |
+| AT-5 | AC-12 | pre-commit（環境変数でスキップ） | プラグインの有無に関係なく省略されることを確認する | ダミーをステージし（`: > "$T/claude.log"`）、(a) 未導入のスタブで: `DEV_FLOW_SKIP_RULES_REVIEW=1 STUB_PLUGINS='[]' git commit -m "test: at-5a"; echo "exit=$?"` (b) 続けてダミーを更新・ステージし有効なスタブで: `DEV_FLOW_SKIP_RULES_REVIEW=1 STUB_PLUGINS="$OK" git commit -m "test: at-5b"; echo "exit=$?"` | (a)(b) とも `exit=0` で commit できる。標準出力に `/dev-flow の commit のため、ルール検査を省略します`。`claude.log` が空（`plugin list` も `-p` も呼ばれない）。ktlint の整形は `.githooks/pre-commit` のステップ1/2が変更されていないこと（`git -C /Users/ryouta/Dev/KMP/ramen-note diff main -- .githooks/pre-commit` の差分がステップ3以降と冒頭コメントだけ）で確認する | |
+| AT-6 | AC-10（実機） | pre-commit（実物の `claude`） | スタブでなく実物の `claude -p` でスキルが解決され、マーカーが出ることを確認する（約 0.4 ドル・30〜60秒。ユーザーのプラグインが有効な環境のみ。任意） | 新しいシェルで（スタブの `PATH` を外した状態）`cd "$T/repo"`、ダミーをステージして `git commit -m "test: at-6"; echo "exit=$?"`。実行前に `claude plugin list --json \| jq -e 'any(.[]; (.id\|startswith("seabat-skills@")) and .enabled)'` が `true` であること | `Unknown command` が出ない。出力に `RULES_REVIEW_RESULT: PASS` か `FAIL` のどちらかが出て、PASS なら `exit=0`・FAIL なら `exit=1`（判定内容自体は問わない。ダミーの `.txt` なので通常は PASS）。作業ツリー（`/Users/ryouta/Dev/KMP/ramen-note`）は変化しない | |
+| AT-7 | AC-15 | `/seabat-skills:dev-flow` の起動 | 新しいセッションで dev-flow が動き出す | **ユーザーが新しいセッションで確認する（実行担当は実行しない）。** ramen-note で新しい Claude Code セッションを開き、`/seabat-skills:dev-flow <小さな要件>`（衝突がなければ `/dev-flow` でも可）を実行し、承認①まで進める | プロファイル（`.claude/dev-flow.md`）を読んで工程0（モード判定・`seabat-skills:feature-branch estimate`）を始め、工程1で `seabat-skills:feature-designer` が起動して設計書または作業メモが出て承認①に至る。`Unknown skill` や、プロファイルを読めない旨のエラーが出ない | 未実施（ユーザー） |
+
+### レビューで確認済み（実行担当は実行しない）
+
+AC-1・2・4・5・6・7・8・9・13・14・16 は、レビュー工程で静的確認済み。
+
+### 後始末
+
+AT-2〜AT-6 の後、`rm -rf "$T"`（一時クローンとスタブのみ。作業ツリー・ユーザーのプラグイン設定は触っていない）。
+実行後に `git -C /Users/ryouta/Dev/KMP/ramen-note status --short` が空であることを確認する。
