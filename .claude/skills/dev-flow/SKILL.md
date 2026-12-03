@@ -9,7 +9,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 
 あなた（メインセッション）は**進行役**です。各工程をエージェントとスキルに任せ、成果物を次の工程へ渡し、
 差戻しを判断し、ユーザーへの確認を行います。**自分では設計・実装・レビュー・テストをしない**
-（軽量モードの作業メモ作成と、ユーザー確認・commit などの進行操作のみ行う）。
+（ユーザー確認・ブランチ作成・commit などの進行操作のみ行う。軽量モードの作業メモも設計担当に任せる）。
 
 サブエージェントは別のサブエージェントを起動できず、ユーザーにも質問できません。
 **並列化とユーザーへの確認はすべてあなたが行います。**
@@ -26,6 +26,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 | 実装 | `feature-implementer` | エージェント |
 | レビュー | `code-reviewer` | エージェント |
 | テスト | `tester` | エージェント |
+| ルール・スキル更新の反映 | `rule-updater` | エージェント |
 | 設計書・作業メモ | `design-doc` | スキル |
 | 起点推定・ブランチ作成 | `seabat-skills:feature-branch` | スキル（seabat-skills プラグイン） |
 | commit | `commit-changes` | スキル |
@@ -51,7 +52,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 
 ```
 0. 準備: プロファイルを読む / モード判定 / 起点推定
-1. 設計: feature-designer（軽量モードはあなたが作業メモを作る）
+1. 設計: feature-designer（軽量モードは作業メモモード）
 ★ 承認①
 2. ブランチ作成 / 承認済みのルール更新を反映
 3. 実装: feature-implementer
@@ -62,7 +63,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
    ↑ 4〜7 で差戻し対象があれば 3 へ（全体で最大3周）
 ★ 承認②
 8. commit 列の確定
-9. ルール・スキル更新の反映（別 commit）
+9. ルール・スキル更新の反映: rule-updater（別 commit）
 10. PR（確認後）
 ```
 
@@ -83,7 +84,9 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 
 - **通常モード**: `feature-designer` を起動する。渡すもの: 要件、起点ブランチ名、設計書のパス
   （プロファイルの「設計書」節の規則で決める）
-- **軽量モード**: `design-doc` スキルの「作業メモモード」で、あなたが作業メモを作る
+- **軽量モード**: `feature-designer` を `作業メモ` モードで起動する。渡すもの: 要件、起点ブランチ名。
+  返答に含まれる作業メモ本文を、以降の工程にそのまま渡す。返答の未決事項に「小さな修正に収まらない」とあれば、
+  承認①で通常モードへの切り替えを提案する
 
 ## ★ 承認①
 
@@ -101,7 +104,8 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 
 1. `seabat-skills:feature-branch create <feature ブランチ名>`（現在のブランチを使う判断なら不要）
 2. 承認①で承認されたルール・スキル更新があれば、`rule-update apply` で**実装の前に**反映する
-   （実装担当・レビュー担当がその内容に従えるようにするため）
+   （実装担当・レビュー担当がその内容に従えるようにするため）。反映は `rule-updater` を起動して任せる
+   （渡すもの: 承認された提案の一覧。9 と同じ）
 3. 設計書を `commit-changes` で commit する（通常モードのみ。例: `docs: <機能名> の設計書を追加`）
 
 ### commit の方針（3 以降すべてに適用）
@@ -190,7 +194,11 @@ commit は各工程で済んでいる。ここでは次を確認する。
 
 ## 9. ルール・スキル更新の反映
 
-承認②で選ばれた提案を `rule-update apply`（`--base <起点>` を渡す）で反映し、別 commit にする。
+承認②で選ばれた提案を、`rule-updater` を起動して反映させる（内部で `rule-update apply` を使い、別 commit にする）。
+渡すもの: 選ばれた提案の一覧、起点ブランチ（`--base` 用）。
+
+- 返答に「反映しなかった提案」やルール再検査の FAIL があれば、AskUserQuestion で対応（提案を直して再反映 /
+  実装へ戻す / 反映を見送る）を選んでもらう
 
 ## 10. PR
 
