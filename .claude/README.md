@@ -26,7 +26,6 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | `/verify-build`             | プロファイルに定義された整形・lint・単体テスト・ビルドのコマンドを実行し、ログを要約して失敗原因を分類する（`quick`: 実装者の引き渡し前 / `full`: テスト工程） |
 | `/write-unit-tests`         | 既存テストの書き方を読み取って合わせ、受け入れ条件（`[単体]`）と差分から単体テストを追加し、受け入れ条件との対応表を作る |
 | `/acceptance-test`          | 受け入れ条件から受け入れテストケース（目的・手順・期待）を作成し（`create`）、操作スキルを使って端末で実行・記録する（`run`）。テストデータには `[test]` 接頭辞を付け、終了時にそれだけを削除する |
-| `/feature-branch`           | Git Flow 前提で、要件から `feature/<機能名>`（動詞始まりの kebab-case）を作り、起点を `develop` に決める（`estimate`）。`develop` を fast-forward で最新にしてから作成し、`feature/*` 上や同名ブランチがある場合はそれを使う（`create`）。hotfix・release は扱わない |
 | `/commit-changes`           | プロファイルの形式（`<type>: <日本語の要約>`）で、変更のまとまりごとの小さな commit にする。パスを指定してステージし、機密ファイルを除外する。差戻しの修正は `fixup` で記録して `autosquash` で原因の commit に統合する（push 済みは書き換えない）。pre-commit の自動整形で中止された場合は1回だけ再実行し、`--no-verify` は使わない |
 | `/rule-update`              | 開発中に得た知見をルール・スキルへの更新提案としてまとめ（`propose`）、承認された提案を既存の書式に合わせて反映し、別 commit にする（`apply`） |
 
@@ -92,6 +91,13 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | リグレッションテスト | 既存の機能を壊していないか | 端末（`test-case.md` から影響するケースを選定） |
 
 これらは `/dev-flow` が進行役となって順に起動します（サブエージェントは別のサブエージェントを起動できず、ユーザーにも質問できないため、並列化と承認は `/dev-flow` が行います）。エージェントと汎用スキルはプロジェクトに依存しない作りで、ramen-note 固有の値（コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベル）はプロファイル `.claude/dev-flow.md` にまとめています。設計の詳細は [docs/design/1.5.0-dev-flow-agents.md](../docs/design/1.5.0-dev-flow-agents.md) を参照してください。
+
+`/dev-flow` は [seabat-skills](https://github.com/seabat/seabat-skills) プラグインのスキルも使います（feature ブランチの作成に `feature-branch`、PR 作成に `pr-create`）。次でインストールしてください。
+
+```bash
+claude plugin marketplace add seabat/seabat-skills
+claude plugin install seabat-skills@seabat
+```
 
 UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、実装時の指針になり、`rules-reviewer` で判定されます。
 

@@ -27,7 +27,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 | レビュー | `code-reviewer` | エージェント |
 | テスト | `tester` | エージェント |
 | 設計書・作業メモ | `design-doc` | スキル |
-| 起点推定・ブランチ作成 | `feature-branch` | スキル |
+| 起点推定・ブランチ作成 | `seabat-skills:feature-branch` | スキル（seabat-skills プラグイン） |
 | commit | `commit-changes` | スキル |
 | ルール・スキル更新 | `rule-update` | スキル |
 
@@ -76,7 +76,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
    - 指定なしでも、要件が小さな修正に見える場合（目安: 変更が1〜2ファイル、新規の画面・クラス・
      データ構造の変更・プラットフォーム固有の変更を含まない）は、AskUserQuestion で軽量モードを提案し、
      **同意された場合のみ**切り替える。提案時は「設計書を作らない」「リグレッションテストを省略する」の2点を伝える
-3. **起点推定**: `feature-branch estimate <要件>` を実行する。返ってきた機能名を設計書ファイル名に、
+3. **起点推定**: `seabat-skills:feature-branch estimate <要件>` を実行する。返ってきた機能名を設計書ファイル名に、
    feature ブランチ名をブランチ作成に使う
 
 ## 1. 設計
@@ -99,7 +99,7 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 
 ## 2. ブランチ作成・設計時のルール更新
 
-1. `feature-branch create <feature ブランチ名>`（現在のブランチを使う判断なら不要）
+1. `seabat-skills:feature-branch create <feature ブランチ名>`（現在のブランチを使う判断なら不要）
 2. 承認①で承認されたルール・スキル更新があれば、`rule-update apply` で**実装の前に**反映する
    （実装担当・レビュー担当がその内容に従えるようにするため）
 3. 設計書を `commit-changes` で commit する（通常モードのみ。例: `docs: <機能名> の設計書を追加`）

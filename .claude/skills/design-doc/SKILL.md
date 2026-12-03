@@ -12,7 +12,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash
 ## 入力
 
 - 要件（ユーザーの依頼文）
-- 起点ブランチ名（`feature-branch` の推定結果）
+- 起点ブランチ名（`seabat-skills:feature-branch` の推定結果）
 - `project-context` の結果（関連ルール・スキル）
 - モード: `設計書`（既定）/ `作業メモ`
 
@@ -26,7 +26,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash
 ### ファイル名
 
 プロファイルの「設計書」節の規則に従う（例: `<置き場所>/<機能名>.md`）。
-機能名は `feature-branch` の推定結果を使う（英小文字・数字・ハイフンの kebab-case）。既存ファイルがあれば上書きせず更新する。
+機能名は `seabat-skills:feature-branch` の推定結果を使う（英小文字・数字・ハイフンの kebab-case）。既存ファイルがあれば上書きせず更新する。
 
 ### テンプレート
 

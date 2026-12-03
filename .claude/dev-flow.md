@@ -1,7 +1,7 @@
 # dev-flow プロジェクトプロファイル（ramen-note）
 
 `/dev-flow` と開発エージェント・汎用スキル（design-doc / project-context / verify-build /
-write-unit-tests / acceptance-test / feature-branch / commit-changes / rule-update）が読む、
+write-unit-tests / acceptance-test / commit-changes / rule-update）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -25,16 +25,19 @@ write-unit-tests / acceptance-test / feature-branch / commit-changes / rule-upda
 |---|---|
 | 開発ブランチ | `develop`（Git Flow。feature ブランチの起点、差分の比較基準） |
 | feature ブランチのプレフィックス | `feature/` |
-| 機能名の規則 | 英小文字・数字・ハイフンの kebab-case、動詞始まり、2〜5単語、最大 40 文字（例: `improve-feature-branch`）。要件から `feature-branch` スキルが作る |
 
 - Git Flow の feature ブランチのみを扱う（hotfix・release は対象外）
+- ブランチの作成は `seabat-skills:feature-branch` スキル（seabat-skills プラグイン）が行う。このスキルは本ファイルを読まず、
+  `git config gitflow.branch.develop` / `gitflow.prefix.feature`、なければ既定値 `develop` / `feature/` を使う。
+  上の表の値は rules-reviewer・regression-test-runner が差分の基準に使うため、スキル側の値と一致させること
+- 機能名（`feature/` の後ろ）は、スキルが要件から作る（動詞始まりの kebab-case、2〜5単語、最大 40 文字）
 
 ## 設計書
 
 | 項目 | 値 |
 |---|---|
 | 置き場所 | `docs/design/` |
-| ファイル名 | `<機能名>.md`（例: `docs/design/improve-feature-branch.md`。機能名は `feature-branch estimate` の結果） |
+| ファイル名 | `<機能名>.md`（例: `docs/design/improve-feature-branch.md`。機能名は `seabat-skills:feature-branch estimate` の結果） |
 
 ## コマンド
 
