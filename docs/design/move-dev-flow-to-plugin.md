@@ -125,6 +125,21 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 | `rule-updater` | 書き込みの制限に「プロジェクト外のファイル（プラグイン）は書かない」を加える |
 | 5エージェント | frontmatter は変えない（4.2 のとおりすべて有効） |
 
+#### `feature-branch` の修正（承認①の P2）
+
+- estimate の「現在のブランチで場合分け」で、`<prefix>*` でも `<develop>` にマージ済みなら使い続けず、
+  `<develop>` から新規作成する（注意に理由を書く）。判定は `git merge-base --is-ancestor <ブランチ> <比較先>`
+  （比較先は `origin/<develop>`、リモートがなければローカルの `<develop>`）
+- 実装時の補完: 作成後に commit のないブランチは `--is-ancestor` が真になるが、作業を始める直前の状態なので
+  マージ済みとしない。判定には「先端が `<比較先>` の first-parent 履歴に載っていないこと」を加える
+  （`git rev-list --first-parent <比較先> | grep -qx "$(git rev-parse <ブランチ>)"` が真ならマージ済みとしない）。
+  先端が `<develop>` の過去の先端であれば、作成後に `<develop>` が進んでも（他の PR のマージ後に fetch しても）
+  マージ済みと誤判定しない。`--no-ff` / GitHub の merge commit では feature の先端は merge commit の第2親になり
+  first-parent 上に来ないため、マージ済みは引き続き検出できる（fast-forward マージは検出できない）
+- 同名ブランチの再利用（estimate の 4.）も、マージ済みなら再利用しない。機能名を変えるか名前の確認を注意に書き、
+  新しい名前を新規作成の対象として返す。create でも同じ判定を行い直し、マージ済みの同名ブランチがあれば中断する
+- README の `feature-branch` の説明にこの挙動を加える
+
 #### 新規ファイル
 
 - `plugins/seabat-skills/skills/dev-flow/profile-template.md`: プロファイルの見出し・表の列名と各項目の意味を、
@@ -230,6 +245,7 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 | 新規 | `<P>/skills/design-doc/SKILL.md`、`<P>/skills/project-context/SKILL.md`、`<P>/skills/verify-build/SKILL.md`、`<P>/skills/write-unit-tests/SKILL.md`、`<P>/skills/acceptance-test/SKILL.md`、`<P>/skills/rule-update/SKILL.md`、`<P>/skills/rules-reviewer/SKILL.md` |
 | 新規 | `<P>/agents/feature-designer.md`、`<P>/agents/feature-implementer.md`、`<P>/agents/code-reviewer.md`、`<P>/agents/tester.md`、`<P>/agents/rule-updater.md` |
 | 変更 | `<P>/.claude-plugin/plugin.json`、`README.md`、`CLAUDE.md` |
+| 変更 | `<P>/skills/feature-branch/SKILL.md`（承認①の P2） |
 
 ### ramen-note
 
