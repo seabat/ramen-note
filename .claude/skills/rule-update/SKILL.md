@@ -1,6 +1,6 @@
 ---
 name: rule-update
-description: 開発中に得た知見を、プロジェクトのルール・スキル・エージェント定義への更新提案としてまとめ（propose）、承認された提案を反映して検証・別 commit する（apply）。開発エージェントが報告末尾の提案を書くとき、/dev-flow が承認後に反映するときに使う。「この学びをルールに入れて」のような依頼でも起動する。
+description: 開発中に得た知見を、プロジェクトのルール・スキル・エージェント定義への更新提案としてまとめ（propose）、承認された提案を反映して検証・別 commit する（apply）。開発エージェントが報告末尾の提案を書くとき、承認後に rule-updater エージェントが反映するときに使う。「この学びをルールに入れて」のような依頼でも起動する。
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 ---
 
@@ -17,7 +17,7 @@ allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 | 引数 | 意味 |
 |---|---|
 | `propose` | 提案の書き方を確認し、提案を作る（開発エージェント用） |
-| `apply <提案一覧>` | 承認された提案を反映する（/dev-flow 用） |
+| `apply <提案一覧>` | 承認された提案を反映する（/dev-flow の rule-updater エージェント用） |
 | `--base <branch>` | apply 後のルール再検査に渡す比較基準 |
 
 ---
