@@ -15,6 +15,10 @@
 #    各ルールファイルの「判定基準」節に従い rules-reviewer 側で判定する
 #    （.claude/rules/ 配下の全ルール。過去のデグレ再発防止チェック
 #    regression-patterns.md も含む。旧 regression-reviewer は統合済み）
+#    rules-reviewer は seabat-skills プラグインのスキル（seabat-skills:rules-reviewer）。
+#    このステップには、commit するマシンにプラグインの導入・有効化が必要
+#    （レビューが判定を返さなかったときにプラグインの状態を調べ、未導入・無効・古い版なら
+#    導入・更新手順を表示して commit を中止する）
 #
 # 有効化（開発者ごとに1回、クローン後に実行）:
 #   git config core.hooksPath .githooks
@@ -95,16 +99,16 @@ fi
 # 本当は commit のたびにルール検査を実行し、違反を1件ずつの commit の時点で止めたい。
 # しかし /dev-flow は変更のまとまりごとに小さく commit する（1回の開発で 5〜15 commit 程度）ため、
 # commit ごとに実行すると約 0.4 ドル・30〜60秒 × commit 数のトークンと時間がかかる。
-# 同じルール検査（rules-reviewer）は、code-reviewer エージェントがブランチの差分全体（最終状態）に対して
+# 同じルール検査（rules-reviewer）は、seabat-skills:code-reviewer エージェントがブランチの差分全体（最終状態）に対して
 # 承認前に必ず実行し、差戻し後にも再実行するため、ここで省いても検出できる違反の範囲はほぼ変わらない。
 # そこで、トークン節約のために /dev-flow の commit ではここでの実行を省いている。
 #
-# 人が手で行う commit には code-reviewer が入らないため、この環境変数を付けずに commit すれば
+# 人が手で行う commit には seabat-skills:code-reviewer が入らないため、この環境変数を付けずに commit すれば
 # 従来どおりここでルール検査を実行する（ktlint の整形はどちらの場合も実行する）。
 # 環境変数名はプロファイル .claude/dev-flow.md の「commit」節で定義し、/dev-flow の各担当が
 # seabat-skills:commit-changes に --env で渡して付与する。
 if [ "${DEV_FLOW_SKIP_RULES_REVIEW:-}" = "1" ]; then
-  echo "pre-commit: /dev-flow の commit のため、ルール検査を省略します（code-reviewer がブランチ全体を検査します）。"
+  echo "pre-commit: /dev-flow の commit のため、ルール検査を省略します（seabat-skills:code-reviewer がブランチ全体を検査します）。"
   exit 0
 fi
 
@@ -119,13 +123,136 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+# rules-reviewer は seabat-skills プラグイン（下の REQUIRED_PLUGIN_VERSION 以上）のスキル。
+# claude の起動は重いため、正常時は claude -p の1回だけにする。
+# claude -p が失敗した（判定マーカーが出ない・Unknown command 等）ときだけ、プラグイン一覧を取得して
+# 原因（未導入・無効 / 古い版 / 一覧の取得失敗）を判定し、導入・更新手順を示す
+# （原因が「判定マーカーが出力されなかった」としか分からない状態を避けるため）。
+# 必要な版の値はここが唯一の出どころ（README 等のドキュメントはこの変数を参照させ、値を転記しない）。
+# 導入・更新コマンドの案内文は README.md の「Git Hooks の設定」と揃える
+REQUIRED_PLUGIN_VERSION=1.4.0
+
+# version_ge A B: 版 A が B 以上なら真（"1.4.0" 形式。先頭の "v" / "V" は取り除いてから比較する。
+# "-" より前の "." 区切りの各部は先頭の数字だけを数値として比較し、数字で始まらない部分は 0 とみなす）。
+# "-" 以降はプレリリースとみなし、常に同じ版番号のリリースより小さいものとして扱う（1.4.0-beta < 1.4.0）。
+# プレリリース同士（同じ版番号）は等しいとみなす（順序は付けない）。
+# 必要な版（REQUIRED_PLUGIN_VERSION）はリリース版にする運用のため、プレリリース同士の順序は判定に影響しない。
+version_ge() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    sub(/^[vV]/, "", a); sub(/^[vV]/, "", b)
+    pa = index(a, "-"); ca = pa ? substr(a, 1, pa - 1) : a; ra = pa ? substr(a, pa + 1) : ""
+    pb = index(b, "-"); cb = pb ? substr(b, 1, pb - 1) : b; rb = pb ? substr(b, pb + 1) : ""
+    na = split(ca, x, "."); nb = split(cb, y, ".")
+    n = (na > nb) ? na : nb
+    for (i = 1; i <= n; i++) {
+      xi = x[i] + 0; yi = y[i] + 0
+      if (xi > yi) exit 0
+      if (xi < yi) exit 1
+    }
+    if (ra != "" && rb == "") exit 1
+    exit 0
+  }'
+}
+
+# diagnose_plugin: プラグインの状態を判定する。問題があれば案内を標準エラーに出して偽を返し、
+# 問題がなければ（原因はプラグイン以外）真を返す。
+# - 版は folderVersion（ローカルのフォルダを読み込んでいる場合の実際の版）、なければ version で比較する
+# - 実体は readFromFolder、なければ installPath（rules-reviewer スキルがあることも確認する）
+# - jq の出力は「版<タブ>パス」の行を文字列補間で組み立てる（@tsv はパス中の \ やタブをエスケープして
+#   出力するため、そのままでは -f の判定に失敗する）
+# - 有効かどうかは enabled で判定する。claude CLI 2.1.326 の実機出力で確認した意味は次のとおり
+#   （`claude plugin list --help` には各フィールドの説明がないため、作業ディレクトリを変えた出力の比較で判断した）:
+#   - enabled: この作業ディレクトリ（git はフックをリポジトリ直下で実行する）で user・project・local の設定を
+#     合わせた結果、その id が有効か。同じ id のエントリはすべて同じ値になる
+#   - projectEnabled: 作業ディレクトリのプロジェクト設定の enabledPlugins で宣言されているか。
+#     user 設定だけで有効にしている場合は false になるため、判定には使わない
+# - project / local スコープのエントリは、projectPath がこのリポジトリのものだけを対象にする
+#   （別のディレクトリ向けに導入したエントリも一覧に出て、enabled は id 単位の値になるため）。
+#   git worktree（git worktree add した別ディレクトリ）から commit した場合は、作業ディレクトリが
+#   本体と異なるため、git rev-parse --git-common-dir から求めた本体の作業ディレクトリも比較対象に加える
+#   （本体向けの project スコープのエントリを拾うため）
+# - 対象のエントリが複数ある場合は、そのうち1つでも版と rules-reviewer スキルの条件を満たせば正常とする
+#   （user スコープに古い版が残っていても、project スコープ等で新しい版が効いていれば問題ないため）
+# 一覧の取得や jq の解析が失敗した場合は、未導入と区別して案内する（原因が CLI の版・設定にあるため）。
+diagnose_plugin() {
+  REPO_DIR=$(pwd)
+  REPO_DIR_REAL=$(pwd -P)
+  # 本体の作業ディレクトリ。--git-common-dir は本体では ".git" のような相対パス、worktree では絶対パスで
+  # 返るため、cd して絶対パスに正規化する。.git ディレクトリでない（bare 等）・求められない場合は
+  # このリポジトリのパスで代用する
+  MAIN_DIR=$REPO_DIR
+  MAIN_DIR_REAL=$REPO_DIR_REAL
+  COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null || true)
+  if [ -n "$COMMON_DIR" ] && [ "${COMMON_DIR##*/}" = ".git" ] && [ -d "$COMMON_DIR" ]; then
+    # CDPATH が export されていると cd が移動先を標準出力に出してパスが2行になるため、無効にして cd する
+    MAIN_DIR=$(CDPATH= cd -- "$COMMON_DIR/.." && pwd) || MAIN_DIR=$REPO_DIR
+    MAIN_DIR_REAL=$(CDPATH= cd -- "$COMMON_DIR/.." && pwd -P) || MAIN_DIR_REAL=$REPO_DIR_REAL
+  fi
+  if ! PLUGIN_JSON=$(claude plugin list --json 2>/dev/null) || [ -z "$PLUGIN_JSON" ] \
+    || ! PLUGIN_ROWS=$(printf '%s\n' "$PLUGIN_JSON" \
+      | jq -r --arg dir "$REPO_DIR" --arg real "$REPO_DIR_REAL" \
+          --arg main "$MAIN_DIR" --arg mainreal "$MAIN_DIR_REAL" '.[]
+          | select(((.id // "") | startswith("seabat-skills@")) and .enabled == true
+            and (.projectPath == null or .projectPath == $dir or .projectPath == $real
+              or .projectPath == $main or .projectPath == $mainreal))
+          | "\(.folderVersion // .version // "")\t\(.readFromFolder // .installPath // "")"' 2>/dev/null); then
+    echo "rules-reviewer: プラグイン一覧を取得できないため commit を中止します。" >&2
+    echo "  'claude plugin list --json' が失敗したか、出力を解析できませんでした。claude CLI の版・設定を確認してください。" >&2
+    echo "  緊急時は 'git commit --no-verify' で回避できます。" >&2
+    return 1
+  fi
+
+  if [ -z "$PLUGIN_ROWS" ]; then
+    echo "rules-reviewer: seabat-skills プラグインが未導入または無効のため commit を中止します。" >&2
+    echo "  ルール検査は seabat-skills プラグイン（${REQUIRED_PLUGIN_VERSION} 以上）の rules-reviewer スキルで行います。次で導入してください:" >&2
+    echo "    claude plugin marketplace add seabat/seabat-skills" >&2
+    echo "    claude plugin install seabat-skills@seabat" >&2
+    echo "  導入・有効化の状態は 'claude plugin list' で確認できます。" >&2
+    echo "  緊急時は 'git commit --no-verify' で回避できます。" >&2
+    return 1
+  fi
+
+  PLUGIN_OK=0
+  FOUND_VERSIONS=""
+  TAB=$(printf '\t')
+  OLD_IFS=$IFS
+  IFS='
+'
+  # パスに * や ? などのグロブ文字が含まれても展開されないよう、ループの間はパス名展開を止める
+  set -f
+  for row in $PLUGIN_ROWS; do
+    ver=${row%%"$TAB"*}
+    dir=${row#*"$TAB"}
+    FOUND_VERSIONS="$FOUND_VERSIONS ${ver:-不明}"
+    # skills/rules-reviewer/SKILL.md はプラグイン内の固定パス。seabat-skills のディレクトリ構成
+    # （skills/ の位置やスキル名）を変えるときは、ここも合わせて変える（同期点）
+    if [ -n "$ver" ] && version_ge "$ver" "$REQUIRED_PLUGIN_VERSION" \
+      && [ -n "$dir" ] && [ -f "$dir/skills/rules-reviewer/SKILL.md" ]; then
+      PLUGIN_OK=1
+    fi
+  done
+  set +f
+  IFS=$OLD_IFS
+
+  if [ "$PLUGIN_OK" -ne 1 ]; then
+    echo "rules-reviewer: seabat-skills プラグインが古いため commit を中止します（導入済みの版:${FOUND_VERSIONS}）。" >&2
+    echo "  ${REQUIRED_PLUGIN_VERSION} 以上（rules-reviewer スキルを含む版）が必要です。次で更新してください:" >&2
+    echo "    claude plugin marketplace update seabat" >&2
+    echo "    claude plugin update seabat-skills@seabat" >&2
+    echo "  導入済みの版と有効化の状態は 'claude plugin list' で確認できます。" >&2
+    echo "  緊急時は 'git commit --no-verify' で回避できます。" >&2
+    return 1
+  fi
+  return 0
+}
+
 echo "rules-reviewer: 対象ファイルを検出しました。レビューを実行します（数十秒かかる場合があります）..."
 
-# 注意: プロンプトは "/rules-reviewer ..." を先頭に単独で置く必要がある。
-# 前後に他の文言を混ぜると「Unknown command: /rules-reviewer」としてスキルが解決されない
+# 注意: プロンプトは "/seabat-skills:rules-reviewer ..." を先頭に単独で置く必要がある。
+# 前後に他の文言を混ぜると「Unknown command: /seabat-skills:rules-reviewer」としてスキルが解決されない
 # （動作検証済み）。マーカー出力の指示は SKILL.md 側の --staged 分岐に既に含まれているため、
 # ここで追加の指示文を足す必要はない。
-PROMPT='/rules-reviewer --staged'
+PROMPT='/seabat-skills:rules-reviewer --staged'
 
 STDOUT_FILE=$(mktemp)
 STDERR_FILE=$(mktemp)
@@ -145,14 +272,81 @@ claude -p "$PROMPT" \
 STATUS=$?
 set -e
 
+# claude -p が0以外で終了した場合も、result が取れれば判定マーカーを見る（FAIL の案内を出すため）
+RESULT_TEXT=$(jq -r '.result // empty' "$STDOUT_FILE" 2>/dev/null || true)
+
+# 判定マーカーは result の最後の行（空行を除く最終行。CR は除く）だけで照合する。
+# 本文中にマーカーの文字列が引用されていても誤判定しないため。
+# レビューがマーカー行をコードフェンスや強調で装飾して出すことがあるため、次のように正規化する
+# （SKILL.md でも素の形で出すよう指示しているが、装飾されても判定できるようにする）:
+# - コードフェンスの閉じ行（「```」だけの行）は最終行とみなさず、1つ前の空でない行を最終行とする
+# - 行頭・行末の空白・「`」「*」「_」を取り除く（行の内側の文字は変えない。取り除いて空になった行は空行とみなす）
+LAST_LINE=$(printf '%s\n' "$RESULT_TEXT" | tr -d '\r' \
+  | awk '{ sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") }
+      /^```+$/ { next }
+      { sub(/^[`*_ \t]+/, ""); sub(/[`*_ \t]+$/, "") }
+      NF { l = $0 }
+      END { print l }')
+
+if [ "$LAST_LINE" = "RULES_REVIEW_RESULT: FAIL" ]; then
+  printf '%s\n' "$RESULT_TEXT"
+  echo ""
+  echo "rules-reviewer で FAIL が検出されたため commit を中止しました。" >&2
+  echo "  修正するか、緊急時は 'git commit --no-verify' で回避してください。" >&2
+  exit 1
+fi
+
+# PASS で commit を通すのは claude -p が正常終了した場合だけ
+if [ "$STATUS" -eq 0 ] && [ "$LAST_LINE" = "RULES_REVIEW_RESULT: PASS" ]; then
+  printf '%s\n' "$RESULT_TEXT"
+  echo ""
+  exit 0
+fi
+
+# ここからは claude -p が判定を返さなかった場合。プラグインに原因があれば、その案内を出して中止する。
+# プラグイン以外の原因（認証切れ・ネットワーク障害・Unknown command 等）を隠さないよう、claude -p 自体も
+# 失敗していた場合は標準エラーの先頭を、標準出力があればその先頭も表示する
+# （エラー内容が JSON の result として標準出力に出る場合があるため）
+#
+# 認証切れ・ネットワーク障害が明らかな場合（claude -p が失敗し、標準エラーに典型的な文言がある）は、
+# プラグイン一覧の取得（claude の再起動）を省いて、そのエラーを示して中止する。
+# 照合は標準エラーだけで行う（標準出力の result にはレビュー本文が入り、本文が「Connection error」等の
+# 文言を引用しただけで誤って認証・ネットワークのエラーと判定しないため）。標準出力にだけエラーが出た場合も、
+# 下の診断に進んで中止することは変わらない
+# 文言は claude CLI 2.1.326 の実行ファイルに含まれる文字列で確認したもの。CLI の更新で文言が変わって
+# 一致しなくなっても、下の診断に進むだけで中止することは変わらない
+AUTH_NET_PATTERN='Please run /login|Not logged in|Invalid API key|OAuth token has expired|authentication_error|Unable to connect to API|Connection error|ENOTFOUND|ECONNREFUSED|ETIMEDOUT'
+if [ "$STATUS" -ne 0 ] && grep -qE "$AUTH_NET_PATTERN" "$STDERR_FILE" 2>/dev/null; then
+  echo "rules-reviewer: claude -p が認証またはネットワークのエラーで失敗したため commit を中止します。" >&2
+  echo "  'claude' を起動してログイン状態とネットワークを確認してください。緊急時は 'git commit --no-verify' で回避できます。" >&2
+  echo "  claude -p の標準エラー（先頭10行）:" >&2
+  head -n 10 "$STDERR_FILE" >&2
+  if [ -s "$STDOUT_FILE" ]; then
+    echo "  claude -p の標準出力（先頭5行・各行500文字まで）:" >&2
+    head -n 5 "$STDOUT_FILE" | cut -c 1-500 >&2
+  fi
+  exit 1
+fi
+
+if ! diagnose_plugin; then
+  if [ "$STATUS" -ne 0 ] && [ -s "$STDERR_FILE" ]; then
+    echo "  claude -p の標準エラー（先頭10行）:" >&2
+    head -n 10 "$STDERR_FILE" >&2
+  fi
+  if [ -s "$STDOUT_FILE" ]; then
+    echo "  claude -p の標準出力（先頭5行・各行500文字まで）:" >&2
+    head -n 5 "$STDOUT_FILE" | cut -c 1-500 >&2
+  fi
+  exit 1
+fi
+
+# プラグインに問題がない場合は、claude -p 自体の失敗として扱う
 if [ "$STATUS" -ne 0 ]; then
   echo "rules-reviewer: claude -p の実行に失敗したため commit を中止します（ネットワーク・認証エラー等の可能性）。" >&2
   cat "$STDERR_FILE" >&2
   cat "$STDOUT_FILE" >&2
   exit 1
 fi
-
-RESULT_TEXT=$(jq -r '.result // empty' "$STDOUT_FILE" 2>/dev/null || true)
 
 if [ -z "$RESULT_TEXT" ]; then
   echo "rules-reviewer: レビュー結果を取得できなかったため commit を中止します。" >&2
@@ -162,16 +356,5 @@ fi
 
 printf '%s\n' "$RESULT_TEXT"
 echo ""
-
-if printf '%s' "$RESULT_TEXT" | grep -q "RULES_REVIEW_RESULT: FAIL"; then
-  echo "rules-reviewer で FAIL が検出されたため commit を中止しました。" >&2
-  echo "  修正するか、緊急時は 'git commit --no-verify' で回避してください。" >&2
-  exit 1
-fi
-
-if ! printf '%s' "$RESULT_TEXT" | grep -q "RULES_REVIEW_RESULT: PASS"; then
-  echo "rules-reviewer: 判定マーカーが出力されなかったため commit を中止します。" >&2
-  exit 1
-fi
-
-exit 0
+echo "rules-reviewer: 判定マーカーが出力されなかったため commit を中止します。" >&2
+exit 1

@@ -120,17 +120,25 @@ Claude Code のカスタムスキル `dev-flow` を `/dev-flow <要件>` の形�
 
 ### Git Hooks の設定
 
-**クローン後に一度だけ以下を実行して有効化してください**（事前に Claude Code CLI の `claude` コマンドと `jq` が PATH に通っている必要があります）。
+**クローン後に一度だけ以下を実行して有効化してください**（事前に Claude Code CLI の `claude` コマンドと `jq` が PATH に通っていること、
+および [seabat-skills](https://github.com/seabat/seabat-skills) プラグインが導入・有効化されていることが必要です）。
 
 ```bash
 git config core.hooksPath .githooks
+
+# seabat-skills プラグインの導入（ルール検査の rules-reviewer スキルがプラグインにあるため。マシンごとに1回）
+claude plugin marketplace add seabat/seabat-skills
+claude plugin install seabat-skills@seabat
 ```
 
+プラグインが未導入・無効のマシンでは、ルール検査の対象になる commit（ドキュメント・画像以外を含むもの）が、
+導入手順を表示して中止されます。
+
 **仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
-`rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
+seabat-skills プラグインの `seabat-skills:rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
 ステージ済みのファイルに差分が出れば、そのファイルだけを再ステージした上で commit を中止します（差分がなければそのままレビューへ進みます。ステージしていない別の変更は commit に含めません）。
 続いて、ステージにドキュメント・画像（`*.md` / `*.png` 等）以外のファイルが含まれる場合に、現在ログイン中の
-セッションで `claude -p` を1回実行して `rules-reviewer` を動かします。`rules-reviewer` は `.claude/rules/`
+セッションで `claude -p "/seabat-skills:rules-reviewer --staged"` を1回実行します。`rules-reviewer` は `.claude/rules/`
 配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
 従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
 実行できなかった場合も安全側に倒して中止）。なお `/dev-flow` の開発エージェントが作る commit では、環境変数 `DEV_FLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
