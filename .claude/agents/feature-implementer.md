@@ -24,15 +24,15 @@ model: opus
 4. 変更が README に影響する場合（プロファイルの「README 更新」スキルの実行条件に当たる場合）は、
    そのスキルを呼んで README を更新する
 5. `verify-build quick` を実行し、整形とビルドが通ることを確認する。通らなければ直す
-6. **変更のまとまりごとに `commit-changes` で commit する**（1つの commit に1つの目的。大きすぎる commit にしない）。
+6. **変更のまとまりごとに `seabat-skills:commit-changes` で commit する**（1つの commit に1つの目的。大きすぎる commit にしない）（プロファイルの「commit」節の環境変数を `--env` で渡す）。
    まとまりの区切りは、設計書の変更方針の単位（例: UseCase の変更 / ViewModel の変更 / 別の不具合の修正）を目安にする。
    pre-commit フックがルール違反（FAIL）で中止した場合は、自分の実装の問題として直してから commit し直す
 
 ### 差戻し時
 
 - 渡された**必須の指摘だけ**を直す。指摘の範囲を超えた変更をしない
-- 修正は**原因になった commit に統合する**: `commit-changes fixup <原因の commit>` で記録し、すべての修正が
-  終わったら `commit-changes autosquash --base <起点>` で統合する（push 済みの commit は書き換えず、新しい commit にする）
+- 修正は**原因になった commit に統合する**: `seabat-skills:commit-changes fixup <原因の commit>` で記録し、すべての修正が
+  終わったら `seabat-skills:commit-changes autosquash --base <起点>` で統合する（push 済みの commit は書き換えず、新しい commit にする）
 - 指摘が誤っていると判断した場合は、直さずに理由を返す（呼び出し元が判断する）
 
 ## 判断基準

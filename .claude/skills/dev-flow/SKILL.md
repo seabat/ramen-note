@@ -29,7 +29,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Skill, Agent, AskUserQuestio
 | ルール・スキル更新の反映 | `rule-updater` | エージェント |
 | 設計書・作業メモ | `design-doc` | スキル |
 | 起点推定・ブランチ作成 | `seabat-skills:feature-branch` | スキル（seabat-skills プラグイン） |
-| commit | `commit-changes` | スキル |
+| commit | `seabat-skills:commit-changes` | スキル |
 | ルール・スキル更新 | `rule-update` | スキル |
 
 プロジェクト固有の設定（コマンド・端末・ブランチ規則・役割ごとのスキル）は、プロファイル
@@ -106,14 +106,15 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 2. 承認①で承認されたルール・スキル更新があれば、`rule-update apply` で**実装の前に**反映する
    （実装担当・レビュー担当がその内容に従えるようにするため）。反映は `rule-updater` を起動して任せる
    （渡すもの: 承認された提案の一覧。9 と同じ）
-3. 設計書を `commit-changes` で commit する（通常モードのみ。例: `docs: <機能名> の設計書を追加`）
+3. 設計書を `seabat-skills:commit-changes` で commit する（通常モードのみ。例: `docs: <機能名> の設計書を追加`）
 
 ### commit の方針（3 以降すべてに適用）
 
 - **変更のまとまりごとに小さく commit する。** 実装担当・テスト担当が、それぞれの変更を作った時点で commit する
-- 差戻しの修正は、原因になった commit に統合する（`commit-changes` の fixup / autosquash）。push 済みの commit は書き換えない
+- 差戻しの修正は、原因になった commit に統合する（`seabat-skills:commit-changes` の fixup / autosquash）。push 済みの commit は書き換えない
+- `seabat-skills:commit-changes` は、あなたもエージェントも、プロファイルの「commit」節の環境変数を `--env` で渡して呼ぶ
 - プラットフォームごとに並列で動く端末テストの担当は commit しない。結果の記録（設計書の受け入れテスト節・
-  テストケース集）は、並列の実行がすべて終わったあとに、あなたが `commit-changes` で commit する
+  テストケース集）は、並列の実行がすべて終わったあとに、あなたが `seabat-skills:commit-changes` で commit する
 
 ## 3. 実装
 
@@ -157,7 +158,7 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 
 - 6・7 の返答に「要確認」があれば、AskUserQuestion でユーザーに確認し、その答えを渡して当該 `tester` を再起動する
 - 6・7 とも、端末での並列実行がすべて終わったら、結果の記録（設計書の受け入れテスト節・テストケース集）を
-  あなたが `commit-changes` で commit する（例: `test: <機能名> の受け入れテスト結果を記録`）
+  あなたが `seabat-skills:commit-changes` で commit する（例: `test: <機能名> の受け入れテスト結果を記録`）
 
 ## 差戻しの判断
 
@@ -186,8 +187,8 @@ AskUserQuestion で次を提示して確認する（質問文だけで判断で�
 
 commit は各工程で済んでいる。ここでは次を確認する。
 
-1. 未 commit の変更が残っていないこと（残っていれば内容を確かめ、`commit-changes` で commit する）
-2. `fixup!` の commit が残っていないこと（残っていれば `commit-changes autosquash --base <起点>` で統合する）
+1. 未 commit の変更が残っていないこと（残っていれば内容を確かめ、`seabat-skills:commit-changes` で commit する）
+2. `fixup!` の commit が残っていないこと（残っていれば `seabat-skills:commit-changes autosquash --base <起点>` で統合する）
 3. 最終的な commit の一覧をユーザーに示す
 
 承認②で「推奨の指摘に対応する」が選ばれた場合は、実装担当に戻して原因の commit に統合させ、4 以降を再実行する。

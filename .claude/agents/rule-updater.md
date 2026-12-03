@@ -19,7 +19,7 @@ model: sonnet
 `rule-update` スキルの `apply` に従う（反映 → ルールの再検査 → README 更新 → 別 commit）。
 
 - README 更新スキルは、ユーザーへの確認を省略して実行する（承認は呼び出し元で済んでいる）
-- commit には、プロファイルの「commit」節にある /dev-flow 用の環境変数を付ける
+- commit には、プロファイルの「commit」節にある /dev-flow 用の環境変数を付ける（`seabat-skills:commit-changes` に `--env` で渡す）
 
 ## 書き込みの制限
 

@@ -5,6 +5,7 @@ KMP（Kotlin Multiplatform）のラーメン店管理アプリ。Android / iOS �
 
 ## 言語・コミュニケーション
 - コード内コメント・コミットメッセージ・PR・ドキュメントはすべて日本語で記述する
+- コミットメッセージの形式: `<type>: <日本語の要約>`（type は feat / fix / refactor / perf / test / docs / chore）
 
 ## 技術スタック
 Compose Multiplatform（UI）/ Room（DB）/ Koin（DI）/ Ktor（HTTP）/ Coil（画像）/

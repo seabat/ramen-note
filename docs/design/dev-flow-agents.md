@@ -64,7 +64,6 @@
 │   ├── verify-build/           # │ 汎用スキル
 │   ├── write-unit-tests/       # │ 固有値はプロファイルから読む
 │   ├── acceptance-test/        # │
-│   ├── commit-changes/         # │
 │   ├── rule-update/            # ┘
 │   ├── rules-reviewer/         # ルール検査（プロファイルの役割「ルール検査」）
 │   ├── regression-test-runner/ # リグレッション（役割「リグレッション」）
@@ -78,6 +77,7 @@ seabat-skills プラグインのスキルも使う。
 | スキル | 用途 |
 |---|---|
 | `seabat-skills:feature-branch` | Git Flow の feature ブランチの命名・作成 |
+| `seabat-skills:commit-changes` | まとまりごとの commit、fixup / autosquash（/dev-flow 用の環境変数は `--env` で渡す） |
 | `seabat-skills:pr-create` | PR 作成（プロファイルの役割「PR 作成」） |
 
 ---
@@ -215,7 +215,6 @@ seabat-skills プラグインのスキルも使う。
 | `verify-build` | feature-implementer（`quick`）、tester（`full`） | プロファイルのコマンドを実行し、ログを要約して失敗原因を分類する |
 | `write-unit-tests` | tester | 既存テストから書き方を読み取り、受け入れ条件と差分からテストを追加し、受け入れ条件との対応表を作る |
 | `acceptance-test` | tester | 受け入れ条件からケースを作り、プロファイルの端末操作スキルで実行・記録し、テストデータを削除する |
-| `commit-changes` | /dev-flow、feature-implementer、tester、rule-updater | 変更のまとまりごとの commit、fixup / autosquash、pre-commit による中止（整形差分・FAIL）への対応 |
 | `rule-update` | 全エージェント（提案）、rule-updater（反映） | 提案の形式と、反映手順（既存書式に合わせる → ルール再検査 → README 更新 → 別 commit） |
 
 ### 機能の設計書と受け入れ条件
@@ -259,13 +258,13 @@ seabat-skills プラグインのスキルも使う。
 
 | 節 | 内容（ramen-note の値の例） |
 |---|---|
-| 基本 | 言語（日本語）、commit メッセージ形式、ルールの索引とディレクトリ |
+| 基本 | 言語（日本語）、ルールの索引とディレクトリ（commit メッセージ形式は `.claude/CLAUDE.md`） |
 | ブランチ | 開発ブランチ `develop`、プレフィックス `feature/` |
 | 設計書 | 置き場所 `docs/design/`、ファイル名 `<機能名>.md` |
 | コマンド | 整形・簡易検証・lint・単体テスト・ビルド（Android と iOS のリンク）・追加検証と、それぞれの実行条件 |
 | 単体テスト | テストの置き場所、必ず書く層・書かない層 |
 | プラットフォーム | 標準端末・物理端末の可否・端末操作スキル、テストデータの接頭辞、環境起因とみなす事象 |
-| commit | /dev-flow の commit に付ける環境変数（`DEV_FLOW_SKIP_RULES_REVIEW=1`） |
+| commit | /dev-flow の commit に付ける環境変数（`DEV_FLOW_SKIP_RULES_REVIEW=1`。`commit-changes` に `--env` で渡す） |
 | レビュー | `/code-review` のレベル |
 | 役割とスキル | ルール検査・リグレッション・README 更新・PR 作成に使うスキル |
 | 更新運用 | 直接更新してよいファイルと、承認が必要なファイル |

@@ -56,8 +56,8 @@ model: sonnet
 
 ## commit
 
-- `unit`: 書いた単体テストを、テスト対象のまとまりごとに `commit-changes` で commit する（例: `test: …`）。
-  テストコード側の誤りを直す場合は、そのテストの commit に `commit-changes fixup` で統合する
+- `unit`: 書いた単体テストを、テスト対象のまとまりごとに `seabat-skills:commit-changes` で commit する（例: `test: …`）（プロファイルの「commit」節の環境変数を `--env` で渡す）。
+  テストコード側の誤りを直す場合は、そのテストの commit に `seabat-skills:commit-changes fixup` で統合する
 - `acceptance create`: 設計書に書いた受け入れテストケースを commit する
 - `regression select`: テストケース集の棚卸しで追加・更新した内容を commit する
 - `acceptance run` / `regression run`: **commit しない**（プラットフォームごとに並列で動くため、git の操作が衝突する）。

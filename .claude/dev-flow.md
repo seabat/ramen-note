@@ -1,7 +1,7 @@
 # dev-flow プロジェクトプロファイル（ramen-note）
 
 `/dev-flow` と開発エージェント・汎用スキル（design-doc / project-context / verify-build /
-write-unit-tests / acceptance-test / commit-changes / rule-update）が読む、
+write-unit-tests / acceptance-test / rule-update）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -15,7 +15,6 @@ write-unit-tests / acceptance-test / commit-changes / rule-update）が読む、
 | 項目 | 値 |
 |---|---|
 | 言語 | 日本語（コード内コメント・commit メッセージ・PR・ドキュメント） |
-| commit メッセージ形式 | `<type>: <日本語の要約>`（type は feat / fix / refactor / perf / test / docs / chore） |
 | ルール索引 | `.claude/CLAUDE.md` の「詳細ルール（必要時に参照）」節 |
 | ルールディレクトリ | `.claude/rules/` |
 
@@ -88,6 +87,10 @@ write-unit-tests / acceptance-test / commit-changes / rule-update）が読む、
 | 項目 | 値 |
 |---|---|
 | /dev-flow の中の commit に付ける環境変数 | `DEV_FLOW_SKIP_RULES_REVIEW=1` |
+
+- commit は `seabat-skills:commit-changes`（seabat-skills プラグイン）で作る。このスキルはプロファイルを読まないため、
+  /dev-flow とエージェントは上の環境変数を `--env DEV_FLOW_SKIP_RULES_REVIEW=1` として渡す。
+  commit メッセージの形式は `.claude/CLAUDE.md` の「言語・コミュニケーション」節から読まれる
 
 - pre-commit のルール検査（`claude -p`、約 0.4 ドル・30〜60秒/回）を省くための指定。本当は commit ごとに検査したいが、
   /dev-flow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は code-reviewer が
