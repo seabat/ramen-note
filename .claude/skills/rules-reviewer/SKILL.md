@@ -19,7 +19,7 @@ allowed-tools: Read, Glob, Bash
 | 引数 | 意味 |
 |---|---|
 | `--staged` | `git diff --cached` のみを対象にし、最終行に判定マーカーを出力する（`.githooks/pre-commit` 用） |
-| `--base <branch>` | 未 commit の変更がない場合の比較基準ブランチ（例 `1.5.0`） |
+| `--base <branch>` | 未 commit の変更がない場合の比較基準ブランチ（例 `develop`） |
 
 ---
 
@@ -31,9 +31,9 @@ allowed-tools: Read, Glob, Bash
 **それ以外**は `git status --porcelain` を確認する。
 
 - 出力があれば（未 commit の変更がある）→ `git diff HEAD`
-- 出力がなければ → `git diff <基準>...HEAD`。基準は `--base` 指定があればそれ、なければ現在ブランチの
-  分岐元を推定する（`main` と `X.Y.Z` 形式のブランチそれぞれと `git merge-base` を取り、
-  最も新しい分岐点を持つブランチを基準にする。推定した基準は報告に明記する）
+- 出力がなければ → `git diff <基準>...HEAD`。基準は `--base` 指定があればそれ、なければ
+  `.claude/dev-flow.md` の「ブランチ」節の開発ブランチ（未定義なら `develop`。Git Flow の feature ブランチの起点）。
+  ローカルになければ `origin/<開発ブランチ>` を使う。使った基準は報告に明記する
 
 > 新規追加ファイル（untracked）は `git diff` に出ないため、`git status --porcelain` の `??` 行から
 > 別途対象に含め、内容を Read で確認する。
