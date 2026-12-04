@@ -74,7 +74,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 `/code-review` のレベル）はプロファイル `.claude/dev-flow.md` にまとめており、プラグインのスキル・エージェントはここから読みます。
 pre-commit のルール検査もこのプラグインを使うため、**開発するマシンごとに**インストールしてください。
 導入・更新のコマンドは README の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください。
-必要な版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（pre-commit は古い版を検出すると中止します）。
+必要な版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（pre-commit は、レビューが判定を返さず、プラグインが古い版だった場合に中止します）。
 `.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています（インストールは上記のとおり各マシンで必要です）。
 
 **スキル**
