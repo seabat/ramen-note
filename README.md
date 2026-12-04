@@ -134,7 +134,7 @@ claude plugin install seabat-skills@seabat
 
 プラグインが未導入・無効のマシンでは、ルール検査の対象になる commit（ドキュメント・画像以外を含むもの）が、
 導入手順を表示して中止されます。
-必要なプラグインの版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（古い版では更新手順を表示して中止されます）。更新は次で行います。
+必要なプラグインの版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（pre-commit は、レビューが判定を返さず、プラグインが古い版だった場合に中止します）。更新は次で行います。
 
 ```bash
 # seabat-skills プラグインの更新
