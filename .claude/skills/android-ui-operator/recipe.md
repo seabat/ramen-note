@@ -11,7 +11,7 @@ UI 要素の特定・操作は `text` または `content-desc` を手がかり�
 
 ## 起動手順（端末の決定 → ビルド・インストール → アプリ起動）
 
-他のスキル（`acceptance-test`・`regression-test-runner` など）からも呼ばれる共通手順。
+他のスキル（`seabat-skills:acceptance-test`・`regression-test-runner` など）からも呼ばれる共通手順。
 標準端末・物理端末の可否はプロファイル `.claude/dev-flow.md` の「プラットフォーム」節に従う
 （ramen-note の標準は `Pixel_9` AVD。物理端末は呼び出し元が `--device` を指定した場合のみ）。
 

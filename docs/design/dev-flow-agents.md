@@ -3,6 +3,8 @@
 設計・実装・レビュー・テストを担う Claude Code のサブエージェント群と、それらを進行させる
 `/dev-flow` スキルの設計。ramen-note で運用しているが、**言語・プラットフォームを問わず**使えるよう、
 汎用部分（プロセス）とプロジェクト固有部分（プロファイル・ルール）を分けて作っている。
+汎用部分（エージェント・`dev-flow`・汎用スキル・`rules-reviewer`）は seabat-skills プラグインに移し、
+`seabat-skills:<name>` の名前で使う（移行の経緯は `docs/design/move-dev-flow-to-plugin.md`）。
 
 ---
 
@@ -37,10 +39,11 @@
    ルールにない事項は一般知識で判断し、**根拠（ルール名 / 一般知識）を明記**する
 6. **スキルは役割で参照する。** プロファイルで「役割 → スキル名」を定義し、実行時に Skill ツールで呼ぶ。
    frontmatter の `skills:` による事前読み込みはしない
-7. **エージェント名の参照は `/dev-flow` 冒頭の参照表1か所に集約する。** プラグインへ移して名前空間が付いたときに
-   直す箇所を1つにするため
+7. **エージェント・スキルは名前空間付きで参照する。** プラグイン内の参照はすべて `seabat-skills:<name>` で書く
+   （名前空間なしの名前は、プロジェクトや他のプラグインに同名のものがあると別物に解決されるため）。
+   `dev-flow` 冒頭の参照表に一覧を置く
 8. **プラグインで無効になる機能に依存しない。** エージェント frontmatter の `hooks` / `mcpServers` /
-   `permissionMode` は使わない。書き込み範囲の制限は `tools` と指示文で行う
+   `permissionMode` / `initialPrompt` は使わない。書き込み範囲の制限は `tools` と指示文で行う
 9. **軽い作業・承認を伴う作業・リポジトリ全体の状態を変える作業は進行役に残す。** ブランチの作成はこれに当たるため
    エージェント化しない（起動コストが作業より大きく、承認①での確認が要り、後続の全エージェントの作業場所を変えるため）
 
@@ -48,37 +51,43 @@
 
 ## 3. 全体構成
 
+汎用部分は seabat-skills プラグイン、固有部分はプロジェクト（ramen-note）に置く。
+
 ```
-.claude/
-├── dev-flow.md                 # プロジェクトプロファイル（固有値）
+seabat-skills プラグイン（plugins/seabat-skills/）
 ├── agents/
 │   ├── feature-designer.md     # 設計
 │   ├── feature-implementer.md  # 実装
 │   ├── code-reviewer.md        # レビュー
 │   ├── tester.md               # テスト
 │   └── rule-updater.md         # ルール・スキル更新の反映
+└── skills/
+    ├── dev-flow/               # 進行役（メインセッションで実行）。profile-template.md を同梱
+    ├── design-doc/             # ┐
+    ├── project-context/        # │
+    ├── verify-build/           # │ 汎用スキル
+    ├── write-unit-tests/       # │ 固有値はプロファイルから読む
+    ├── acceptance-test/        # │
+    ├── rule-update/            # ┘
+    ├── rules-reviewer/         # ルール検査（プロファイルの役割「ルール検査」）
+    ├── feature-branch/         # feature ブランチの命名・作成
+    ├── commit-changes/         # まとまりごとの commit、fixup / autosquash
+    └── pr-create/              # PR 作成（プロファイルの役割「PR 作成」）
+
+ramen-note（.claude/）
+├── dev-flow.md                 # プロジェクトプロファイル（固有値）
 ├── skills/
-│   ├── dev-flow/               # 進行役（メインセッションで実行）
-│   ├── design-doc/             # ┐
-│   ├── project-context/        # │
-│   ├── verify-build/           # │ 汎用スキル
-│   ├── write-unit-tests/       # │ 固有値はプロファイルから読む
-│   ├── acceptance-test/        # │
-│   ├── rule-update/            # ┘
-│   ├── rules-reviewer/         # ルール検査（プロファイルの役割「ルール検査」）
 │   ├── regression-test-runner/ # リグレッション（役割「リグレッション」）
+│   ├── readme-updater/         # README 更新（役割「README 更新」）
 │   ├── android-ui-operator/    # 端末操作（プロファイルの「プラットフォーム」節）
 │   └── ios-ui-operator/        #
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
 ```
 
-seabat-skills プラグインのスキルも使う。
-
-| スキル | 用途 |
-|---|---|
-| `seabat-skills:feature-branch` | Git Flow の feature ブランチの命名・作成 |
-| `seabat-skills:commit-changes` | まとまりごとの commit、fixup / autosquash（/dev-flow 用の環境変数は `--env` で渡す） |
-| `seabat-skills:pr-create` | PR 作成（プロファイルの役割「PR 作成」） |
+- プラグインのエージェント名・スキル名は `seabat-skills:<name>`（例: `seabat-skills:feature-designer`）。
+  本書の以下の節では、読みやすさのため名前空間を省いて書くことがある
+- `/dev-flow` の起動は `/seabat-skills:dev-flow`（同名のスキルがなければ `/dev-flow` でも可）
+- commit-changes には /dev-flow 用の環境変数を `--env` で渡す（commit-changes はプロファイルを読まない）
 
 ---
 
@@ -143,13 +152,15 @@ seabat-skills プラグインのスキルも使う。
 
 ## 5. エージェント
 
+エージェントはすべて seabat-skills プラグインにあり、`seabat-skills:<name>` で起動する。
+
 | エージェント | モデル | 役割 | 書き込み範囲 | 呼ぶスキル |
 |---|---|---|---|---|
-| `feature-designer` | opus | 要件から設計書を作る（軽量モードでは作業メモを返答で返す）。未決事項は決めずに選択肢と推奨案を添えて返す | 設計書1ファイル（作業メモモードでは書き込みなし） | project-context, design-doc |
-| `feature-implementer` | opus | 設計書（作業メモ）に沿って実装する。言語・プラットフォームを問わず1エージェント。引き渡し前に整形・ビルドを通す | プロダクションコード、設計書の「変更予定ファイル」節、README | project-context, verify-build, commit-changes, README 更新 |
-| `code-reviewer` | opus | 下記①〜④を統合し、必須 / 推奨・根拠付きの単一の指摘リストを返す | なし（編集しない） | project-context, ルール検査, /code-review |
-| `tester` | sonnet | 単体テスト・受け入れテスト・リグレッションテスト。プロダクションコードの不具合は直さず差し戻す | テストコード、設計書の「受け入れテスト」節、テストケース集、操作手順、スクリーンショット | verify-build, write-unit-tests, acceptance-test, リグレッション, 端末操作 |
-| `rule-updater` | sonnet | 承認されたルール・スキル更新提案を反映し、別 commit にする。反映できない提案・再検査の FAIL は止めて返す | 提案の対象ファイル、README | rule-update（apply）, ルール検査, README 更新, commit-changes |
+| `seabat-skills:feature-designer` | opus | 要件から設計書を作る（軽量モードでは作業メモを返答で返す）。未決事項は決めずに選択肢と推奨案を添えて返す | 設計書1ファイル（作業メモモードでは書き込みなし） | project-context, design-doc |
+| `seabat-skills:feature-implementer` | opus | 設計書（作業メモ）に沿って実装する。言語・プラットフォームを問わず1エージェント。引き渡し前に整形・ビルドを通す | プロダクションコード、設計書の「変更予定ファイル」節、README | project-context, verify-build, commit-changes, README 更新 |
+| `seabat-skills:code-reviewer` | opus | 下記①〜④を統合し、必須 / 推奨・根拠付きの単一の指摘リストを返す | なし（編集しない） | project-context, ルール検査, /code-review |
+| `seabat-skills:tester` | sonnet | 単体テスト・受け入れテスト・リグレッションテスト。プロダクションコードの不具合は直さず差し戻す | テストコード、設計書の「受け入れテスト」節、テストケース集、操作手順、スクリーンショット | verify-build, write-unit-tests, acceptance-test, リグレッション, 端末操作 |
+| `seabat-skills:rule-updater` | sonnet | 承認されたルール・スキル更新提案を反映し、別 commit にする。反映できない提案・再検査の FAIL は止めて返す | 提案の対象ファイル、README | rule-update（apply）, ルール検査, README 更新, commit-changes |
 
 - 判断の重い設計・実装・レビューは opus、手順の決まったテスト・反映は sonnet にしている
 - **共通**: 返答の末尾に「ルール・スキル更新の提案」節（`rule-update` の提案形式）を持つ。提案するのは、
@@ -207,15 +218,17 @@ seabat-skills プラグインのスキルも使う。
 
 ### 汎用スキル
 
+汎用スキルはすべて seabat-skills プラグインにあり、`seabat-skills:<name>` で呼ぶ。
+
 | スキル | 呼び出し元 | 内容 |
 |---|---|---|
-| `dev-flow` | ユーザー | 4. の進行。エージェント名の参照表、工程間の受け渡し形式、リグレッションスキルとの約束事を持つ |
-| `design-doc` | feature-designer | 機能の設計書（10節構成）と作業メモの形式・書き方 |
-| `project-context` | 全エージェント | プロファイルと CLAUDE.md の索引を読み、作業に関係するルール・スキルを選んで要点を返す |
-| `verify-build` | feature-implementer（`quick`）、tester（`full`） | プロファイルのコマンドを実行し、ログを要約して失敗原因を分類する |
-| `write-unit-tests` | tester | 既存テストから書き方を読み取り、受け入れ条件と差分からテストを追加し、受け入れ条件との対応表を作る |
-| `acceptance-test` | tester | 受け入れ条件からケースを作り、プロファイルの端末操作スキルで実行・記録し、テストデータを削除する |
-| `rule-update` | 全エージェント（提案）、rule-updater（反映） | 提案の形式と、反映手順（既存書式に合わせる → ルール再検査 → README 更新 → 別 commit） |
+| `seabat-skills:dev-flow` | ユーザー | 4. の進行。エージェント名の参照表、工程間の受け渡し形式、リグレッションスキルとの約束事を持つ |
+| `seabat-skills:design-doc` | feature-designer | 機能の設計書（10節構成）と作業メモの形式・書き方 |
+| `seabat-skills:project-context` | 全エージェント | プロファイルと CLAUDE.md の索引を読み、作業に関係するルール・スキルを選んで要点を返す |
+| `seabat-skills:verify-build` | feature-implementer（`quick`）、tester（`full`） | プロファイルのコマンドを実行し、ログを要約して失敗原因を分類する |
+| `seabat-skills:write-unit-tests` | tester | 既存テストから書き方を読み取り、受け入れ条件と差分からテストを追加し、受け入れ条件との対応表を作る |
+| `seabat-skills:acceptance-test` | tester | 受け入れ条件からケースを作り、プロファイルの端末操作スキルで実行・記録し、テストデータを削除する |
+| `seabat-skills:rule-update` | 全エージェント（提案）、rule-updater（反映） | 提案の形式と、反映手順（既存書式に合わせる → ルール再検査 → README 更新 → 別 commit） |
 
 ### 機能の設計書と受け入れ条件
 
@@ -243,7 +256,8 @@ seabat-skills プラグインのスキルも使う。
     `feature/<機能名>` を返す
   - `create <ブランチ名>`: ローカルの `develop` を fast-forward で最新にしてから素の git で作る。
     fast-forward できない・未 commit の変更が競合する場合は中断する
-  - `feature/*` 上にいればそのブランチを使い続け、同名ブランチがあればそれに切り替える
+  - `feature/*` 上にいればそのブランチを使い続け、同名ブランチがあればそれに切り替える。
+    ただし `develop` にマージ済みのブランチは使わず、`develop` から新規作成する
   - 開発ブランチ名・プレフィックスは `git config gitflow.*` があればそれに従い、なければ `develop` / `feature/`
 - 機能名は設計書のファイル名にも使うため、設計より前（工程0）に決め、ブランチの作成は承認①の後（工程2）に行う。
   承認①で機能名が変わったら、設計書のファイル名も変える
@@ -274,13 +288,14 @@ seabat-skills プラグインのスキルも使う。
 ## 9. ルールと品質ゲート
 
 - **ルールの判定基準節**: 各ルールファイルの末尾に「チェック対象ファイル」と「チェック項目（必須 = FAIL / 推奨 = WARN）」を
-  持つ。ルール検査スキル（`rules-reviewer`）はこの節を読んで、差分が対象に当たるルールだけを判定する。
+  持つ。ルール検査スキル（`seabat-skills:rules-reviewer`）はこの節を読んで、差分が対象に当たるルールだけを判定する。
   ルールを追加しても検査スキルの変更は要らない
 - **判定の範囲**: 差分の追加・変更行だけを判定する（既存コードの違反で作業が止まらないようにするため）
 - **主観的な項目は推奨にする**: 必須 / 推奨の振り分けを誤ると commit が不当に止まるため、客観的に判定できる
   項目（タッチターゲット 48dp・`contentDescription`・文字列の直書きなど）だけを必須にする
-- **pre-commit フック**: ktlint の整形（ステージ済みの `*.kt` のみ）→ ルール検査（`claude -p` を1回）。
-  FAIL なら commit を止める
+- **pre-commit フック**: ktlint の整形（ステージ済みの `*.kt` のみ）→ ルール検査
+  （`claude -p "/seabat-skills:rules-reviewer --staged"` を1回）。FAIL なら commit を止める。
+  seabat-skills プラグインが未導入・無効なら、導入手順を表示して commit を止める
 - **/dev-flow の commit ではルール検査を省く**（`DEV_FLOW_SKIP_RULES_REVIEW=1`）。本当は commit ごとに検査したいが、
   1回あたり約 0.4 ドル・30〜60秒かかり、/dev-flow は1回の開発で 5〜15 commit を作る。同じ検査を code-reviewer が
   ブランチの差分全体に対して必ず行い、検出範囲がほぼ変わらないため、トークン節約を優先した。
@@ -295,7 +310,8 @@ seabat-skills プラグインのスキルも使う。
 | 操作手順・テストケース | 端末操作の `recipe.md`、リグレッションの `test-case.md` | tester が直接更新 |
 | デグレ防止チェック | `regression-patterns.md`（差戻しで直したバグが同じ型で再発しうるなら CHECK-N を追加） | 提案 → 承認 |
 | 規約・制約 | `rules/*.md` | 提案 → 承認 |
-| スキル・エージェント定義・プロファイル | `skills/*/SKILL.md`、`agents/*.md`、`dev-flow.md` | 提案 → 承認 |
+| 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`dev-flow.md` | 提案 → 承認 |
+| プラグインのスキル・エージェント | seabat-skills の `skills/`・`agents/` | ramen-note からは反映しない（`rule-update apply` は「プラグイン側で対応が必要」として返す）。seabat-skills リポジトリで別途対応する |
 
 - 設計担当の提案は承認①で確認し、承認分は**実装の前に** rule-updater が反映する（実装担当・レビュー担当がそれに従えるようにするため）
 - それ以外のエージェントの提案は承認②で確認し、rule-updater が実装とは別の commit で反映する
@@ -315,6 +331,15 @@ seabat-skills プラグインのスキルも使う。
 - `/dev-flow` の引数のうち要件の説明文が届かないことがある。その場合は会話の文脈から補い、承認①で確認する
 - pre-commit フックはクローン直後は無効。`git config core.hooksPath .githooks` で有効にする
 - 実行できなかったリグレッションテストの結果列を上書きしない（regression-test-runner の規則）
+- プラグインのエージェントの frontmatter（公式ドキュメント「Plugin components」、2026-12 確認）
+  - 使える: `name`・`description`・`model`・`effort`・`maxTurns`・`autoCompactWindow`・`tools`・`disallowedTools`・
+    `skills`・`memory`・`background`・`omitClaudeMd`・`isolation`（`"worktree"` のみ）・`color`・`experimental.cacheTtl`
+  - 無視される: `permissionMode`・`hooks`・`mcpServers`・`initialPrompt`
+  - 5エージェントが使うのは `name`・`description`・`tools`・`model` だけで、すべて有効
+  - 名前は `<plugin>:<name>`（`name` がなければファイル名）。frontmatter が解析できないと全フィールドが無視される
+  - プラグインのスキルは `allowed-tools`・`disable-model-invocation` を含めすべての frontmatter が有効
+- pre-commit のルール検査は seabat-skills プラグインの `rules-reviewer` を使うため、commit する**各マシンに
+  プラグインの導入**が要る（未導入なら pre-commit が commit を止める）
 
 ---
 
@@ -322,7 +347,6 @@ seabat-skills プラグインのスキルも使う。
 
 | 課題 | 方針 |
 |---|---|
-| プラグインのエージェントで無視される frontmatter の正確な一覧が未確認 | エージェントを seabat-skills へ移すときに公式ドキュメントで確認する |
 | 軽量モードで、承認②の推奨指摘への対応が受け入れ条件を増やすほど範囲を広げることがある（試運転で AC 4件 → 8件） | 推奨対応で受け入れ条件が増える場合に作業メモを更新し、設計判断が要るものを実装前に確認する手順を足すか、通常モードへの切り替えを提案するかを決める |
 | レビュー経路で助言が食い違うことがある（code-reviewer の推奨で外した処理を、pre-commit の rules-reviewer が「参考」で戻すよう勧めた） | rules-reviewer の「参考（ルール外の気付き）」を出さないようにするかを決める |
 | iOS の `open -a Simulator` が失敗する（Maestro 経由の操作は可能） | `open -a "$(xcode-select -p)/Applications/Simulator.app"` 等への修正を ios の `recipe.md` で検討する |

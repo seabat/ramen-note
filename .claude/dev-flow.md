@@ -1,7 +1,7 @@
 # dev-flow プロジェクトプロファイル（ramen-note）
 
-`/dev-flow` と開発エージェント・汎用スキル（design-doc / project-context / verify-build /
-write-unit-tests / acceptance-test / rule-update）が読む、
+seabat-skills プラグインの `seabat-skills:dev-flow` と開発エージェント・汎用スキル（design-doc / project-context /
+verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer。いずれも `seabat-skills:` 付き）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -28,7 +28,7 @@ write-unit-tests / acceptance-test / rule-update）が読む、
 - Git Flow の feature ブランチのみを扱う（hotfix・release は対象外）
 - ブランチの作成は `seabat-skills:feature-branch` スキル（seabat-skills プラグイン）が行う。このスキルは本ファイルを読まず、
   `git config gitflow.branch.develop` / `gitflow.prefix.feature`、なければ既定値 `develop` / `feature/` を使う。
-  上の表の値は rules-reviewer・regression-test-runner が差分の基準に使うため、スキル側の値と一致させること
+  上の表の値は `seabat-skills:rules-reviewer`・regression-test-runner が差分の基準に使うため、スキル側の値と一致させること
 - 機能名（`feature/` の後ろ）は、スキルが要件から作る（動詞始まりの kebab-case、2〜5単語、最大 40 文字）
 
 ## 設計書
@@ -93,7 +93,7 @@ write-unit-tests / acceptance-test / rule-update）が読む、
   commit メッセージの形式は `.claude/CLAUDE.md` の「言語・コミュニケーション」節から読まれる
 
 - pre-commit のルール検査（`claude -p`、約 0.4 ドル・30〜60秒/回）を省くための指定。本当は commit ごとに検査したいが、
-  /dev-flow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は code-reviewer が
+  /dev-flow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は seabat-skills:code-reviewer が
   ブランチの差分全体に対して必ず行う。ktlint の整形は省かない。人が手で行う commit では付けない
 
 ## レビュー
@@ -102,7 +102,7 @@ write-unit-tests / acceptance-test / rule-update）が読む、
 |---|---|
 | `/code-review` のレベル | `high`（差戻し2周目以降は `medium`） |
 
-- 2026-11-29 に検証: `high` はサブエージェント（code-reviewer）内で fork 実行され、Agent を使わずに完了し、
+- 2026-11-29 に検証: `high` はサブエージェント（seabat-skills:code-reviewer）内で fork 実行され、Agent を使わずに完了し、
   指摘をテキストで受け取れた。`xhigh` 以上は複数のサブエージェントを起動する前提のため、サブエージェント内では使わない
 - 結果は非同期（task-notification）で届く。呼び出し側は通知を待ってから返答すること
 
@@ -110,8 +110,8 @@ write-unit-tests / acceptance-test / rule-update）が読む、
 
 | 役割 | スキル | 備考 |
 |---|---|---|
-| ルール検査 | `rules-reviewer` | `--base <起点ブランチ>` を渡せる |
-| リグレッション | `regression-test-runner` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory` |
+| ルール検査 | `seabat-skills:rules-reviewer` | `--base <起点ブランチ>` を渡せる |
+| リグレッション | `regression-test-runner` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory --no-record`（`--no-record` は記録しない指定。記録値を返す） |
 | README 更新 | `readme-updater` | `.claude/` 配下または `build.gradle.kts` を変更したとき |
 | PR 作成 | `seabat-skills:pr-create` | ユーザーの確認後のみ |
 
@@ -120,4 +120,5 @@ write-unit-tests / acceptance-test / rule-update）が読む、
 | 区分 | 対象 |
 |---|---|
 | 直接更新してよい | `.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/skills/regression-test-runner/test-case.md` |
-| 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`、`.claude/agents/*.md`、本ファイル |
+| 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`（ramen-note に残る固有スキル）、本ファイル |
+| プラグイン（seabat-skills）のスキル・エージェント | ramen-note からは反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する |

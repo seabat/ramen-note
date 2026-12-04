@@ -3,7 +3,7 @@
 ramen-note で実際に発生したデグレの原因と再発防止策を蓄積する。**このファイルは二重の役割を持つ**。
 
 - **予防**: 該当箇所を新規実装・変更する前に読み、同じ原因を作り込まないようにする
-- **検知**: `rules-reviewer` スキル（`.claude/skills/rules-reviewer/SKILL.md`）が他のルールと同様に
+- **検知**: seabat-skills プラグインの `seabat-skills:rules-reviewer` スキルが他のルールと同様に
   このファイルを読み込み、差分が各チェック項目に抵触していないか照合する（commit 時は pre-commit 経由）
 
 新たなデグレが発生した際は、本ファイルに `CHECK-N` セクションを追記して蓄積していく。

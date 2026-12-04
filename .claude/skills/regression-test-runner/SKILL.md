@@ -1,6 +1,6 @@
 ---
 name: regression-test-runner
-description: ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android / iOS のエミュレータ・シミュレータ上で実際に操作して実行する。test-case.md のテストケースを現在のコードと照合して追加・更新（棚卸し）し、差分から影響しうるケースを選定する選定モード（--affected）と、指定ケースを実行して結果を記録する実行モードを持つ。手動での全件実行や、開発フローのテスト工程（tester エージェント）から使う。
+description: ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android / iOS のエミュレータ・シミュレータ上で実際に操作して実行する。test-case.md のテストケースを現在のコードと照合して追加・更新（棚卸し）し、差分から影響しうるケースを選定する選定モード（--affected）と、指定ケースを実行して結果を記録する実行モードを持つ。手動での全件実行や、開発フローのテスト工程（`seabat-skills:tester`）から使う。
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 ---
 
@@ -10,7 +10,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 結果を記録する。すべての出力は日本語で行う。
 
 **目的は既存機能のデグレ確認**。今回の設計・実装が受け入れ条件を満たすかの確認（受け入れテスト）は
-`acceptance-test` スキルが担い、本スキルはその後に実行する。
+`seabat-skills:acceptance-test` スキル（seabat-skills プラグイン）が担い、本スキルはその後に実行する。
 
 標準端末・テストデータの接頭辞・スクリーンショットの保存先は、プロファイル `.claude/dev-flow.md` の
 「プラットフォーム」節に従う。
@@ -26,6 +26,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 | カンマ区切りの数値（例 `3,5`） | 対象 No. を限定。プラットフォームと併用可（例 `ios 3,5`） |
 | `--affected [--base <branch>] [--design <設計書パス>]` | **選定モード**。棚卸し（ステップ1）と影響ケースの選定（ステップ2）だけを行い、実行はしない |
 | `--skip-inventory` | ステップ1（棚卸し）を省略する。選定モードで棚卸し済みのケースを実行するときに使う |
+| `--no-record` | ステップ5（結果の記録）で `test-case.md` に書き込まず、記録値を報告で返す。開発フローの並列実行で使う（記録と commit は呼び出し元がまとめて行う）。`test-case.md` に一切書き込まないよう、ステップ1（棚卸し）も省略する（`--skip-inventory` を付けたときと同じ）。実行モード専用で、選定モード（`--affected`）では指定できない（棚卸しが必要なため）。指定された場合は無視して棚卸しを行う |
 | `--device` | Android で物理端末を使う（プロファイルで許可されている場合のみ） |
 
 対象外のケースは今回スキップとし、結果列は変更しない。
@@ -34,15 +35,15 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 
 | 呼び出し元 | 引数の例 | 内容 |
 |---|---|---|
-| tester（`regression select`・1体） | `--affected --base 1.5.0 --design docs/design/1.5.0-xxx.md` | 棚卸しと影響ケースの選定 |
-| tester（`regression run <platform>`・プラットフォームごと） | `android 1,5,22 --skip-inventory` | 選定されたケースの実行と記録 |
+| `seabat-skills:tester`（`regression select`・1体） | `--affected --base develop --design docs/design/<機能名>.md` | 棚卸しと影響ケースの選定 |
+| `seabat-skills:tester`（`regression run <platform>`・プラットフォームごと） | `android 1,5,22 --skip-inventory --no-record` | 選定されたケースの実行（記録値を返し、記録は呼び出し元が行う） |
 
 ---
 
 ## 実行方式（直接実行 / fork）
 
 - **プラットフォームが1つに限定されている場合は、fork せず自分で直接実行する。**
-  サブエージェント（tester 等）の中では Agent ツールが使えないため、必ずこの方式になる
+  サブエージェント（`seabat-skills:tester` 等）の中では Agent ツールが使えないため、必ずこの方式になる
 - 対話中のメインセッションで、両プラットフォーム・多数のケースを実行する場合に限り、Android・iOS それぞれを
   `Agent` ツール（`subagent_type: "fork"`）でバックグラウンド実行してよい（UI 階層ダンプやビルドログで
   コンテキストが肥大化するのを防ぐため）。各フォークには本ファイルと `test-case.md` の該当プラットフォーム表、
@@ -53,7 +54,10 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 
 ## ステップ1: テストケースの棚卸し（自動追加・更新）
 
-`--skip-inventory` 指定時は省略する。
+`--skip-inventory` または `--no-record` の指定時は省略する（`--no-record` は `test-case.md` に一切書き込まない指定のため、
+棚卸しの追加・更新もしない。棚卸しは選定モードで先に済ませる）。
+ただし選定モード（`--affected`）では `--no-record` を無視して棚卸しを行う（選定モードは棚卸しが必要なため、
+`--affected` が優先する）。
 
 1. `test-case.md` を読み込む
 2. 対象プラットフォームの画面構成を確認する
@@ -155,6 +159,12 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 
 各ケースの「結果」列を、直近の実行結果のみで上書きする（履歴は保持しない）。
 
+`--no-record` の場合は `test-case.md` に書き込まず、以下の形式の記録値（ケースごとの結果列の値と、「実行日」の行に書く
+実行日・使用端末）をステップ7の報告に含める。呼び出し元がその値を本節の規則どおりに書き込む。
+**記録値は、結果列を上書きすべきケースについてだけ返す。実行できなかったケース（下記）は記録値を返さず、報告にだけ書く**
+（呼び出し元は受け取った記録値だけを書き込むため、記録値を返すと前回の値が上書きされる。2026-11-30 の上書き事例を
+再発させないため）。
+
 - PASS: `PASS (YYYY-MM-DD)`
 - FAIL: `FAIL (YYYY-MM-DD): <失敗内容の要約>（[証跡](screenshots/<ファイル名>)）`
 - 環境起因: `環境起因 (YYYY-MM-DD): <理由>`
@@ -167,7 +177,8 @@ Android 表を上書きして戻した事例）。「環境起因」を記録す
 
 プラットフォーム表の直前にある「実行日」の行も、実行日と使用端末（例: `Pixel_9 AVD` / `iPhone 17 シミュレータ`）に更新する。
 
-**同時書き込みへの配慮**: 開発フローでは Android と iOS の担当が並行して `test-case.md` を更新しうる。
+**同時書き込みへの配慮**（`--no-record` を使わずに並列実行する場合のみ。`--no-record` なら書き込まないため不要）:
+Android と iOS の担当が並行して `test-case.md` を更新しうる。
 **書き込む直前に `test-case.md` を読み直し、自分のプラットフォームの表だけを更新する**。Edit が競合で
 失敗したら、読み直して再適用する。
 
@@ -209,6 +220,8 @@ Android 表を上書きして戻した事例）。「環境起因」を記録す
 - 今回追加・更新したテストケース（ステップ1で変更があった場合。なければ「変更なし」と明記）
 - 対象範囲（プラットフォーム・No.）と使用端末
 - 結果件数（PASS / FAIL / 環境起因 / SKIP）
+- `--no-record` の場合: ケースごとの記録値（ステップ5の形式）と、「実行日」の行の値（実行日・使用端末）。
+  記録値は結果列を上書きすべきケースについてだけ返し、実行できなかったケースは記録値を返さず、下の一覧と要確認事項にだけ書く
 - FAIL・環境起因・SKIP のケース一覧（No. / 目的 / 内容 / 証跡パス）
 - 後始末の結果（削除したテストデータ）
 - 要確認事項（停止した場合はその理由と選択肢）
