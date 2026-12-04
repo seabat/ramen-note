@@ -63,7 +63,7 @@
 | AC-8 | `plugin.json` の `version` が上がり（1.3.0 → 1.4.0）、`description` と seabat-skills の `README.md` に dev-flow 一式（スキル・エージェント・プロファイルの前提）が載っている | [確認] |
 | AC-9 | `rules-reviewer` が、ルールディレクトリをプロファイルの「ルールディレクトリ」（なければ `.claude/rules/`）から、出力言語をプロファイルの「言語」（なければ日本語）から決める記述になっている | [確認] |
 | AC-10 | プラグインが導入・有効な環境で、ドキュメント・画像以外のファイルを含む commit をすると、pre-commit が `claude -p "/seabat-skills:rules-reviewer --staged"` を実行し、`RULES_REVIEW_RESULT: PASS` なら commit が通り、`FAIL` なら中止される | [試運転] |
-| AC-11 | プラグインが未導入または無効な環境で同じ commit をすると、`claude -p` を実行せずに、プラグインが必要な旨・導入手順・`--no-verify` での回避方法を表示して commit を中止する | [試運転] |
+| AC-11 | プラグインが未導入または無効な環境で同じ commit をすると、`claude -p` が判定を返さなかったあとにプラグインの状態を調べ、プラグインが必要な旨・導入手順・`--no-verify` での回避方法を表示して commit を中止する（古い版・一覧の取得失敗もそれぞれの案内で中止する。承認②（4回目）の R-7 で「`claude -p` を実行せずに」から変更） | [試運転] |
 | AC-12 | `DEV_FLOW_SKIP_RULES_REVIEW=1` を付けた commit では、プラグインの有無に関係なくルール検査を省いて commit が通る（ktlint の整形は従来どおり） | [試運転] |
 | AC-13 | ramen-note の README「Git Hooks の設定」に、`claude`・`jq` に加えて seabat-skills プラグインの導入が前提であることと導入コマンドが書かれ、`.claude/README.md` のスキル・エージェント表から移行分が外れてプラグインの節にまとまっている | [確認] |
 | AC-14 | `rule-update apply` に、対象ファイルがプロジェクト外（プラグイン）の提案は反映せず「反映しなかった提案」として理由付きで返す手順があり、ramen-note のプロファイル「更新運用」節にプラグインのスキル・エージェントの扱いが書かれている | [確認] |
@@ -182,18 +182,23 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 
 1. `PROMPT='/rules-reviewer --staged'` を `PROMPT='/seabat-skills:rules-reviewer --staged'` にする
    （公式ドキュメント: `claude -p` は先頭のスキルだけを読み、残りを引数にする。既存の注意コメントはそのまま有効）
-2. `DEV_FLOW_SKIP_RULES_REVIEW` の判定と `claude`・`jq` の存在確認の**後**、`claude -p` の**前**に、プラグインの確認を加える
+2. プラグインの確認を、`claude -p` が判定を返さなかったとき**だけ**行う（承認②（4回目）の R-7 で、`claude -p` の前に
+   毎回確認する構造から変更。正常時の `claude` の起動を1回減らすため）
 
-   - `claude plugin list --json` を**1回だけ**呼び、`id` が `seabat-skills@` で始まり `enabled` が真のエントリの
-     プラグインの実体のパス（`readFromFolder`。ローカルのフォルダを読み込んでいない場合は `installPath`）を取り出す
-   - 該当がなければ「未導入または無効」として、導入手順（`claude plugin marketplace add seabat/seabat-skills` →
-     `claude plugin install seabat-skills@seabat`）と `git commit --no-verify` での回避方法を表示して中止する
-   - 該当はあるが、どのパスにも `skills/rules-reviewer/SKILL.md` がなければ「プラグインが古い（1.4.0 以上が必要）」として、
-     更新手順（`claude plugin marketplace update seabat` → `claude plugin update seabat-skills@seabat`）と
-     `--no-verify` での回避方法を表示して中止する（rules-reviewer はプラグイン 1.4.0 で追加したため）
-
+   - まず `claude -p` を実行する。結果に `RULES_REVIEW_RESULT: FAIL` があれば中止、`PASS` があれば commit を通す
+   - それ以外（終了コードが 0 以外・結果が空・判定マーカーなし・`Unknown command` 等）のときだけ、
+     `claude plugin list --json` を**1回**呼び、`id` が `seabat-skills@` で始まり `enabled` が真のエントリについて、
+     版（`folderVersion`。ローカルのフォルダを読み込んでいない場合は `version`）と実体のパス（`readFromFolder`、
+     なければ `installPath`）を取り出して原因を判定する
+     - 一覧の取得・解析に失敗: 「プラグイン一覧を取得できない」として CLI の版・設定の確認と `--no-verify` を表示して中止する
+     - 該当なし: 「未導入または無効」として、導入手順（`claude plugin marketplace add seabat/seabat-skills` →
+       `claude plugin install seabat-skills@seabat`）と `git commit --no-verify` での回避方法を表示して中止する
+     - 版が 1.4.0 以上で、かつ `skills/rules-reviewer/SKILL.md` があるエントリがない: 「プラグインが古い（1.4.0 以上が必要）」
+       として、導入済みの版、更新手順（`claude plugin marketplace update seabat` → `claude plugin update seabat-skills@seabat`）と
+       `--no-verify` での回避方法を表示して中止する（rules-reviewer はプラグイン 1.4.0 で追加したため）
+     - プラグインに問題がない: 従来どおり `claude -p` の失敗・結果なし・判定マーカーなしのメッセージで中止する
    - 未導入時は中止する（既存の「`claude` がない・レビューを実行できない場合は安全側に倒して中止」の方針に合わせる。未決事項 3）
-   - 確認は約 0.7 秒（手元で計測）。`--json` の `id` は `<plugin>@<marketplace>`、`enabled` は有効状態
+   - `--json` の `id` は `<plugin>@<marketplace>`、`enabled` は有効状態
    - `/dev-flow` の commit（環境変数あり）はこの確認より前で抜けるため、プラグインの有無に影響されない（AC-12）
 3. 冒頭コメントの rules-reviewer の説明に「seabat-skills プラグインの `seabat-skills:rules-reviewer`」であることと、
    プラグインが前提であることを加える
@@ -369,7 +374,7 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 ### 共通の準備（AT-2〜AT-6 の前に1回）
 
 作業ツリーとユーザーのプラグイン設定を汚さないため、すべて一時ディレクトリの中で行う。`claude` はスタブに差し替える
-（`PATH` の先頭に置く。実物の `claude` は AT-2・AT-3 以外では呼ばせない）。
+（`PATH` の先頭に置く。実物の `claude` は AT-6 以外では呼ばせない）。
 
 ```bash
 T=$(mktemp -d)                                   # 以降 $T を使う（同じシェルで実行する。別シェルなら $T を再設定）
@@ -395,10 +400,15 @@ fi
 STUB
 chmod +x "$T/bin/claude"
 export PATH="$T/bin:$PATH"
-# rules-reviewer がある（1.4.0 以上の）プラグインと、ない（古い版の）プラグインの実体を模したディレクトリ
+# プラグインの実体を模したディレクトリ（rules-reviewer スキルあり / なし）。
+# OK は 1.4.0（folderVersion）・スキルあり、OLD は 1.3.0（version）、NOSKILL は 1.4.0 だがスキルなし。
+# pre-commit は先に `claude -p` を実行し、判定が返らなかったときだけ `plugin list --json` を呼ぶ。
+# プラグインが使えない状況は、`claude -p` の結果を `STUB_RESULT='Unknown command: /seabat-skills:rules-reviewer'` にして再現する
 mkdir -p "$T/plugin-new/skills/rules-reviewer" "$T/plugin-old/skills" && : > "$T/plugin-new/skills/rules-reviewer/SKILL.md"
-OK='[{"id":"seabat-skills@seabat","enabled":true,"installPath":"'"$T"'/plugin-new"}]'
-OLD='[{"id":"seabat-skills@seabat","enabled":true,"installPath":"'"$T"'/plugin-old"}]'
+OK='[{"id":"seabat-skills@seabat","enabled":true,"version":"1.0.0","folderVersion":"1.4.0","readFromFolder":"'"$T"'/plugin-new","installPath":"'"$T"'/plugin-old"}]'
+OLD='[{"id":"seabat-skills@seabat","enabled":true,"version":"1.3.0","installPath":"'"$T"'/plugin-new"}]'
+NOSKILL='[{"id":"seabat-skills@seabat","enabled":true,"version":"1.4.0","installPath":"'"$T"'/plugin-old"}]'
+UNK='Unknown command: /seabat-skills:rules-reviewer'
 ```
 
 ダミーのステージ（毎回 `$T/repo` で）。ドキュメント・画像以外の拡張子にする（`.md` 等はフィルタで省略される）。
@@ -413,11 +423,11 @@ cd "$T/repo" && : > "$T/claude.log"; echo "dummy $(date +%s)" > dummy.txt && git
 | No. | AC | 対象 | 目的 | 手順 | 期待 | 結果 |
 |---|---|---|---|---|---|---|
 | AT-1 | AC-3 | seabat-skills プラグインの構成 | 移行した8スキルと5エージェントが列挙される | `claude plugin details seabat-skills@seabat` を実行する（`$T` 不要・読み取りのみ） | 出力の `Skills` に `acceptance-test, design-doc, dev-flow, project-context, rule-update, rules-reviewer, verify-build, write-unit-tests` の8つが含まれ（ほかに `commit-changes`・`feature-branch` 等が並んでいてよい）、`Agents (5)` に `code-reviewer, feature-designer, tester, feature-implementer, rule-updater` が並ぶ。版は `seabat-skills 1.4.0` | PASS（承認②（2回目）後に再実行）。Skills(15) に8スキルを含み、Agents (5) が一致、版 1.4.0 |
-| AT-2 | AC-10 | pre-commit（プラグイン有効・PASS） | レビュー実行と PASS での commit 成功を確認する | 共通の準備とダミーのステージの後、`STUB_PLUGINS="$OK" STUB_RESULT=$'レビュー結果\nRULES_REVIEW_RESULT: PASS' git commit -m "test: at-2"; echo "exit=$?"; cat "$T/claude.log"` | `exit=0`。`git log -1 --format=%s` が `test: at-2`。標準出力に `rules-reviewer: 対象ファイルを検出しました` と `RULES_REVIEW_RESULT: PASS`。`claude.log` に `plugin list --json` の行と、`-p /seabat-skills:rules-reviewer --staged ...` で始まる行（プロンプトが `/seabat-skills:rules-reviewer --staged`）が1つずつある | PASS（承認②（2回目）後の pre-commit 変更後に再実行）。exit=0、`test: at-2` で commit、検出メッセージと PASS を表示、claude.log は `plugin list --json` と `-p /seabat-skills:rules-reviewer --staged ...` が1行ずつ |
-| AT-3 | AC-10 | pre-commit（プラグイン有効・FAIL） | FAIL で commit が中止されることを確認する | ダミーを再ステージ（`echo x >> dummy.txt; git add dummy.txt`）し、`STUB_PLUGINS="$OK" STUB_RESULT=$'指摘あり\nRULES_REVIEW_RESULT: FAIL' git commit -m "test: at-3"; echo "exit=$?"; git log -1 --format=%s; git diff --cached --name-only` | `exit=1`。標準エラーに `rules-reviewer で FAIL が検出されたため commit を中止しました`。`git log -1` は `test: at-2` のまま（at-3 の commit はできていない）。`dummy.txt` はステージされたまま。続けて、判定マーカーなし（`STUB_RESULT='ok'`）でも `exit=1` で `判定マーカーが出力されなかったため commit を中止します` が出る | PASS（承認②（2回目）後に再実行）。FAIL・マーカーなしとも exit=1 で所定のメッセージ、commit 未作成、dummy.txt はステージのまま |
-| AT-4 | AC-11 | pre-commit（プラグイン未導入・無効・古い版・一覧取得失敗） | `claude -p` を実行せず、案内を出して中止することを確認する | ダミーをステージし（`: > "$T/claude.log"`）、次の3通りを実行する。(a) 未導入: `STUB_PLUGINS='[{"id":"other@x","enabled":true}]' git commit -m "test: at-4a"; echo "exit=$?"` (b) 無効: `STUB_PLUGINS='[{"id":"seabat-skills@seabat","enabled":false}]' git commit -m "test: at-4b"; echo "exit=$?"` (c) 古い版（rules-reviewer なし）: `STUB_PLUGINS="$OLD" git commit -m "test: at-4c"; echo "exit=$?"` (d) 一覧取得失敗: `STUB_LIST_FAIL=1 STUB_PLUGINS="$OK" git commit -m "test: at-4d"; echo "exit=$?"` と、JSON として解析できない出力: `STUB_PLUGINS='not-json' git commit -m "test: at-4d2"; echo "exit=$?"`。各実行後に `cat "$T/claude.log"` を見る | (a)(b) とも `exit=1`。標準エラーに `seabat-skills プラグインが未導入または無効のため commit を中止します`、導入手順（`claude plugin marketplace add seabat/seabat-skills` と `claude plugin install seabat-skills@seabat`）、`git commit --no-verify` での回避方法が出る。`claude.log` に `-p` の行が**ない**（`plugin list --json` の行のみ）。commit は作られない。(c) は `exit=1`。標準エラーに `seabat-skills プラグインが古い（rules-reviewer スキルがない）ため commit を中止します`、`1.4.0 以上が必要`、更新手順（`claude plugin marketplace update seabat` と `claude plugin update seabat-skills@seabat`）、`git commit --no-verify` での回避方法が出る。`claude.log` は `plugin list --json` の1行のみ。commit は作られない。(d) は2通りとも `exit=1`。標準エラーに `プラグイン一覧を取得できないため commit を中止します` と `claude CLI の版・設定を確認してください`、`git commit --no-verify` での回避方法が出る（未導入の案内 `未導入または無効` は出ない）。`claude.log` は `plugin list --json` の1行のみ。commit は作られない | PASS（承認②（2回目）後に再実行。(d) は今回初実施）。(a)(b) とも exit=1、案内と `--no-verify` を表示、claude.log は `plugin list --json` のみ、commit 未作成。(c) 古い版は exit=1、「プラグインが古い（rules-reviewer スキルがない）」「1.4.0 以上が必要」と更新手順・`--no-verify` を表示、claude.log は `plugin list --json` の1行のみ、commit 未作成。(d) 一覧取得失敗（`STUB_LIST_FAIL=1`）と JSON 解析失敗（`not-json`）の2通りとも exit=1、「プラグイン一覧を取得できないため commit を中止します」「claude CLI の版・設定を確認してください」と `--no-verify` を表示、「未導入または無効」の案内は出ず、claude.log は `plugin list --json` の1行のみ、commit 未作成 |
-| AT-5 | AC-12 | pre-commit（環境変数でスキップ） | プラグインの有無に関係なく省略されることを確認する | ダミーをステージし（`: > "$T/claude.log"`）、(a) 未導入のスタブで: `DEV_FLOW_SKIP_RULES_REVIEW=1 STUB_PLUGINS='[]' git commit -m "test: at-5a"; echo "exit=$?"` (b) 続けてダミーを更新・ステージし有効なスタブで: `DEV_FLOW_SKIP_RULES_REVIEW=1 STUB_PLUGINS="$OK" git commit -m "test: at-5b"; echo "exit=$?"` | (a)(b) とも `exit=0` で commit できる。標準出力に `/dev-flow の commit のため、ルール検査を省略します`。`claude.log` が空（`plugin list` も `-p` も呼ばれない）。ktlint の整形は `.githooks/pre-commit` のステップ1/2が変更されていないこと（`git -C /Users/ryouta/Dev/KMP/ramen-note diff main -- .githooks/pre-commit` の差分がステップ3以降と冒頭コメントだけ）で確認する | PASS（承認②（2回目）後に再実行）。(a)(b) とも exit=0、省略メッセージを表示、claude.log は空。注: `git diff main -- .githooks/pre-commit` にはステップ1/2の変更（ステージ済み *.kt のみを対象にする改修、commit 3f8a2a0）も含まれ、「ステップ3以降と冒頭コメントだけ」という確認の文言とは一致しない（本件の変更ではなく同ブランチの先行 commit） |
-| AT-6 | AC-10（実機） | pre-commit（実物の `claude`） | スタブでなく実物の `claude -p` でスキルが解決され、マーカーが出ることを確認する（約 0.4 ドル・30〜60秒。ユーザーのプラグインが有効な環境のみ。任意） | 新しいシェルで（スタブの `PATH` を外した状態）`cd "$T/repo"`、ダミーをステージして `git commit -m "test: at-6"; echo "exit=$?"`。実行前に `claude plugin list --json \| jq -e 'any(.[]; (.id\|startswith("seabat-skills@")) and .enabled)'` が `true` であること | `Unknown command` が出ない。出力に `RULES_REVIEW_RESULT: PASS` か `FAIL` のどちらかが出て、PASS なら `exit=0`・FAIL なら `exit=1`（判定内容自体は問わない。ダミーの `.txt` なので通常は PASS）。作業ツリー（`/Users/ryouta/Dev/KMP/ramen-note`）は変化しない | PASS（前回の結果。承認②後の変更はプラグイン確認部分のみで、スキル解決は前回確認済みのため再実行しない）。実物の claude で `Unknown command` なし、`RULES_REVIEW_RESULT: PASS`、commit 成功（一時クローン）、ramen-note の作業ツリーは変化なし |
+| AT-2 | AC-10 | pre-commit（プラグイン有効・PASS） | レビュー実行と PASS での commit 成功を確認する | 共通の準備とダミーのステージの後、`STUB_PLUGINS="$OK" STUB_RESULT=$'レビュー結果\nRULES_REVIEW_RESULT: PASS' git commit -m "test: at-2"; echo "exit=$?"; cat "$T/claude.log"` | `exit=0`。`git log -1 --format=%s` が `test: at-2`。標準出力に `rules-reviewer: 対象ファイルを検出しました` と `RULES_REVIEW_RESULT: PASS`。`claude.log` は `-p /seabat-skills:rules-reviewer --staged ...` で始まる行（プロンプトが `/seabat-skills:rules-reviewer --staged`）の**1行のみ**（正常時は `plugin list --json` を呼ばない） | 未実施（承認②（4回目）の pre-commit の構造変更（R-7）後に再実行が必要。前回: PASS） |
+| AT-3 | AC-10 | pre-commit（プラグイン有効・FAIL / 判定マーカーなし） | FAIL・判定なしで commit が中止されることを確認する | ダミーを再ステージ（`: > "$T/claude.log"; echo x >> dummy.txt; git add dummy.txt`）し、`STUB_PLUGINS="$OK" STUB_RESULT=$'指摘あり\nRULES_REVIEW_RESULT: FAIL' git commit -m "test: at-3"; echo "exit=$?"; git log -1 --format=%s; git diff --cached --name-only; cat "$T/claude.log"`。続けて `: > "$T/claude.log"` の後、判定マーカーなし（`STUB_PLUGINS="$OK" STUB_RESULT='ok'`）で同様に実行する | FAIL: `exit=1`。標準エラーに `rules-reviewer で FAIL が検出されたため commit を中止しました`。`git log -1` は `test: at-2` のまま。`dummy.txt` はステージされたまま。`claude.log` は `-p` の1行のみ。判定マーカーなし: `exit=1` で `判定マーカーが出力されなかったため commit を中止します` が出る（プラグインは正常なので未導入・古い版の案内は出ない）。`claude.log` は `-p` の行と `plugin list --json` の行の2行 | 未実施（承認②（4回目）の pre-commit の構造変更（R-7）後に再実行が必要。前回: PASS） |
+| AT-4 | AC-11 | pre-commit（プラグイン未導入・無効・古い版・一覧取得失敗） | `claude -p` が判定を返さなかったときに原因を判定し、案内を出して中止することを確認する | ダミーをステージし（各実行の前に `: > "$T/claude.log"`）、すべて `STUB_RESULT="$UNK"` を付けて次を実行する。(a) 未導入: `STUB_PLUGINS='[{"id":"other@x","enabled":true}]' git commit -m "test: at-4a"; echo "exit=$?"` (b) 無効: `STUB_PLUGINS='[{"id":"seabat-skills@seabat","enabled":false}]' git commit -m "test: at-4b"; echo "exit=$?"` (c) 古い版（版が 1.4.0 未満）: `STUB_PLUGINS="$OLD" git commit -m "test: at-4c"; echo "exit=$?"` (c2) 版は 1.4.0 だが rules-reviewer スキルなし: `STUB_PLUGINS="$NOSKILL" git commit -m "test: at-4c2"; echo "exit=$?"` (d) 一覧取得失敗: `STUB_LIST_FAIL=1 STUB_PLUGINS="$OK" git commit -m "test: at-4d"; echo "exit=$?"` と、JSON として解析できない出力: `STUB_PLUGINS='not-json' git commit -m "test: at-4d2"; echo "exit=$?"`。各実行後に `cat "$T/claude.log"` を見る | いずれも `exit=1` で commit は作られず、`claude.log` は `-p` の行と `plugin list --json` の行の2行（`-p` が先）。(a)(b): 標準エラーに `seabat-skills プラグインが未導入または無効のため commit を中止します`、導入手順（`claude plugin marketplace add seabat/seabat-skills` と `claude plugin install seabat-skills@seabat`）、`git commit --no-verify` での回避方法。(c)(c2): `seabat-skills プラグインが古いため commit を中止します（導入済みの版: 1.3.0）`（(c2) は `1.4.0`）、`1.4.0 以上（rules-reviewer スキルを含む版）が必要`、更新手順（`claude plugin marketplace update seabat` と `claude plugin update seabat-skills@seabat`）、`--no-verify`。(d) 2通りとも: `プラグイン一覧を取得できないため commit を中止します` と `claude CLI の版・設定を確認してください`、`--no-verify`（`未導入または無効` の案内は出ない）。いずれも `判定マーカーが出力されなかった` は出ない | 未実施（承認②（4回目）の pre-commit の構造変更（R-7）後に再実行が必要。(c2) は新規。前回（構造変更前）: PASS） |
+| AT-5 | AC-12 | pre-commit（環境変数でスキップ） | プラグインの有無に関係なく省略されることを確認する | ダミーをステージし（`: > "$T/claude.log"`）、(a) 未導入のスタブで: `DEV_FLOW_SKIP_RULES_REVIEW=1 STUB_PLUGINS='[]' git commit -m "test: at-5a"; echo "exit=$?"` (b) 続けてダミーを更新・ステージし有効なスタブで: `DEV_FLOW_SKIP_RULES_REVIEW=1 STUB_PLUGINS="$OK" git commit -m "test: at-5b"; echo "exit=$?"` | (a)(b) とも `exit=0` で commit できる。標準出力に `/dev-flow の commit のため、ルール検査を省略します`。`claude.log` が空（`plugin list` も `-p` も呼ばれない）。ktlint の整形は `.githooks/pre-commit` のステップ1/2が変更されていないこと（`git -C /Users/ryouta/Dev/KMP/ramen-note diff main -- .githooks/pre-commit` の差分がステップ3以降と冒頭コメントだけ）で確認する | 未実施（承認②（4回目）の pre-commit の構造変更（R-7）後に再実行が必要。前回: PASS） |
+| AT-6 | AC-10（実機） | pre-commit（実物の `claude`） | スタブでなく実物の `claude -p` でスキルが解決され、マーカーが出ることを確認する（約 0.4 ドル・30〜60秒。ユーザーのプラグインが有効な環境のみ。任意） | 新しいシェルで（スタブの `PATH` を外した状態）`cd "$T/repo"`、ダミーをステージして `git commit -m "test: at-6"; echo "exit=$?"`。実行前に `claude plugin list --json \| jq -e 'any(.[]; (.id\|startswith("seabat-skills@")) and .enabled)'` が `true` であること | `Unknown command` が出ない。出力に `RULES_REVIEW_RESULT: PASS` か `FAIL` のどちらかが出て、PASS なら `exit=0`・FAIL なら `exit=1`（判定内容自体は問わない。ダミーの `.txt` なので通常は PASS）。作業ツリー（`/Users/ryouta/Dev/KMP/ramen-note`）は変化しない | 未実施（任意）。承認②（4回目）の R-7 で、正常時は `plugin list` を呼ばず `claude -p` の結果だけで判定する構造に変わった。実物の `claude -p` でスキルが解決されマーカーが出ることの前提（プロンプト `/seabat-skills:rules-reviewer --staged`）は変わらないが、構造変更後の正常経路の確認として再実行を推奨する。前回（構造変更前）: PASS（`Unknown command` なし、`RULES_REVIEW_RESULT: PASS`、commit 成功、作業ツリーは変化なし） |
 | AT-7 | AC-15 | `/seabat-skills:dev-flow` の起動 | 新しいセッションで dev-flow が動き出す | **ユーザーが新しいセッションで確認する（実行担当は実行しない）。** ramen-note で新しい Claude Code セッションを開き、`/seabat-skills:dev-flow <小さな要件>`（衝突がなければ `/dev-flow` でも可）を実行し、承認①まで進める | プロファイル（`.claude/dev-flow.md`）を読んで工程0（モード判定・`seabat-skills:feature-branch estimate`）を始め、工程1で `seabat-skills:feature-designer` が起動して設計書または作業メモが出て承認①に至る。`Unknown skill` や、プロファイルを読めない旨のエラーが出ない | 未実施（ユーザー） |
 
 ### レビューで確認済み（実行担当は実行しない）
