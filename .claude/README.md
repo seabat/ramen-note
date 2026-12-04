@@ -80,6 +80,7 @@ claude plugin install seabat-skills@seabat
 ```
 
 プラグインは **1.4.0 以上**が必要です（pre-commit は古い版を検出すると中止します）。更新は `claude plugin marketplace update seabat && claude plugin update seabat-skills@seabat` で行います。
+`.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています（インストールは上記のとおり各マシンで必要です）。
 
 **スキル**
 

@@ -198,6 +198,12 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 3. 冒頭コメントの rules-reviewer の説明に「seabat-skills プラグインの `seabat-skills:rules-reviewer`」であることと、
    プラグインが前提であることを加える
 
+#### プロジェクト設定（`.claude/settings.json`）
+
+- `enabledPlugins` に `"seabat-skills@seabat": true` を加え、このプロジェクトでプラグインを使うことを宣言する
+  （未決事項 8、承認②で B に変更）。既存の設定（`claude-mem@thedotmack`・hooks）は変えない
+- 各マシンへのインストールは引き続き必要（README の導入手順と pre-commit の確認はそのまま）
+
 #### ドキュメント・記述の追従
 
 | ファイル | 変更 |
@@ -250,6 +256,7 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 | 削除 | `.claude/skills/{dev-flow,design-doc,project-context,verify-build,write-unit-tests,acceptance-test,rule-update,rules-reviewer}/SKILL.md` |
 | 削除 | `.claude/agents/{feature-designer,feature-implementer,code-reviewer,tester,rule-updater}.md` |
 | 変更 | `.githooks/pre-commit` |
+| 変更 | `.claude/settings.json`（`enabledPlugins` に `seabat-skills@seabat`） |
 | 変更 | `.claude/dev-flow.md`、`.claude/CLAUDE.md`、`.claude/README.md`、`README.md` |
 | 変更 | `.claude/rules/regression-patterns.md` |
 | 変更 | `.claude/skills/regression-test-runner/SKILL.md`、`.claude/skills/android-ui-operator/SKILL.md`、`.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/SKILL.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/skills/version-increment/SKILL.md` |
@@ -276,7 +283,10 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
   `/dev-flow` でも起動する
 - **開発する全マシンにプラグインが必要**: pre-commit のルール検査（人の commit）と /dev-flow がプラグインに依存する。
   未導入のマシンでは、ドキュメント・画像以外を含む人の commit が中止される（`--no-verify` で回避可）。
-  README の「Git Hooks の設定」に前提を明記して周知する
+  README の「Git Hooks の設定」に前提を明記して周知する。あわせて `.claude/settings.json` の `enabledPlugins` で
+  プロジェクトでの有効化を宣言する（未決事項 8 を承認②で B に変更）。プロジェクトスコープで有効にしても
+  各人の導入は別途要る。手元でローカルクローンを同名マーケットプレース `seabat` として登録している場合も、
+  宣言後も読み込み元（`readFromFolder`）は変わらない（手元で `claude plugin list --json` の `projectEnabled: true`・`readFromFolder` を確認済み）
 - **プラグインの更新の遅れ**: GitHub から導入した利用者は `version` で固定されるため、seabat-skills の更新後に
   `claude plugin update seabat-skills@seabat` が要る。ramen-note の変更がプラグインの新しい版を前提にする場合は、
   マージ順（4.5）で吸収する
@@ -298,6 +308,9 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
 ## 8. 未決事項
 
 > **承認①（2026-12-04）で決定**: 1〜8 はすべて推奨案（1: A、2: ブランチ名 `dev-flow`・seabat-skills の PR を先にマージ、3: A、4: A、5: A、6: A、7: A、8: A）。あわせて 9. の提案 P1（readme-updater）と、進行役からの提案 P2（`seabat-skills:feature-branch` が develop にマージ済みの `feature/*` を再利用しない）を反映する。P2 は seabat-skills の変更として本件の実装に含める
+>
+> **承認②（4回目、2026-12-04）で変更**: 8 を A → **B** に変更する（ユーザーの明示の指示）。ramen-note の
+> `.claude/settings.json` の `enabledPlugins` に `"seabat-skills@seabat": true` を宣言する（4.4・5・7 に反映）
 
 1. **実行中の /dev-flow で、移行後のスキル・エージェントへ切り替えるタイミング**
    - 選択肢 A（推奨）: 工程3（実装）の完了後、工程4（レビュー）の前に、進行役がユーザーに `/reload-plugins` の実行を
@@ -337,7 +350,7 @@ ramen-note のファイルを内容ごと移し、次だけを変える。
    - 選択肢 A（推奨）: ramen-note に残して更新する（ramen-note の値の例・運用で分かった制約・経緯を含むため）。
      プラグインの利用者向けの説明は seabat-skills の README とテンプレートで足りる
    - 選択肢 B: 汎用部分を seabat-skills の `plugins/seabat-skills/docs/` に移し、ramen-note には固有部分だけを残す
-8. **ramen-note の `.claude/settings.json` でプラグインをプロジェクトスコープで有効にするか**
+8. **ramen-note の `.claude/settings.json` でプラグインをプロジェクトスコープで有効にするか**（承認②で B に決定）
    - 選択肢 A（推奨）: しない。README の明記と pre-commit の確認で足りる。プロジェクトスコープで有効にしても各人の
      導入は別途要り（公式ドキュメント）、手元のローカルクローン登録（同名マーケットプレース `seabat`）との関係が未確認
    - 選択肢 B: `enabledPlugins` に `seabat-skills@seabat` を加え、未導入の利用者に Claude Code 上で通知させる
