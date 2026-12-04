@@ -72,14 +72,9 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 [seabat-skills](https://github.com/seabat/seabat-skills) プラグインにあります（どのプロジェクトでも使えるよう ramen-note から移行）。
 名前は `seabat-skills:<name>` になります。ramen-note 固有の値（コマンド・端末・ブランチ規則・役割ごとのスキル・
 `/code-review` のレベル）はプロファイル `.claude/dev-flow.md` にまとめており、プラグインのスキル・エージェントはここから読みます。
-pre-commit のルール検査もこのプラグインを使うため、**開発するマシンごとに**次でインストールしてください。
-
-```bash
-claude plugin marketplace add seabat/seabat-skills
-claude plugin install seabat-skills@seabat
-```
-
-プラグインは **1.4.0 以上**が必要です（pre-commit は古い版を検出すると中止します）。更新は `claude plugin marketplace update seabat && claude plugin update seabat-skills@seabat` で行います。
+pre-commit のルール検査もこのプラグインを使うため、**開発するマシンごとに**インストールしてください。
+導入・更新のコマンドは README の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください。
+必要な版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（pre-commit は古い版を検出すると中止します）。
 `.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています（インストールは上記のとおり各マシンで必要です）。
 
 **スキル**
@@ -130,5 +125,5 @@ UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.cl
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
 これとは別に、`git commit` 実行時には git 標準の pre-commit フックが ktlint 整形と
-`seabat-skills:rules-reviewer` レビューを行います（Claude Code を介さない commit にも効く。seabat-skills プラグインの導入が前提で、未導入なら commit を中止する）。
+`seabat-skills:rules-reviewer` レビューを行います（Claude Code を介さない commit にも効く。seabat-skills プラグインの導入が前提。ルール検査が必要な commit（ドキュメント・画像以外を含み、`DEV_FLOW_SKIP_RULES_REVIEW` なし）で、レビューが判定を返さず、プラグインが未導入・無効・古い場合に commit を中止する）。
 詳細は「セットアップ」の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください。

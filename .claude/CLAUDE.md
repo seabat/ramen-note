@@ -99,7 +99,7 @@ PostToolUse: Edit/Write 後に変更ファイルを判定し、README 更新を�
 
 git の pre-commit フック（`.githooks/pre-commit`）が commit 時に ktlint 整形 → `seabat-skills:rules-reviewer` を
 自動実行し、整形差分や FAIL があれば commit をブロックする（Claude Code の Hooks とは別物）。
-seabat-skills プラグインが前提で、レビューが判定を返さなかったときにプラグインの状態を調べ、未導入・無効なら導入手順を、古い版（1.4.0 未満、または `seabat-skills:rules-reviewer` がない）なら更新手順を表示して commit を中止する。
+seabat-skills プラグインが前提で、レビューが判定を返さなかったときにプラグインの状態を調べ、未導入・無効なら導入手順を、古い版（`.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` 未満、または `seabat-skills:rules-reviewer` がない）なら更新手順を表示して commit を中止する（導入・更新コマンドは README の「Git Hooks の設定」）。
 `seabat-skills:rules-reviewer` は `.claude/rules/` 配下の全ルール（`regression-patterns.md` を含む）を、
 各ルールの判定基準節に従って差分の追加・変更行に対して判定する。
 詳細は README の「Git Hooks の設定」を参照。

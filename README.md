@@ -134,7 +134,15 @@ claude plugin install seabat-skills@seabat
 
 プラグインが未導入・無効のマシンでは、ルール検査の対象になる commit（ドキュメント・画像以外を含むもの）が、
 導入手順を表示して中止されます。
-プラグインは **1.4.0 以上**が必要です（古い版では更新手順を表示して中止されます）。更新は `claude plugin marketplace update seabat && claude plugin update seabat-skills@seabat` で行います。
+必要なプラグインの版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（古い版では更新手順を表示して中止されます）。更新は次で行います。
+
+```bash
+# seabat-skills プラグインの更新
+claude plugin marketplace update seabat
+claude plugin update seabat-skills@seabat
+```
+
+導入済みの版と有効化の状態は `claude plugin list` で確認できます。
 
 **仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
 seabat-skills プラグインの `seabat-skills:rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
