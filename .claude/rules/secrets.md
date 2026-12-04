@@ -15,4 +15,4 @@
 |---|---|---|
 | SEC-1 | 必須 | 追加・変更行に API キーやトークンらしき文字列リテラルが直接書かれていない（`BuildSecrets.*` 経由で参照している） |
 | SEC-2 | 必須 | 新しい秘密情報は `local.properties` → `generateBuildSecrets` → `BuildSecrets.XXX` の既存パターンに従っている |
-| SEC-3 | 必須 | 差分（untracked を含む）に `local.properties` / `google-services.json` / `.env` 自体が含まれていない（Hook のすり抜け検知） |
+| SEC-3 | 必須 | 差分（untracked を含む。pre-commit（`--staged`）での判定ではステージ済みのファイルのみ）に `local.properties` / `google-services.json` / `.env` 自体が含まれていない（Hook のすり抜け検知） |
