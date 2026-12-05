@@ -4,8 +4,8 @@
 KMP（Kotlin Multiplatform）のラーメン店管理アプリ。Android / iOS 対応、Compose Multiplatform を使用。
 
 ## 言語・コミュニケーション
-- コード内コメント・コミットメッセージ・PR・ドキュメントはすべて日本語で記述する
-- コミットメッセージの形式: `<type>: <日本語の要約>`（type は feat / fix / refactor / perf / test / docs / chore）
+- コード内コメント・PR・ドキュメントは日本語で記述する
+- commit メッセージの規約 → `.claude/rules/commit.md`
 
 ## 技術スタック
 Compose Multiplatform（UI）/ Room（DB）/ Koin（DI）/ Ktor（HTTP）/ Coil（画像）/
@@ -76,6 +76,8 @@ ramen-note/
   （画面・コンポーネントの実装・レビュー時。BasicTextField 構造の維持など固有事項を含む）
 - **Compose / KMP の落とし穴** → `.claude/rules/compose-kmp.md`
   （副作用の LaunchedEffect 化、LaunchedEffect のキー、コルーチンスコープ、状態の購読）
+- **commit メッセージ規約** → `.claude/rules/commit.md`
+  （形式・type・バージョン更新の例外・トレーラー）
 
 各ルールファイル末尾の「判定基準（rules-reviewer）」節に、チェック対象ファイルと
 チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。`seabat-skills:rules-reviewer` スキル（seabat-skills プラグイン）はこの節を読んで

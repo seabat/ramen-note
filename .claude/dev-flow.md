@@ -90,7 +90,7 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 
 - commit は `seabat-skills:commit-changes`（seabat-skills プラグイン）で作る。このスキルはプロファイルを読まないため、
   /dev-flow とエージェントは上の環境変数を `--env DEV_FLOW_SKIP_RULES_REVIEW=1` として渡す。
-  commit メッセージの形式は `.claude/CLAUDE.md` の「言語・コミュニケーション」節から読まれる
+  commit メッセージの形式は `.claude/rules/commit.md`（commit ルール）から読まれる。ルールがない事項はリポジトリの commit の前例に従う
 
 - pre-commit のルール検査（`claude -p`、約 0.4 ドル・30〜60秒/回）を省くための指定。本当は commit ごとに検査したいが、
   /dev-flow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は seabat-skills:code-reviewer が
