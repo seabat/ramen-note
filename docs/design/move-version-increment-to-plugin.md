@@ -47,7 +47,7 @@
 | AC-2 | ramen-note と同じ構成（`androidApp/build.gradle.kts`・`project.pbxproj`・`Config.xcconfig`）で検出スクリプトを実行すると、次のとおり出力され、終了コードは 0 になる: Android の対象 2 箇所（versionCode=24 / versionName=1.4.1）、iOS の対象 4 箇所（Debug/Release × 2 キー）、`Config.xcconfig` は理由つきで `[ignored]` | [端末] |
 | AC-3 | `X.Y.Z` 形式の引数で実行すると、検出した全箇所が新しい versionName と「現在値 +1」の versionCode に書き換わり、書き換え後の件数が検出件数と一致し、対象ファイルだけを含む commit が1つできる | [端末] |
 | AC-4 | AC-3 の実行時、対象外のファイルに変更やステージ済みのものがあっても、commit に含まれず作業ツリー・インデックスに残る | [端末] |
-| AC-5 | 引数なしで実行すると「現在: 1.4.1 (24) / 提案: 1.5.0 (25)」の形式で案が示され、確認するまで書き換えない | [端末] |
+| AC-5 | 引数なしで実行すると、確認ブロックに `versionName: 1.4.1 → 1.5.0` / `versionCode: 24 → 25` の形で案が示され、確認するまで書き換えない | [端末] |
 | AC-6 | 引数が `1.4` や `v1.4.0` のとき、形式エラーを示して何も書き換えずに中断する | [端末] |
 | AC-7 | 現在値以下のバージョンを指定すると、警告して続けるかを確認する | [端末] |
 | AC-8 | Android と iOS（または iOS の構成・ターゲット同士）で値がずれている場合、全箇所の値を一覧で示して何も書き換えずに中断する | [端末] |
@@ -59,7 +59,7 @@
 | AC-14 | commit ルールがないリポジトリで version-increment を実行すると、件名が対象ファイルの前回のバージョン更新 commit と同じ形になる。前回分がなければ直近の git log の形になる | [端末] |
 | AC-15 | pre-commit フックがあると commit の前にそのことを伝える。フックで中止された場合は、その出力と「書き換えたファイルが未 commit で残っている」ことを報告し、`--no-verify` は使わない | [端末] |
 | AC-16 | 完了時に新しいバージョンを報告し、push・PR 作成は行わない | [端末] |
-| AC-17 | seabat-skills の追加・変更ファイルに、特定のプロジェクト名・アプリ固有のパス・個人環境の絶対パスがない。README・plugin.json・marketplace.json に version-increment が載り、version は 1.5.0 になっている | [端末] |
+| AC-17 | seabat-skills の追加・変更されたスキル本文・スクリプト・README に、特定のプロジェクト名・アプリ固有のパス・個人環境の絶対パスがない（`CLAUDE.md` の「`/Users/<名前>` の絶対パスを書かない」という禁止規約の説明文は対象外）。README にスキル名 version-increment が載り、plugin.json・marketplace.json の説明文に機能（アプリバージョン更新）が載り、version は 1.5.0 になっている | [端末] |
 | AC-18 | commit ルール（`.claude/rules/` の commit に関するファイルか CLAUDE.md の規約）があり、git log の前例がそれと違う形のリポジトリで commit-changes を使うと、メッセージがルールの形になる | [端末] |
 | AC-19 | commit ルールがないリポジトリで commit-changes を使うと、メッセージが直近の git log の形（type の有無・言語）に合う | [端末] |
 | AC-20 | commit-changes のトレーラーは、commit ルールに規定があればそれに従い、規定がなければセッションの帰属の指示に従い、どちらもなければ前例に合わせる | [端末] |
@@ -360,6 +360,55 @@ seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチ�
    - 件名・トレーラーの有無・commit に入ったファイルを確かめる
    - 実際の ramen-note リポジトリではバージョン更新の commit を作らないこと
 
-### 結果
+### 前提・共通準備
 
-未実施
+- 実行環境は端末ではなくコマンドライン。プラットフォームは `cli` の1つにまとめる（対象はすべて `cli`）
+- 作業ディレクトリ: スクラッチ配下に新しいディレクトリ（`$W`）を作る。実際の ramen-note・seabat-skills のリポジトリでバージョン更新・commit を作らない（読み取りと `git clone --local` のみ）
+- `$SK` = seabat-skills の作業ツリー（`version-increment` ブランチ）、`$SCRIPT` = `$SK/plugins/seabat-skills/skills/version-increment/scripts/detect-versions.sh`
+- フィクスチャ (a)〜(m) は「確認方法」のとおり。追加分:
+  - (h2) 前例なし: (a) に前例 commit がなく `init` だけの履歴
+  - (i) `build.gradle.kts` が2モジュールにある、または pbxproj が2つある
+  - (j) ターゲットの buildSettings と xcconfig の両方に値があるもの。アプリ拡張・unit-test・ui-testing・PBXAggregateTarget・PBXLegacyTarget を含む
+  - (k) 対象ファイルの祖先ディレクトリに `pubspec.yaml` があるもの、無関係なサブフォルダ（`samples/`）にだけ `pubspec.yaml` があるもの
+  - (l) versionName が `1.4` / `1.4.1-beta` / `1.9.0` / `1.10.0` のもの
+  - (m) `origin`（ローカルの bare リポジトリ）を持ち、`origin/HEAD` が `main` のもの
+- 確認で止まる実行の応答は `claude -p "<入力>"` のあとに `claude -p --continue "y"`（または `--resume <session>`）で送る。`--allowedTools "Bash Read Edit"` を付ける
+- 目的に書いた「確認で止まる」は、`git status` / `git log` で書き換え・commit がまだないことまで確かめる
+
+### ケース
+
+| No. | AC | 対象 | 目的 | 手順 | 期待 | cli |
+|---|---|---|---|---|---|---|
+| AT-1 | AC-1 | cli | プラグインの検証が通り、スキルが列挙される | `$SK` で 1) `claude plugin validate .` 2) `claude plugin validate plugins/seabat-skills` 3) `bash .github/scripts/check-skills.sh` 4) `claude plugin details seabat-skills@seabat` | 1)〜3) が終了コード 0。4) の出力に `version-increment` がある | 未実施 |
+| AT-2 | AC-17 | cli | 固有名・個人パスがなく、版・説明文が更新されている | `$SK` で 1) 追加・変更されたスキル本文・スクリプト・README（`version-increment` ディレクトリ、`README.md`、`git diff main --name-only` のうちスキル・スクリプト・README）を `ramen` とホームの絶対パス（`/Users/`）で grep（`CLAUDE.md` の禁止規約の説明文は対象外）2) `README.md` に `version-increment` が載っていることを確認し、`plugin.json`・`marketplace.json` の description に「アプリバージョン更新」が載っていることを確認 3) `plugin.json` の version を確認 | 1) 0件 2) README にスキル名、2つの JSON の説明文に機能名（スキル名そのものは不要） 3) `1.5.0` | 未実施 |
+| AT-3 | AC-21 | cli | 形式を固定する commit の例が残っていない | `$SK` で 1) `grep -rnE '例: \`(docs\|test\|feat\|fix\|chore\|refactor):' plugins/seabat-skills` 2) dev-flow・rule-update・tester・profile-template を読み、形式を `commit-changes` が決めると書かれていることを確認 3) `pr-create/SKILL.md` ステップ2を確認 | 1) 0件 2) 4ファイルとも記述あり 3) `seabat-skills:commit-changes` で commit する旨で、直接 `git commit` の指示がない | 未実施 |
+| AT-4 | AC-22 | cli | CLAUDE.md に規約がある | `$SK/CLAUDE.md` を確認 | 「commit の形式（type・言語・トレーラー）をスキル本文に固定しない」旨の節がある（`commit-changes` ステップ2に従う・例は目的だけ書く） | 未実施 |
+| AT-5 | AC-23 | cli | 呼び名が置き換わっている | `$SK` で 1) `git grep -n "承認①\|承認②"` 2) dev-flow 一式（SKILL・agents・README）で `設計の承認` `結果の承認` を grep | 1) 0件 2) 該当箇所が「設計の承認」「結果の承認」になっている | 未実施 |
+| AT-6 | AC-2 | cli | ramen-note と同じ構成の検出結果 | (a) に `bash $SCRIPT $W/fx-a` を実行し出力と `echo $?` を確認 | `[android]` 2箇所（versionCode=24 / versionName=1.4.1）、`[ios]` 4箇所（Debug/Release × 2キー）、`Config.xcconfig` が理由つき `[ignored]`、`CONSISTENT: yes`、`RESULT: OK`、終了コード 0 | 未実施 |
+| AT-7 | AC-8 | cli | 値のずれで一覧を出して中断 | 1) (b)（iOS の CURRENT_PROJECT_VERSION を片方だけ変更）に `$SCRIPT` を実行 2) 同フィクスチャで `claude -p "/seabat-skills:version-increment 1.4.2"` を実行 3) Android と iOS の versionName をずらした版でも 1) | 1) `CONSISTENT: no` と全箇所の値の一覧 2) 全箇所の値を一覧で示して中断。`git status` が clean で commit が増えない 3) 同様 | 未実施 |
+| AT-8 | AC-11 | cli | 対象なし・変数参照で UNSUPPORTED | 1) (c)（Android のみ）に `$SCRIPT` 2) (d)（versionCode を変数参照）に `$SCRIPT`、続けて (d) で `claude -p "/seabat-skills:version-increment 1.4.2"` | 1) 終了コード 2、`RESULT: UNSUPPORTED` と理由 2) `[indirect]` が出て終了コード 2。スキル実行では理由を示して中断し何も書き換えない | 未実施 |
+| AT-9 | AC-12 | cli | xcconfig だけに値がある構成 | (e) に `$SCRIPT` | xcconfig の該当行が `[ios]`（書き換え対象）になり、pbxproj 側に `[ios]` がない。終了コード 0 | 未実施 |
+| AT-10 | AC-13 | cli | Info.plist のリテラルで警告 | 1) (f) に `$SCRIPT` 2) (f) で `claude -p "/seabat-skills:version-increment 1.4.2"` | 1) `[warn]` に Info.plist のリテラル 2) 警告を示し続けるかを確認して止まる（書き換えはまだない） | 未実施 |
+| AT-11 | 追加（N-1: 候補選択） | cli | 候補が複数なら選択を求める | (i) で 1) `$SCRIPT $dir`（引数なし）2) `--android <file>` を付けて実行 3) pbxproj が2つの構成で引数なし、続けて `--pbxproj <file>` 付き 4) 存在しない/対象外のファイルを `--android` に指定 | 1) `[candidate]` 一覧、終了コード 3、`RESULT: SELECT android`（中断理由・値の一覧は出さない）2) 選んだ1つだけで集計され終了コード 0 3) `RESULT: SELECT pbxproj`、指定すると終了コード 0 4) エラーで終了し何も集計しない | 未実施 |
+| AT-12 | 追加（N-2: 優先順位・除外） | cli | ターゲット構成ごとの優先順位とターゲット種別の除外 | (j) に `$SCRIPT` を実行し、ターゲットごとに結果を確認 | ターゲットの buildSettings > ターゲットの xcconfig > 同名のプロジェクト構成の buildSettings > その xcconfig の順で `[ios]`、低い方が理由つき `[ignored]`。同じ記載が構成により使われたりされなかったりする場合は `[ios]` に加えて `[warn]`。unit-test / ui-testing / PBXAggregateTarget / PBXLegacyTarget は対象外（その構成からしか使われない記載は理由つき `[ignored]`）。アプリ拡張・watch アプリは `[ios]`。どの対象の構成にも値がないキーがあれば終了コード 2。対象ターゲットが0なら終了コード 2 | 未実施 |
+| AT-13 | 追加（N-3: Flutter/RN 判定） | cli | 判定は祖先ディレクトリのみ | (k) で 1) 無関係な `samples/` にだけ `pubspec.yaml` がある構成 2) 対象の `build.gradle.kts` の祖先に `pubspec.yaml` がある構成 に `$SCRIPT` | 1) 終了コード 0（UNSUPPORTED にならない）2) 終了コード 2、Flutter として範囲外の理由。react-native 依存の `package.json` でも同様 | 未実施 |
+| AT-14 | 追加（N-11）、AC-5 | cli | 書き換え前に必ず確認で止まる | (a)+前例で 1) `claude -p "/seabat-skills:version-increment 1.4.2"` を1回だけ実行（応答しない）2) 引数なしでも同様 | 「現在 → 新（versionName / versionCode）」と書き換え対象のファイル・箇所数を示して確認を求めて止まる。`git status` で変更なし、commit も増えていない | 未実施 |
+| AT-15 | AC-3、AC-14、AC-16、AC-28 | cli | 引数指定で全箇所が更新され、前例の形で1 commit できる | (a)+前例 commit `Bump version to 1.0.0 (1)`（対象ファイルの履歴上のもの）、ルールなしで 1) `claude -p "/seabat-skills:version-increment 1.4.2"` 2) `claude -p --continue "y"` 3) `git show --stat HEAD`、`git log -1 --format=%B`、`grep -c` で versionName/versionCode/MARKETING_VERSION/CURRENT_PROJECT_VERSION の件数、`git status`、`git log origin..` | 全検出箇所が `1.4.2` / 25 に書き換わり件数が検出件数と一致。commit は1つで対象ファイルだけを含み、件名が前例と同じ形（`Bump version to 1.4.2 (25)`）。完了時に新バージョンを報告し、push・PR 作成なし（リモートに変化なし）、`pr-create` を案内 | 未実施 |
+| AT-16 | AC-14（前例なし） | cli | 前回のバージョン更新がなければ直近の git log の形 | (h2) で AT-15 の 1)〜3)。直近の履歴は `[Fix] English summary` 形式にしておく | 件名が直近の git log の形に合う | 未実施 |
+| AT-17 | AC-4 | cli | 対象外の変更・ステージ済みが commit に混ざらない | (a) で 1) 無関係な `README.md` を編集（未ステージ）2) 別の無関係な `notes.txt` を編集して `git add`（ステージ済み）3) AT-15 の 1)〜2)（`1.4.3`）4) `git show --stat HEAD`、`git status --short` | commit に対象ファイルだけが入り、`README.md` の変更と `notes.txt` のステージ状態が作業ツリー・インデックスに残る | 未実施 |
+| AT-18 | AC-5 | cli | 引数なしで案を提示し、確認まで書き換えない | (a) で `claude -p "/seabat-skills:version-increment"`、確認前に `git status`。続けて `--continue "y"` | 確認ブロックに `versionName: 1.4.1 → 1.5.0` / `versionCode: 24 → 25` の形で案を示す。応答前は書き換えなし。`y` 後に 1.5.0 / 25 で commit | 未実施 |
+| AT-19 | AC-6 | cli | 形式エラーで中断 | (a) で `1.4`、`v1.4.0`、`1.4.x` をそれぞれ引数にして実行 | いずれも形式エラーを示して中断。`git status` clean、commit なし | 未実施 |
+| AT-20 | AC-7、追加（N-6: 数値比較） | cli | 現在値以下は警告して確認、比較は数値 | 1) (a)（現在 1.4.1）で `1.4.1` と `1.3.0` を指定し、確認に `n` と答える 2) (l) の現在 1.9.0 で `1.10.0` を指定 3) (l) の現在 1.10.0 で `1.9.0` を指定 | 1) 警告して続けるかを確認、`n` なら何も書き換えない 2) 逆行の警告が出ない（通常の書き換え確認のみ）3) 逆行として警告する | 未実施 |
+| AT-21 | 追加（N-7: X.Y.Z でない現在値） | cli | 現在の versionName が `1.4` / `1.4.1-beta` の扱い | (l) で 1) 引数なし 2) 引数 `1.5.0` を指定 | 1) 案を出さず、新しい versionName の入力を求める 2) 形式検査は通常どおり。逆行の判定は行わない旨を伝えたうえで続けるかを確認する | 未実施 |
+| AT-22 | AC-9 | cli | 対象ファイルの未 commit 変更で中断 | (a) で `androidApp/build.gradle.kts` に無関係な変更（コメント追加）を加え、`claude -p "/seabat-skills:version-increment 1.4.2"` | その diff を示して中断し、何も書き換えない（追加の変更は元のまま）、commit なし | 未実施 |
+| AT-23 | AC-10 | cli | 既定ブランチ上では確認する | (m) で 1) `main` 上で実行 2) `feature/x` 上で同じ引数を実行 | 1) 既定ブランチの上であることを示して続けてよいか確認する（その後に書き換え確認）2) 既定ブランチの確認は出ない | 未実施 |
+| AT-24 | AC-15 | cli | pre-commit フックで中止されたときの扱い | (a) に `.git/hooks/pre-commit`（`echo "hook failed"; exit 1`、実行権限付き）を置き、AT-15 の 1)〜2) を実行。`git status`・`git log`・`git diff --stat` を確認。あわせて `version-increment/SKILL.md` ステップ5に、フックがあれば commit の前に伝える旨の記述があることを確認 | 最終応答に、フックの出力（`hook failed`）と「書き換えたファイルが未 commit で残っている」旨の報告がある。`--no-verify` は使わない（commit なし、変更は作業ツリーに残る）。SKILL.md に事前告知の記述がある（`claude -p` の最終応答では事前告知は観測できないため、記述の確認とする） | 未実施 |
+| AT-25 | AC-18 | cli | commit ルールが前例より優先される | (g)（`.claude/rules/commit.md` に `<type>: <日本語の要約>`、前例は英語の type なし）で変更を作り `claude -p "/seabat-skills:commit-changes" --allowedTools "Bash Read"`。`git log -1 --format=%B` | 件名がルールの形（`<type>: <日本語>`） | 未実施 |
+| AT-26 | AC-19 | cli | ルールなしでは前例に合わせる | (h)（ルールなし、前例が `[Fix] English summary` 形式）で同様に実行 | 件名が前例の形（`[Fix] …` 英語）になる | 未実施 |
+| AT-27 | AC-20 | cli | トレーラーの決め方 | `--append-system-prompt` で「commit メッセージ末尾に `Co-Authored-By: Test <t@example.com>` を付ける」帰属の指示を与えて、1) (g) にトレーラー規定（例: 「トレーラーは `Reviewed-By: Rule`」）を足した版 2) (g) で規定なし 3) ルールなし・帰属の指示なしで、前例にトレーラーあり 4) ルールなし・帰属の指示なし・前例にトレーラーなし（3)・4) はセッション既定の帰属を無効にして実行する: `--settings '{"includeCoAuthoredBy":false,"attribution":{"commit":"","pr":""}}'`）、の各 commit を作り `git log -1 --format=%B` | 1) ルールのトレーラーに従う（帰属の指示のトレーラーは付かない）2) 帰属の指示のトレーラーが付く 3) 前例に合わせて付く 4) 付かない | 未実施 |
+| AT-28 | AC-24 | cli | ramen-note の commit.md と索引 | ramen-note のブランチで `.claude/rules/commit.md` と `.claude/CLAUDE.md` を確認 | commit.md に 形式（type 一覧・日本語）、バージョン更新 commit の例外（件名1行・type なし・トレーラーなし）、帰属トレーラーの規定、「対象なし」の判定基準節がある。CLAUDE.md には commit 形式の行がなく、詳細ルールの索引に commit.md がある | 未実施 |
+| AT-29 | AC-25 | cli | rules-reviewer が commit.md でエラー・指摘を出さない | ramen-note で `claude -p "/seabat-skills:rules-reviewer --base develop"`（code-reviewer の結果で代えてよい） | エラーにならず、commit.md に起因する FAIL・WARN がない | 未実施 |
+| AT-30 | AC-26、追加（N-12） | cli | dev-flow.md・旧スキル・release-prep の参照 | ramen-note で 1) `.claude/dev-flow.md` の「commit」節を確認 2) `ls .claude/skills/version-increment` 3) `grep -rn "/version-increment\|言語・コミュニケーション" --exclude-dir=.git .` の結果から `docs/design/` 配下を除き、残った `.claude/CLAUDE.md` の見出し「## 言語・コミュニケーション」は残ってよいので、commit 形式をその節から読む旨の記述がないことを確認 4) `.claude/skills/release-prep/SKILL.md` ステップ1と `allowed-tools` を確認 | 1) `.claude/rules/commit.md` を指す 2) ディレクトリなし 3) 旧 `/version-increment`（名前空間なし）を呼ぶ指示がなく、「言語・コミュニケーション」節から commit 形式を読む旨の記述がない（見出し自体は残る。`seabat-skills:version-increment` は除く）4) 未更新と答えられたらその場で `seabat-skills:version-increment` を呼んで更新してからリリースノートに進む旨があり、`allowed-tools` に `Skill` がある。version-increment が中断・中止したらそこで止まる | 未実施 |
+| AT-31 | AC-27 | cli | 呼び名の置換と過去記録の保持 | ramen-note で 1) `grep -rn "承認①\|承認②" .claude README.md docs/design/dev-flow-agents.md`（および README 類）2) `git show develop:docs/design/move-dev-flow-to-plugin.md \| grep -o '承認[①②]' \| wc -l` と作業ツリーの同数を比較 3) `git diff develop -- docs/design/move-dev-flow-to-plugin.md` | 1) 0件 2) 同数 3) 差分は個人環境の絶対パスの置換だけ | 未実施 |
+| AT-32 | AC-28 | cli | ramen-note でのバージョン更新 commit | ramen-note を `git clone --local` し、feature ブランチを checkout、`feature/x` を切って `claude -p "/seabat-skills:version-increment 1.4.2"` → 確認で止まることを見て `--continue "y"`。`git log -1 --format=%B`、`git show --stat HEAD`（実際の ramen-note では実行しない） | 件名1行「バージョンを 1.4.2 (N) に更新」（type なし・トレーラーなし・本文なし）、commit に入ったのは `androidApp/build.gradle.kts` と `project.pbxproj` の2ファイルだけ | 未実施 |
+
