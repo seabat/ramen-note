@@ -5,7 +5,7 @@ ramen-note の [Claude Code](https://claude.ai/code) 向け設定（プロジェ
 
 ## プロジェクト設定（CLAUDE.md）
 
-`.claude/CLAUDE.md` にアーキテクチャ・コーディング規約・DI 登録ルール・PR フォーマットなどのプロジェクト固有の指示を記載しています。Claude Code はこのファイルを自動的に読み込み、プロジェクトのルールに従った提案・実装を行います。
+`.claude/CLAUDE.md` にアーキテクチャ・コーディング規約・DI 登録ルール・PR フォーマットなどのプロジェクト固有の指示を記載しています。Claude Code はこのファイルを自動的に読み込み、プロジェクトのルールに従った提案・実装を行います。詳細なルールは `.claude/rules/` にあり、commit メッセージの規約（形式・type・バージョン更新の例外・トレーラー）は `.claude/rules/commit.md` です。
 
 ## スキル（Skills）
 
@@ -17,8 +17,7 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
 | `/readme-updater`           | ramen-note の README.md をプロジェクトの実態と同期させる。エージェント・スキル・Hooks・技術スタックのいずれかが変更されたとき、またはユーザーが明示的に依頼したときに実行する |
 | `/regression-test-runner`   | ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android・iOS のエミュレータ/シミュレータ上で実際に操作して実行する。`test-case.md` のテストケースを現在のコードと照合して追加・更新（棚卸し）し、結果（PASS/FAIL/環境起因/SKIP）を記録する。差分から影響しうるケースだけを選ぶ選定モード（`--affected --base <起点>`）と、棚卸しを省いて指定ケースを実行するモード（`<platform> <No.> --skip-inventory`。`--no-record` で記録せず記録値を返す）を持ち、開発フローの `seabat-skills:tester` からも呼ばれる |
-| `/release-prep`             | リリース前の準備作業。現在ブランチと main のバージョン比較・確認 → 前回リリース差分の把握 → ストア向けリリースノートの作成・保存。バージョンの更新自体は `/version-increment` に委譲する |
-| `/version-increment`        | Android・iOS のアプリバージョンを同じ値に更新してコミットする。`androidApp/build.gradle.kts` の `versionCode` / `versionName` と `project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`（Debug・Release）を書き換える。引数なしならマイナー +1 案を提示。push・PR は行わない |
+| `/release-prep`             | リリース前の準備作業。最初に `seabat-skills:app-version-increment` が使えるか（スキル一覧にあるか）を確かめ、なければプラグインの更新を案内して止まる。現在ブランチと origin/main の versionCode の比較 → 前回リリース差分の把握 → ストア向けリリースノートの作成・保存。versionCode が origin/main と同じ（未更新）なら、`seabat-skills:app-version-increment`（seabat-skills プラグイン）を呼び出して更新し、更新後の値でリリースノートを作る（書き換えと書き換え前の確認は app-version-increment が行う） |
 
 ### rules-reviewer の判定基準
 
@@ -89,7 +88,8 @@ pre-commit のルール検査もこのプラグインを使うため、**開発�
 | `seabat-skills:acceptance-test` | 受け入れ条件から受け入れテストケース（目的・手順・期待）を作成し（`create`）、操作スキルを使って端末で実行・記録する（`run`）。テストデータには `[test]` 接頭辞を付け、終了時にそれだけを削除する |
 | `seabat-skills:rule-update` | 開発中に得た知見をルール・スキルへの更新提案としてまとめ（`propose`）、承認された提案を既存の書式に合わせて反映し、別 commit にする（`apply`）。プラグインのスキル・エージェントへの提案は反映せず、seabat-skills 側で別途対応する |
 | `seabat-skills:rules-reviewer` | `.claude/rules/` 配下の全ルールに現在の差分が準拠しているかを、各ルールの「判定基準」節に従ってレビューする（判定は差分の追加・変更行のみ。必須は FAIL、推奨は WARN）。指摘・修正案の提示のみ行う。`git commit` 時は pre-commit フックから自動実行され、`seabat-skills:code-reviewer` からも呼ばれる（判定基準は前述） |
-| `seabat-skills:feature-branch`・`commit-changes`・`pr-create` | feature ブランチの作成・変更のまとまりごとの commit・PR 作成（`/dev-flow` から使う） |
+| `seabat-skills:feature-branch`・`commit-changes`・`pr-create` | feature ブランチの作成・変更のまとまりごとの commit・PR 作成（`/dev-flow` から使う）。commit メッセージの形式は `commit-changes` が `.claude/rules/commit.md`（commit ルール）から決め、ルールにない事項はリポジトリの前例に合わせる |
+| `/seabat-skills:app-version-increment` | Android・iOS のアプリバージョンを同じ値に更新し、対象ファイルだけを commit する（必要なプラグインの版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION`。ramen-note の `.claude/skills/version-increment` を一般化して移行）。対象（`androidApp/build.gradle.kts` の `versionCode` / `versionName`、`project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`）はプロジェクトから自動検出し、対象ファイルにあるバージョンの記載はすべて同じ値に揃える。引数なしならマイナー +1 案を提示。commit は `.claude/rules/commit.md` の例外に従い件名1行の「バージョンを X.Y.Z (N) に更新」になる。push・PR は行わない。バージョン更新の依頼か `/release-prep` から起動する（バージョン更新を求められていない作業の途中では起動しない） |
 
 **エージェント**
 
