@@ -92,6 +92,11 @@ seabat-skills プラグインにあり（ramen-note の `.claude/skills/`・`.cl
 値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/dev-flow.md`（プロファイル）にまとめている。
 設計は `docs/design/dev-flow-agents.md` を参照。
 
+## スキルの設計方針
+`.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの
+検出・検算・巻き戻しで担保し、想定外では理由を示して止まる。取り消しにくい操作（書き換え・commit）は実行前の確認を
+手順に置く。詳細は seabat-skills リポジトリの `CLAUDE.md`「スキルの設計方針（ハーネス設計）」を参照。
+
 ## 自動起動するスキル
 - **`.claude/` 配下（skills / settings.json 等）または `build.gradle.kts` を変更したら** → `readme-updater` スキルで README を最新化（PostToolUse Hook でも該当時にリマインダが出る）
 
