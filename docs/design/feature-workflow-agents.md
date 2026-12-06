@@ -60,7 +60,7 @@ seabat-skills プラグイン（plugins/seabat-skills/）
 │   ├── feature-implementer.md  # 実装
 │   ├── code-reviewer.md        # レビュー
 │   ├── tester.md               # テスト
-│   └── rule-updater.md         # ルール・スキル更新の反映
+│   └── doc-updater.md          # ルール・スキル・README の更新
 └── skills/
     ├── feature-workflow/               # 進行役（メインセッションで実行）。profile-template.md を同梱
     ├── write-design-doc/             # ┐
@@ -69,6 +69,7 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     ├── write-unit-tests/       # │ 固有値はプロファイルから読む
     ├── verify-acceptance/        # │
     ├── update-rules/            # ┘
+    ├── update-readme/           # README 更新（プロファイルの役割「README 更新」。管轄はプロファイルの「README」節）
     ├── review-rules/         # ルール検査（プロファイルの役割「ルール検査」）
     ├── create-feature-branch/         # feature ブランチの命名・作成
     ├── commit-changes/         # まとまりごとの commit、fixup / autosquash
@@ -78,7 +79,6 @@ ramen-note（.claude/）
 ├── feature-workflow.md                 # プロジェクトプロファイル（固有値）
 ├── skills/
 │   ├── regression-test-runner/ # リグレッション（役割「リグレッション」）
-│   ├── readme-updater/         # README 更新（役割「README 更新」）
 │   ├── android-ui-operator/    # 端末操作（プロファイルの「プラットフォーム」節）
 │   └── ios-ui-operator/        #
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
@@ -100,7 +100,7 @@ ramen-note（.claude/）
 ├─ 1. 設計 ──────── 通常: feature-designer → docs/design/<機能名>.md
 │                  軽量: feature-designer（作業メモモード）→ 作業メモを返答で返す
 ├─ ★ 設計の承認 ──── 設計書 or 作業メモ / 未決事項 / ブランチ名 / 設計担当のルール更新提案
-├─ 2. 準備 ──────── create-feature-branch create / 承認された更新を rule-updater が反映 / 設計書を commit
+├─ 2. 準備 ──────── create-feature-branch create / 承認された更新を doc-updater が反映（README は更新しない） / 設計書を commit
 ├─ 3. 実装 ──────── feature-implementer
 ├─ 4. レビュー ──── code-reviewer
 ├─ 5. 単体テスト ──────── tester（unit）※アプリのコードを変えていなければ省略
@@ -110,7 +110,7 @@ ramen-note（.claude/）
 │      ↑ 4〜7 で必須指摘 / FAIL → 3 へ差戻し（全体で最大3周）
 ├─ ★ 結果の承認 ──── commit 一覧・確認結果・推奨指摘・全エージェントのルール更新提案
 ├─ 8. commit 列の確定 ─ 未 commit・fixup の残りがないことを確認
-├─ 9. ルール更新 ── rule-updater（承認分を反映 → ルール再検査 → README 更新 → 別 commit）
+├─ 9. ドキュメント更新 ── doc-updater（承認分を反映 → ルール再検査 → 別 commit / README 更新 → 別 commit）
 └─ 10. PR ───────── 確認の上 create-pr
 ```
 
@@ -176,10 +176,10 @@ ramen-note（.claude/）
 | エージェント | モデル | 役割 | 書き込み範囲 | 呼ぶスキル |
 |---|---|---|---|---|
 | `seabat-skills:feature-designer` | opus | 要件から設計書を作る（軽量モードでは作業メモを返答で返す）。未決事項は決めずに選択肢と推奨案を添えて返す | 設計書1ファイル（作業メモモードでは書き込みなし） | gather-project-context, write-design-doc |
-| `seabat-skills:feature-implementer` | opus | 設計書（作業メモ）に沿って実装する。言語・プラットフォームを問わず1エージェント。引き渡し前に整形・ビルドを通す | プロダクションコード、設計書の「変更予定ファイル」節、README | gather-project-context, verify-build, commit-changes, README 更新 |
+| `seabat-skills:feature-implementer` | opus | 設計書（作業メモ）に沿って実装する。言語・プラットフォームを問わず1エージェント。引き渡し前に整形・ビルドを通す | プロダクションコード、設計書の「変更予定ファイル」節 | gather-project-context, verify-build, commit-changes |
 | `seabat-skills:code-reviewer` | opus | 下記①〜④を統合し、必須 / 推奨・根拠付きの単一の指摘リストを返す | なし（編集しない） | gather-project-context, ルール検査, /code-review |
 | `seabat-skills:tester` | sonnet | 単体テスト・受け入れテスト・リグレッションテスト。プロダクションコードの不具合は直さず差し戻す | テストコード、設計書の「受け入れテスト」節、テストケース集、操作手順、スクリーンショット | verify-build, write-unit-tests, verify-acceptance, リグレッション, 端末操作 |
-| `seabat-skills:rule-updater` | sonnet | 承認されたルール・スキル更新提案を反映し、別 commit にする。反映できない提案・再検査の FAIL は止めて返す | 提案の対象ファイル、README | update-rules（apply）, ルール検査, README 更新, commit-changes |
+| `seabat-skills:doc-updater` | sonnet | 承認されたルール・スキル更新提案の反映と、README の更新を行い、それぞれ別 commit にする。反映できない提案・再検査の FAIL は止めて返す | 提案の対象ファイル、README | update-rules（apply）, ルール検査, README 更新（`--no-confirm`）, commit-changes |
 
 - 判断の重い設計・実装・レビューは opus、手順の決まったテスト・反映は sonnet にしている
 - **共通**: 返答の末尾に「ルール・スキル更新の提案」節（`update-rules` の提案形式）を持つ。提案するのは、
@@ -254,7 +254,8 @@ ramen-note（.claude/）
 | `seabat-skills:verify-build` | feature-implementer（`quick`）、tester（`full`） | プロファイルのコマンドを実行し、ログを要約して失敗原因を分類する |
 | `seabat-skills:write-unit-tests` | tester | 既存テストから書き方を読み取り、受け入れ条件と差分からテストを追加し、受け入れ条件との対応表を作る |
 | `seabat-skills:verify-acceptance` | tester | 受け入れ条件からケースを作り、プロファイルの端末操作スキルで実行・記録し、テストデータを削除する |
-| `seabat-skills:update-rules` | 全エージェント（提案）、rule-updater（反映） | 提案の形式と、反映手順（既存書式に合わせる → ルール再検査 → README 更新 → 別 commit） |
+| `seabat-skills:update-rules` | 全エージェント（提案）、doc-updater（反映） | 提案の形式と、反映手順（既存書式に合わせる → ルール再検査 → 別 commit） |
+| `seabat-skills:update-readme` | doc-updater（プロファイルの役割「README 更新」）、ユーザー | プロファイルの「README」節の管轄セクションだけを情報源と照合し、ずれている箇所を直す（`--no-confirm` で確認を省く） |
 
 ### 機能の設計書と受け入れ条件
 
@@ -307,6 +308,7 @@ ramen-note（.claude/）
 | プラットフォーム | 標準端末・物理端末の可否・端末操作スキル、テストデータの接頭辞、環境起因とみなす事象 |
 | commit | /feature-workflow の commit に付ける環境変数（`FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`。`commit-changes` に `--env` で渡す） |
 | レビュー | `/code-review` のレベル |
+| README | `update-readme` が管轄する README・セクションと情報源（`README.md` と `.claude/README.md`）、書式の細則、管轄外のセクション |
 | 役割とスキル | ルール検査・リグレッション・README 更新・PR 作成に使うスキル |
 | 更新運用 | 直接更新してよいファイルと、承認が必要なファイル |
 
@@ -340,12 +342,13 @@ ramen-note（.claude/）
 | 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`feature-workflow.md` | 提案 → 承認 |
 | プラグインのスキル・エージェント | seabat-skills の `skills/`・`agents/` | ramen-note からは反映しない（`update-rules apply` は「プラグイン側で対応が必要」として返す）。seabat-skills リポジトリで別途対応する |
 
-- 設計担当の提案は設計の承認で確認し、承認分は**実装の前に** rule-updater が反映する（実装担当・レビュー担当がそれに従えるようにするため）
-- それ以外のエージェントの提案は結果の承認で確認し、rule-updater が実装とは別の commit で反映する
+- 設計担当の提案は設計の承認で確認し、承認分は**実装の前に** doc-updater が反映する（実装担当・レビュー担当がそれに従えるようにするため）
+- それ以外のエージェントの提案は結果の承認で確認し、doc-updater が実装とは別の commit で反映する
 - ルールを変えたら、今回の差分が新しいルールにも適合するかを再検査する。FAIL なら反映を止め、
   実装を直すかルール案を見直すかをユーザーが決める
-- README 更新は、変更した担当が行う（実装担当: 実装で `build.gradle.kts`・`.claude/` を変えたとき /
-  rule-updater: ルール・スキルを変えたとき）
+- README 更新は、工程 9 で doc-updater がブランチの最終状態に対して1回だけ行う（選ばれた提案がなくても、プロファイルに
+  「README 更新」行があれば起動する）。実装担当は README を更新しない（差戻しのたびの二重更新と、README の変更が実装の commit に
+  混ざるのを避けるため）。/feature-workflow の外では PostToolUse Hook のリマインダに従って `seabat-skills:update-readme` を使う
 
 ---
 
