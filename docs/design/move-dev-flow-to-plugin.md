@@ -54,7 +54,7 @@
 | ID | 受け入れ条件 | 検証 |
 |---|---|---|
 | AC-1 | seabat-skills に8スキル（`plugins/seabat-skills/skills/<name>/SKILL.md`）と5エージェント（`plugins/seabat-skills/agents/<name>.md`）が存在し、ramen-note の `.claude/skills/` からその8つ、`.claude/agents/` から5つが無くなっている。ramen-note 固有の6スキル・ルール・プロファイルは残っている | [確認] |
-| AC-2 | seabat-skills で `claude plugin validate .`・`claude plugin validate plugins/seabat-skills`・`bash .github/scripts/check-skills.sh` がいずれもエラーなく通る | [確認] |
+| AC-2 | seabat-skills で `claude plugin validate .`・`claude plugin validate plugins/seabat-skills`・`bash tests/check-skills.sh` がいずれもエラーなく通る | [確認] |
 | AC-3 | `claude plugin details seabat-skills@seabat` に、移行した8スキルと5エージェントが列挙される | [確認] |
 | AC-4 | 移行したスキル・エージェントに、ramen-note の固有名（アプリ名・画面名・クラス名・パッケージ名・店舗などのドメイン語・`regression-patterns.md` 等のルール名）と個人環境（ホームディレクトリの絶対パス・端末名など）が含まれない。`rules-reviewer` の出力例が一般的な例になっている | [確認] |
 | AC-5 | 移行したスキル・エージェントが他のスキル・エージェントを呼ぶ指示は、すべて `seabat-skills:<name>` の形になっている（名前空間なしの呼び出し指示が残っていない） | [確認] |
