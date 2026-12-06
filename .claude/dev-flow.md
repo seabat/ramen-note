@@ -54,6 +54,16 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 - `:androidApp:testDebugUnitTest` は NO-SOURCE で何も実行しないため**使わない**（テストは `commonTest` にある）
 - Gradle を並列に複数起動しない（同一プロジェクトのロック競合を避ける）
 
+## アプリのコード
+
+| 項目 | 値 |
+|---|---|
+| パス | `sharedLogic/`、`sharedUI/`、`androidApp/`、`iosApp/`、`gradle/`、`build.gradle.kts`、`settings.gradle.kts`、`gradle.properties`、`.editorconfig` |
+
+- 差分がどれにも当たらなければ、`seabat-skills:dev-flow` は単体テストとリグレッションテストを省く
+  （`.claude/`・`docs/`・README だけの変更などで、アプリ向けのテストを回さないため）
+- `build.gradle.kts` は `/` を含まないため、各モジュールの同名ファイルにも一致する。`.editorconfig` は ktlint の設定を含むため入れる
+
 ## 単体テスト
 
 | 項目 | 値 |
