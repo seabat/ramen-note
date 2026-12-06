@@ -43,7 +43,7 @@
 
 | ID | 受け入れ条件 | 検証 |
 |---|---|---|
-| AC-1 | seabat-skills で `claude plugin validate .`・`claude plugin validate plugins/seabat-skills`・`bash .github/scripts/check-skills.sh` がすべて成功し、`claude plugin details seabat-skills@seabat` に `app-version-increment` が列挙される | [端末] |
+| AC-1 | seabat-skills で `claude plugin validate .`・`claude plugin validate plugins/seabat-skills`・`bash tests/check-skills.sh` がすべて成功し、`claude plugin details seabat-skills@seabat` に `app-version-increment` が列挙される | [端末] |
 | AC-2 | ramen-note と同じ構成（`androidApp/build.gradle.kts`・`project.pbxproj`・`Config.xcconfig`）で検出スクリプトを実行すると、次のとおり出力され、終了コードは 0 になる: Android の対象 2 箇所（versionCode=24 / versionName=1.4.1）、iOS の対象 4 箇所（Debug/Release × 2 キー）、`Config.xcconfig` は使われないバージョン記載を削除済みなので `[ios]` に出ない（`[ignored]` というタグは廃止）。ramen-note の実物は `[android]` 2件・`[ios]` 4件・`CONSISTENT: yes` | [端末] |
 | AC-3 | `X.Y.Z` 形式の引数で実行すると、検出した全箇所が新しい versionName と「現在値 +1」の versionCode に書き換わり、書き換え後の件数が検出件数と一致し、対象ファイルだけを含む commit が1つできる | [端末] |
 | AC-4 | AC-3 の実行時、対象外のファイルに変更やステージ済みのものがあっても、commit に含まれず作業ツリー・インデックスに残る | [端末] |
@@ -71,7 +71,7 @@
 | AC-26 | ramen-note の `.claude/dev-flow.md` の「commit」節が `.claude/rules/commit.md` を指している。`.claude/skills/version-increment/` がない。`docs/design/` の外に旧 `/version-increment`（名前空間なし）を呼ぶ指示も、「言語・コミュニケーション」節から形式を読む旨の記述も残っていない | [端末] |
 | AC-27 | ramen-note の `docs/design/dev-flow-agents.md` と `.claude/`・README に「承認①」「承認②」が残っていない。過去の作業記録（`docs/design/move-dev-flow-to-plugin.md`）の呼び名（「承認①」「承認②」）は変わっていない（このファイルの変更は、個人環境の絶対パスを `"$REPO"` に置換し、bash ブロックの直後に存在確認を足したことだけ） | [端末] |
 | AC-28 | ramen-note で `/seabat-skills:app-version-increment` を実行すると、件名1行の「バージョンを X.Y.Z (N) に更新」（type なし・トレーラーなし）で、対象 2 ファイルだけの commit ができる | [端末] |
-| AC-29 | seabat-skills の検査スクリプト `.github/scripts/check-detect-app-versions.sh`（57 ケース）がすべて成功し、CI（`.github/workflows/validate.yml`）に組み込まれ、`CLAUDE.md` の「スキル追加・修正の手順」と README に実行方法がある | [端末] |
+| AC-29 | seabat-skills の検査スクリプト `tests/check-detect-app-versions.sh`（57 ケース）がすべて成功し、CI（`.github/workflows/validate.yml`）に組み込まれ、`CLAUDE.md` の「スキル追加・修正の手順」と README に実行方法がある | [端末] |
 | AC-30 | 検出スクリプトは、テストバンドル・集約/レガシーターゲット・プロジェクトの構成の値、上書きされて使われない xcconfig の値（include 先・同じファイルの前の行を含む）もすべて `[ios]`（書き換え対象）にし、`[ignored]` を出さない。値が違えば `CONSISTENT: no` で止まる | [端末] |
 | AC-31 | `--apply <versionName> <versionCode>` は、確認後に検出した位置だけを書式を保って書き換え、同じ処理で再検出して検算し、`RESULT: APPLIED`（終了コード 0）になる。`CONSISTENT: no` なら書き換えず終了コード 4。検算失敗・書き込み失敗は終了コード 5、独立した残り確認（コメントを除き、キーの後ろに新しい値でない数字のリテラルが残る）で見つかれば終了コード 6（残った行を一覧）で、いずれも書き換え前の内容に戻る | [端末] |
 | AC-32 | 条件付きキー（`MARKETING_VERSION[sdk=…]`）は書き換え対象になり、条件が2つ以上は `[indirect]` で止まる（終了コード 2）。build.gradle のコメント判定は、文字列（`"…"`・`'…'`）の中の `/*`・`//` を無視する | [端末] |
@@ -129,7 +129,7 @@
 - 名前はユーザーの指示で `app-version-increment`（ramen-note の旧スキル名 `version-increment`・設計書のファイル名・ブランチ名は機能名としてそのまま残す）
 - `plugins/seabat-skills/skills/app-version-increment/SKILL.md`
 - `plugins/seabat-skills/skills/app-version-increment/scripts/detect-app-versions.sh`（検出・書き換え・検算。`--apply` を付けない限り読み取りだけ）
-- 検出の規則の正は、スクリプト冒頭のコメントと検査スクリプト `.github/scripts/check-detect-app-versions.sh` のケース（4.3）に置く
+- 検出の規則の正は、スクリプト冒頭のコメントと検査スクリプト `tests/check-detect-app-versions.sh` のケース（4.3）に置く
 
 **frontmatter**
 - `name: app-version-increment`、`allowed-tools: Bash, Read, Skill`
@@ -158,7 +158,7 @@
 
 ### 4.3 seabat-skills: 規約・説明文の更新
 
-- 検出スクリプトの回帰を防ぐ検査 `.github/scripts/check-detect-app-versions.sh` を追加する（結果の承認で承認されたルール・スキル更新の提案）
+- 検出スクリプトの回帰を防ぐ検査 `tests/check-detect-app-versions.sh` を追加する（結果の承認で承認されたルール・スキル更新の提案）
   - 一時ディレクトリにフィクスチャ（固有名を含まない。xcconfig はファイル参照・グループ・Xcode 16 の同期グループで参照する）を生成し、`detect-app-versions.sh` の終了コード・出力と、`--apply` の書き換え結果を確かめる
   - 対象: 標準構成、値のずれ、Android のみ、変数参照、xcconfig のみ、Info.plist のリテラル値、候補の選択、構成ごとの優先順位（表示）、テストバンドル・集約ターゲット・プロジェクトの構成・使われない xcconfig の値も揃えること、アプリ拡張（値の一致・不一致・値なし）、Flutter / React Native / CocoaPods の判定、`#include`、グループの path による xcconfig の特定（同名の xcconfig を別フォルダに置く）、ドット始まりのパス、条件付きの設定、コメント（複数行・行末）、Info.plist の `${…}`、1行の defaultConfig、選択と中断理由の順序、書き換え（kts・groovy・pbxproj・条件付き・xcconfig・include 先・1行の defaultConfig・コメントは書き換えない・書き換えを拒む状態・検算と残り確認での巻き戻し）、UTF-8 で読めないファイル
   - CI（`.github/workflows/validate.yml`）に組み込み、`CLAUDE.md` の「スキル追加・修正の手順」と README に実行方法を加える
@@ -240,7 +240,7 @@ ramen-note（`feature/move-version-increment-to-plugin` ブランチ。/dev-flow
 7. `chore: pre-commit が必要とするプラグインの版を 1.5.0 に上げる`（.githooks/pre-commit）
 8. `chore: 使われていない Config.xcconfig のバージョン番号を削除する`（iosApp/Configuration/Config.xcconfig）
 
-seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチャ検査を追加する`（`.github/scripts/check-detect-app-versions.sh`・CI・CLAUDE.md・README）と、`feat: commit-changes に指定したパスだけを commit する --only を加える`（commit-changes）を加える。
+seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチャ検査を追加する`（`tests/check-detect-app-versions.sh`・CI・CLAUDE.md・README）と、`feat: commit-changes に指定したパスだけを commit する --only を加える`（commit-changes）を加える。
 
 - 2 以降は commit.md が適用される。件名は commit-changes が commit.md から決めるので、上の件名は目安
 - 作業順: seabat-skills の 1〜4 と ramen-note の 2 が済んでから、ramen-note でのエンドツーエンドの確認（AC-28）を行う
@@ -276,7 +276,7 @@ seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチ�
 
 | 区分 | ファイル |
 |---|---|
-| 新規 | `plugins/seabat-skills/skills/app-version-increment/SKILL.md`、`plugins/seabat-skills/skills/app-version-increment/scripts/detect-app-versions.sh`、`.github/scripts/check-detect-app-versions.sh` |
+| 新規 | `plugins/seabat-skills/skills/app-version-increment/SKILL.md`、`plugins/seabat-skills/skills/app-version-increment/scripts/detect-app-versions.sh`、`tests/check-detect-app-versions.sh` |
 | 変更 | `plugins/seabat-skills/skills/commit-changes/SKILL.md`、`plugins/seabat-skills/skills/dev-flow/SKILL.md`、`plugins/seabat-skills/skills/dev-flow/profile-template.md`、`plugins/seabat-skills/skills/rule-update/SKILL.md`、`plugins/seabat-skills/skills/pr-create/SKILL.md`、`plugins/seabat-skills/skills/acceptance-test/SKILL.md`、`plugins/seabat-skills/agents/tester.md`、`plugins/seabat-skills/agents/feature-implementer.md`、`plugins/seabat-skills/agents/rule-updater.md`、`plugins/seabat-skills/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`README.md`、`CLAUDE.md`、`.github/workflows/validate.yml` |
 
 ### ramen-note
@@ -347,7 +347,7 @@ seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチ�
 
 - 実行環境は端末ではなくコマンドライン。プラットフォームは `cli` の1つにまとめる（対象はすべて `cli`）
 - 作業ディレクトリ `$W`: スクラッチ配下に**新しい**ディレクトリを作る（前回までのものは再利用しない）。実際の ramen-note・seabat-skills のリポジトリでバージョン更新・commit を作らない（読み取りと `git clone --local` のみ）
-- `$SK` = seabat-skills の作業ツリー、`$SCRIPT` = `$SK/plugins/seabat-skills/skills/app-version-increment/scripts/detect-app-versions.sh`、`$CHECK` = `$SK/.github/scripts/check-detect-app-versions.sh`
+- `$SK` = seabat-skills の作業ツリー、`$SCRIPT` = `$SK/plugins/seabat-skills/skills/app-version-increment/scripts/detect-app-versions.sh`、`$CHECK` = `$SK/tests/check-detect-app-versions.sh`
 - フィクスチャ（各 `$W/fx-<記号>`）。ramen-note の実ファイルは読み取りだけ（コピーして使う）
   - (a) ramen-note の `androidApp/build.gradle.kts`・`iosApp/iosApp.xcodeproj/project.pbxproj`・`iosApp/Configuration/Config.xcconfig`（削除後の版）をコピーし、`git init`・初回 commit したもの。前例 commit `Bump version to 1.0.0 (1)`（対象ファイルの履歴上のもの）つき、commit ルールなし
   - (a2) (a) の前例なし版（履歴は `init` だけで、直近の件名は `[Fix] English summary` 形式）
@@ -374,7 +374,7 @@ seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチ�
 
 | No. | AC | 対象 | 目的 | 手順 | 期待 | cli |
 |---|---|---|---|---|---|---|
-| AT-1 | AC-1 | cli | プラグインの検証が通り、スキルが列挙される | `$SK` で 1) `claude plugin validate .` 2) `claude plugin validate plugins/seabat-skills` 3) `bash .github/scripts/check-skills.sh` 4) `claude plugin details seabat-skills@seabat` | 1)〜3) が終了コード 0。4) の出力に `app-version-increment` がある（旧名 `version-increment` 単独のスキルはない） | PASS (2026-12-06) |
+| AT-1 | AC-1 | cli | プラグインの検証が通り、スキルが列挙される | `$SK` で 1) `claude plugin validate .` 2) `claude plugin validate plugins/seabat-skills` 3) `bash tests/check-skills.sh` 4) `claude plugin details seabat-skills@seabat` | 1)〜3) が終了コード 0。4) の出力に `app-version-increment` がある（旧名 `version-increment` 単独のスキルはない） | PASS (2026-12-06) |
 | AT-2 | AC-17 | cli | 固有名・個人パスがなく、版・説明文が更新されている | `$SK` で 1) 追加・変更されたスキル本文・スクリプト・README（`app-version-increment` ディレクトリ、`README.md`、`git diff main --name-only` のうちスキル・スクリプト・README）を `ramen` とホームの絶対パス（`/Users/`）で grep（`CLAUDE.md` の禁止規約の説明文と、grep パターンとしての `/Users/` は対象外）2) `README.md` に `app-version-increment` が載っていることを確認し、`plugin.json`・`marketplace.json` の description に「アプリバージョン更新」が載っていることを確認 3) `plugin.json` の version を確認 | 1) 0件 2) README にスキル名、2つの JSON の説明文に機能名（スキル名そのものは不要） 3) `1.5.0` | PASS (2026-12-06) |
 | AT-3 | AC-21 | cli | 形式を固定する commit の例が残っていない | `$SK` で 1) `grep -rnE '例: \`(docs\|test\|feat\|fix\|chore\|refactor):' plugins/seabat-skills` 2) dev-flow・rule-update・tester・profile-template を読み、形式を `commit-changes` が決めると書かれていることを確認 3) `pr-create/SKILL.md` ステップ2を確認 | 1) 0件 2) 4ファイルとも記述あり 3) `seabat-skills:commit-changes` で commit する旨で、直接 `git commit` の指示がない | PASS (2026-12-06) |
 | AT-4 | AC-22 | cli | CLAUDE.md に規約がある | `$SK/CLAUDE.md` を確認 | 「commit の形式（type・言語・トレーラー）をスキル本文に固定しない」旨の節がある（`commit-changes` ステップ2に従う・例は目的だけ書く） | PASS (2026-12-06) |
@@ -406,7 +406,7 @@ seabat-skills にはさらに `test: detect-app-versions.sh のフィクスチ�
 | AT-30 | AC-26 | cli | dev-flow.md・旧スキルの参照 | ramen-note で 1) `.claude/dev-flow.md` の「commit」節を確認 2) `ls .claude/skills/version-increment` 3) `grep -rn "/version-increment\|言語・コミュニケーション" --exclude-dir=.git .` の結果から `docs/design/` 配下を除き、残った `.claude/CLAUDE.md` の見出し「## 言語・コミュニケーション」は残ってよいので、commit 形式をその節から読む旨の記述がないことを確認 | 1) `.claude/rules/commit.md` を指す 2) ディレクトリなし 3) 旧 `/version-increment`（名前空間なし）を呼ぶ指示がなく、「言語・コミュニケーション」節から commit 形式を読む旨の記述がない（見出し自体は残る。`seabat-skills:app-version-increment` は除く） | PASS (2026-12-06) |
 | AT-31 | AC-27 | cli | 呼び名の置換と過去記録の保持 | ramen-note で 1) `grep -rn "承認①\|承認②" .claude README.md docs/design/dev-flow-agents.md`（および README 類）2) `git show develop:docs/design/move-dev-flow-to-plugin.md \| grep -o '承認[①②]' \| wc -l` と作業ツリーの同数を比較 3) `git diff develop -- docs/design/move-dev-flow-to-plugin.md` 4) 同ファイルの bash ブロックを確認 | 1) 0件 2) 同数 3) 差分は個人環境の絶対パスの置換と存在確認の追加だけ（呼び名・記録内容は不変）4) 絶対パスは `REPO="/path/to/ramen-note"` の変数になり、直後に `[ -d "$REPO/.git" ] \|\| { …; exit 1; }` の存在確認がある | PASS (2026-12-06) |
 | AT-32 | AC-28 | cli | ramen-note でのバージョン更新 commit | ramen-note を `git clone --local` し、feature ブランチを checkout、`feature/x` を切って `claude -p "/seabat-skills:app-version-increment 1.4.2"` → 確認で止まることを見て `--continue "y"`。`git log -1 --format=%B`、`git show --stat HEAD`（実際の ramen-note では実行しない） | 件名1行「バージョンを 1.4.2 (N) に更新」（type なし・トレーラーなし・本文なし）、commit に入ったのは `androidApp/build.gradle.kts` と `project.pbxproj` の2ファイルだけ | PASS (2026-12-06) |
-| AT-33 | AC-29 | cli | 検査スクリプトが全件成功し、CI に組み込まれている | `$SK` で 1) `bash .github/scripts/check-detect-app-versions.sh` を実行し、成功件数と終了コードを確認 2) `.github/workflows/validate.yml` を確認 3) `CLAUDE.md` の「スキル追加・修正の手順」と `README.md` を確認 | 1) 57 ケースすべて成功、終了コード 0 2) 検査スクリプトを実行するステップがある 3) 実行方法が書かれている | PASS (2026-12-06) |
+| AT-33 | AC-29 | cli | 検査スクリプトが全件成功し、CI に組み込まれている | `$SK` で 1) `bash tests/check-detect-app-versions.sh` を実行し、成功件数と終了コードを確認 2) `.github/workflows/validate.yml` を確認 3) `CLAUDE.md` の「スキル追加・修正の手順」と `README.md` を確認 | 1) 57 ケースすべて成功、終了コード 0 2) 検査スクリプトを実行するステップがある 3) 実行方法が書かれている | PASS (2026-12-06) |
 | AT-34 | AC-31 | cli | `--apply` で書き換えと検算が通る | (a) のコピーで `bash $SCRIPT <dir> --apply 1.4.2 25` を実行し、出力・終了コード・`git diff --stat`・書式（引用符・インデント）を確認 | `RESULT: APPLIED`、終了コード 0。検出した全記載が `1.4.2` / 25 に変わり、書式が保たれ、検出箇所以外は変わらない | PASS (2026-12-06) |
 | AT-35 | AC-31（残り確認） | cli | 検出をすり抜けた記載があれば巻き戻して止まる | (n) で `bash $SCRIPT <dir>` と `bash $SCRIPT <dir> --apply 1.4.2 25` を実行し、終了コードと `git diff` を確認 | 検出の段階では `RESULT: OK`。`--apply` は `RESULT: APPLY_LEFTOVER`、終了コード 6 で、残っていた行（`versionCode = 900` の行）を一覧で出し、全ファイルが書き換え前の内容に戻っている（`git diff` が空） | PASS (2026-12-06)（check の `apply-leftover-rolls-back` で代替） |
 | AT-36 | AC-31（検算失敗） | cli | 検算が合わなければ巻き戻して止まる | (o) で桁数が変わる更新（99 → 100）の `--apply 1.4.2 100` を、2つの Xcode プロジェクトを両方選んで実行し、終了コードと `git diff` を確認 | `RESULT: APPLY_MISMATCH`、終了コード 5。全ファイルが書き換え前の内容に戻っている（`git diff` が空） | PASS (2026-12-06)（check の `apply-double-rewrite-rolls-back` で代替） |
