@@ -130,7 +130,8 @@ fi
 # （原因が「判定マーカーが出力されなかった」としか分からない状態を避けるため）。
 # 必要な版の値はここが唯一の出どころ（README 等のドキュメントはこの変数を参照させ、値を転記しない）。
 # 導入・更新コマンドの案内文は README.md の「Git Hooks の設定」と揃える
-REQUIRED_PLUGIN_VERSION=1.4.0
+# 1.5.0: app-version-increment スキルと、commit-changes の commit ルール（.claude/rules/commit.md）の読み取りを前提にするため
+REQUIRED_PLUGIN_VERSION=1.5.0
 
 # version_ge A B: 版 A が B 以上なら真（"1.4.0" 形式。先頭の "v" / "V" は取り除いてから比較する。
 # "-" より前の "." 区切りの各部は先頭の数字だけを数値として比較し、数字で始まらない部分は 0 とみなす）。
@@ -236,7 +237,7 @@ diagnose_plugin() {
 
   if [ "$PLUGIN_OK" -ne 1 ]; then
     echo "rules-reviewer: seabat-skills プラグインが古いため commit を中止します（導入済みの版:${FOUND_VERSIONS}）。" >&2
-    echo "  ${REQUIRED_PLUGIN_VERSION} 以上（rules-reviewer スキルを含む版）が必要です。次で更新してください:" >&2
+    echo "  ${REQUIRED_PLUGIN_VERSION} 以上（このリポジトリが使うスキルを含む版）が必要です。次で更新してください:" >&2
     echo "    claude plugin marketplace update seabat" >&2
     echo "    claude plugin update seabat-skills@seabat" >&2
     echo "  導入済みの版と有効化の状態は 'claude plugin list' で確認できます。" >&2
