@@ -84,13 +84,9 @@ ramen-note/
 判定するため、ルールを追加する際は同じ形式の節を設けること。
 
 ## 開発エージェント（/feature-workflow）
-`/seabat-skills:feature-workflow [--quick] [--device <platform>] <要件>`（同名のスキルがなければ `/feature-workflow` でも可）で、
-設計（`seabat-skills:feature-designer`）・実装（`seabat-skills:feature-implementer`）・レビュー（`seabat-skills:code-reviewer`）・
-テスト（`seabat-skills:tester`）の各工程をエージェントに任せて進める
-（承認は設計後と結果確認の2回。commit は各工程で変更のまとまりごとに作られる）。エージェント・汎用スキルは
-seabat-skills プラグインにあり（ramen-note の `.claude/skills/`・`.claude/agents/` にはない）、ramen-note 固有の
-値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/feature-workflow.md`（プロファイル）にまとめている。
-設計は `docs/design/feature-workflow-agents.md` を参照。
+エージェント・汎用スキルは seabat-skills プラグインにある（直すときは seabat-skills リポジトリで行い、ramen-note の
+`.claude/skills/`・`.claude/agents/` には置かない）。ramen-note 固有の値はプロファイル `.claude/feature-workflow.md`、
+設計は `docs/design/feature-workflow-agents.md`。
 
 ## スキルの設計方針
 `.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの
