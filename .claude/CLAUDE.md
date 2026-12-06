@@ -4,8 +4,8 @@
 KMP（Kotlin Multiplatform）のラーメン店管理アプリ。Android / iOS 対応、Compose Multiplatform を使用。
 
 ## 言語・コミュニケーション
-- コード内コメント・コミットメッセージ・PR・ドキュメントはすべて日本語で記述する
-- コミットメッセージの形式: `<type>: <日本語の要約>`（type は feat / fix / refactor / perf / test / docs / chore）
+- コード内コメント・PR・ドキュメントは日本語で記述する
+- commit メッセージの規約 → `.claude/rules/commit.md`
 
 ## 技術スタック
 Compose Multiplatform（UI）/ Room（DB）/ Koin（DI）/ Ktor（HTTP）/ Coil（画像）/
@@ -76,6 +76,8 @@ ramen-note/
   （画面・コンポーネントの実装・レビュー時。BasicTextField 構造の維持など固有事項を含む）
 - **Compose / KMP の落とし穴** → `.claude/rules/compose-kmp.md`
   （副作用の LaunchedEffect 化、LaunchedEffect のキー、コルーチンスコープ、状態の購読）
+- **commit メッセージ規約** → `.claude/rules/commit.md`
+  （形式・type・バージョン更新の例外・トレーラー）
 
 各ルールファイル末尾の「判定基準（rules-reviewer）」節に、チェック対象ファイルと
 チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。`seabat-skills:rules-reviewer` スキル（seabat-skills プラグイン）はこの節を読んで
@@ -89,6 +91,11 @@ ramen-note/
 seabat-skills プラグインにあり（ramen-note の `.claude/skills/`・`.claude/agents/` にはない）、ramen-note 固有の
 値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/dev-flow.md`（プロファイル）にまとめている。
 設計は `docs/design/dev-flow-agents.md` を参照。
+
+## スキルの設計方針
+`.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの
+検出・検算・巻き戻しで担保し、想定外では理由を示して止まる。取り消しにくい操作（書き換え・commit）は実行前の確認を
+手順に置く。詳細は seabat-skills リポジトリの `CLAUDE.md`「スキルの設計方針（ハーネス設計）」を参照。
 
 ## 自動起動するスキル
 - **`.claude/` 配下（skills / settings.json 等）または `build.gradle.kts` を変更したら** → `readme-updater` スキルで README を最新化（PostToolUse Hook でも該当時にリマインダが出る）

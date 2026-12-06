@@ -2,7 +2,7 @@
 name: release-prep
 description: リリース前の準備作業（バージョン確認・ストア向けリリースノート作成・保存）を行う
 disable-model-invocation: true
-allowed-tools: Bash, Read, Write, Grep
+allowed-tools: Bash, Read, Write, Grep, Skill
 ---
 
 # リリース準備タスク
@@ -11,7 +11,22 @@ allowed-tools: Bash, Read, Write, Grep
 
 ---
 
-## ステップ 1: バージョン確認とユーザー確認
+## ステップ 0: 前提の確認
+
+バージョンの更新は seabat-skills プラグインの `seabat-skills:app-version-increment` スキルに任せるため、
+このスキルが使えるかを最初に確かめる。
+
+- 利用できるスキルの一覧に `seabat-skills:app-version-increment` があるかを見る
+- なければ、次でプラグインを更新するよう案内して**ここで止まる**（README の「Git Hooks の設定」と同じコマンド）
+
+  ```bash
+  claude plugin marketplace update seabat
+  claude plugin update seabat-skills@seabat
+  ```
+
+---
+
+## ステップ 1: バージョンの確認と更新
 
 ### 1-1. 現在のブランチのバージョン取得
 
@@ -19,25 +34,31 @@ allowed-tools: Bash, Read, Write, Grep
 
 ### 1-2. main ブランチのバージョン取得
 
-以下を実行して main ブランチの `versionName` と `versionCode` を取得する：
+以下を実行して、リモートの main ブランチの `versionName` と `versionCode` を取得する
+（ローカルの main が古いと、更新済みかの判定を誤るため、取得してから `origin/main` と比べる）：
 
 ```bash
-git show main:androidApp/build.gradle.kts | grep -E 'versionName|versionCode'
+git fetch origin main
+git show origin/main:androidApp/build.gradle.kts | grep -E 'versionName|versionCode'
 ```
 
-### 1-3. ユーザーに確認
+### 1-3. 更新済みかの判定
 
-以下の形式で両バージョンを提示し、「このバージョンで問題ありませんか？」と確認する：
+両バージョンを次の形式で示し、現在のブランチの `versionCode` と 1-2 で取得した `origin/main` の `versionCode` を比べる。
 
 ```
 現在のブランチ : versionName = X.X.X, versionCode = N
-main ブランチ  : versionName = X.X.X, versionCode = N
+origin/main    : versionName = X.X.X, versionCode = N
 ```
 
-ユーザーが問題ないと回答したら、ステップ 2 に進む。
+- **同じ（未更新）なら**、「まだバージョンを上げていません」と伝え、`seabat-skills:app-version-increment` スキルを呼び出して更新する
+  （書き換え前の確認はそのスキルの中で行われる）。更新が終わったら 1-1 の手順で値を読み直し、更新後の値でステップ 2 以降に進む
+  （ステップ 3 のリリースノートのファイル名に新しい versionName を使うため、リリースノートより前に更新する）。
+  app-version-increment が中断・中止した場合は、ここで止めてユーザーに状況を伝える
+- **すでに大きい（更新済み）なら**、両方の番号を示してステップ 2 に進む
 
-> **バージョンの更新自体はこのスキルでは行わない。** Android / iOS 両方のバージョンを
-> 上げてコミットする作業は `/version-increment` に委譲している。ここでは現在値の確認のみを行う。
+> **バージョンの書き換えは `seabat-skills:app-version-increment` スキル（seabat-skills プラグイン）に任せる。**
+> このスキルは自分でファイルを書き換えない（Android / iOS 両方の更新と commit は app-version-increment が行う）。
 
 ---
 
@@ -97,7 +118,7 @@ metadata/release-notes/<versionName>.md
 
 以下の項目を確認してユーザーに提示する：
 
-- [ ] `versionName` が正しいか（未更新なら `/version-increment` で更新する）
+- [ ] `versionName` が正しいか（ステップ 1 で確認・更新した値になっているか）
 - [ ] `versionCode` が前回から +1 されているか
 - [ ] iOS 側（`iosApp/iosApp.xcodeproj/project.pbxproj` の `MARKETING_VERSION` /
       `CURRENT_PROJECT_VERSION`）が Android と同じ値になっているか
