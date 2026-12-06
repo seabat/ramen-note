@@ -91,9 +91,9 @@ ramen-note/
 このプロジェクトは [Claude Code](https://claude.ai/code) による AI 支援開発に対応しています。
 Claude Code の設定（プロジェクト設定・スキル・サブエージェント・Hooks）については [.claude/README.md](.claude/README.md) を参照してください。
 
-### dev-flow スキルによるエージェント開発
+### feature-workflow スキルによるエージェント開発
 
-[seabat-skills](https://github.com/seabat/seabat-skills) プラグインの `dev-flow` スキルを `/seabat-skills:dev-flow <要件>` の形で実行すると、進行役の `dev-flow` が次のサブエージェント（同プラグイン）を順に動かし、設計・実装・レビュー・テストの各工程をエージェントが担当します。人が判断するのは、設計と結果の2回の承認だけです。
+[seabat-skills](https://github.com/seabat/seabat-skills) プラグインの `feature-workflow` スキルを `/seabat-skills:feature-workflow <要件>` の形で実行すると、進行役の `feature-workflow` が次のサブエージェント（同プラグイン）を順に動かし、設計・実装・レビュー・テストの各工程をエージェントが担当します。人が判断するのは、設計と結果の2回の承認だけです。
 
 | エージェント | 役割 |
 |-------------|------|
@@ -104,11 +104,11 @@ Claude Code の設定（プロジェクト設定・スキル・サブエージ�
 | `seabat-skills:rule-updater` | 承認されたルール・スキルの更新を反映する |
 
 ```
-/seabat-skills:dev-flow エリアを登録するときに名前の前後の空白を除いて保存する
-/seabat-skills:dev-flow --quick 店舗詳細画面の誤字を直す    # 小さな修正向け（設計書を作らない軽量モード）
+/seabat-skills:feature-workflow エリアを登録するときに名前の前後の空白を除いて保存する
+/seabat-skills:feature-workflow --quick 店舗詳細画面の誤字を直す    # 小さな修正向け（設計書を作らない軽量モード）
 ```
 
-同名のスキルがなければ `/dev-flow` でも起動します。プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
+同名のスキルがなければ `/feature-workflow` でも起動します。プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
 エージェント・スキルの詳細は [.claude/README.md](.claude/README.md) を参照してください。
 
 ## セットアップ
@@ -127,7 +127,7 @@ Claude Code の設定（プロジェクト設定・スキル・サブエージ�
 ```bash
 git config core.hooksPath .githooks
 
-# seabat-skills プラグインの導入（ルール検査の rules-reviewer スキルがプラグインにあるため。マシンごとに1回）
+# seabat-skills プラグインの導入（ルール検査の review-rules スキルがプラグインにあるため。マシンごとに1回）
 claude plugin marketplace add seabat/seabat-skills
 claude plugin install seabat-skills@seabat
 ```
@@ -145,13 +145,13 @@ claude plugin update seabat-skills@seabat
 導入済みの版と有効化の状態は `claude plugin list` で確認できます。
 
 **仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
-seabat-skills プラグインの `seabat-skills:rules-reviewer` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
+seabat-skills プラグインの `seabat-skills:review-rules` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
 ステージ済みのファイルに差分が出れば、そのファイルだけを再ステージした上で commit を中止します（差分がなければそのままレビューへ進みます。ステージしていない別の変更は commit に含めません）。
 続いて、ステージにドキュメント・画像（`*.md` / `*.png` 等）以外のファイルが含まれる場合に、現在ログイン中の
-セッションで `claude -p "/seabat-skills:rules-reviewer --staged"` を1回実行します。`rules-reviewer` は `.claude/rules/`
+セッションで `claude -p "/seabat-skills:review-rules --staged"` を1回実行します。`review-rules` は `.claude/rules/`
 配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
 従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
-実行できなかった場合も安全側に倒して中止）。なお `/dev-flow` の開発エージェントが作る commit では、環境変数 `DEV_FLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `seabat-skills:code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
+実行できなかった場合も安全側に倒して中止）。なお `/feature-workflow` の開発エージェントが作る commit では、環境変数 `FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `seabat-skills:code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
 
 ### Unsplash API の設定
 

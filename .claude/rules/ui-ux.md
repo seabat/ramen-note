@@ -43,7 +43,7 @@ Compose Multiplatform の画面・コンポーネントを実装・レビュー�
 
 ---
 
-## 判定基準（rules-reviewer）
+## 判定基準（review-rules）
 
 **チェック対象ファイル**: `sharedUI/src/commonMain/kotlin/**/ui/**` 配下の Composable を含む `*.kt`
 （`ui/theme/` を除く）

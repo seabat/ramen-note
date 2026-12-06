@@ -14,7 +14,7 @@
 
 ---
 
-## 判定基準（rules-reviewer）
+## 判定基準（review-rules）
 
 **チェック対象ファイル**: `ViewModelModule.kt` / `DomainModule.kt` / `DataModule.common.kt` / `UiModule.common.kt`、
 および新規追加された ViewModel・UseCase・Repository・DataSource ファイル

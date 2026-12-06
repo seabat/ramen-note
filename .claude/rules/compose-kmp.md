@@ -40,7 +40,7 @@ State などをキーに含めると、処理が途中で打ち切られ続け�
 
 ---
 
-## 判定基準（rules-reviewer）
+## 判定基準（review-rules）
 
 **チェック対象ファイル**: `sharedUI/src/**` および `sharedLogic/src/**` の `*.kt` のうち、Composable・
 ViewModel・コルーチンを扱うもの（`@Composable`・`LaunchedEffect`・`viewModelScope`・`launch`・

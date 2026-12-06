@@ -1,6 +1,6 @@
 ---
 name: readme-updater
-description: ramen-note の README.md（技術スタック・開発環境・AI 支援開発の概要）と .claude/README.md（Claude Code の設定: スキル・サブエージェント・Hooks）をプロジェクトの実態と同期させる。.claude/skills/ 配下のスキル、.claude/dev-flow.md（プロファイル。seabat-skills プラグインのエージェント・スキルの使い方）、.claude/settings.json の Hooks、build.gradle.kts の技術スタックのいずれかが変更されたときに使う。ユーザーが明示的に README 更新を依頼したときにも使う。
+description: ramen-note の README.md（技術スタック・開発環境・AI 支援開発の概要）と .claude/README.md（Claude Code の設定: スキル・サブエージェント・Hooks）をプロジェクトの実態と同期させる。.claude/skills/ 配下のスキル、.claude/feature-workflow.md（プロファイル。seabat-skills プラグインのエージェント・スキルの使い方）、.claude/settings.json の Hooks、build.gradle.kts の技術スタックのいずれかが変更されたときに使う。ユーザーが明示的に README 更新を依頼したときにも使う。
 allowed-tools: Read, Glob, Edit
 ---
 
@@ -12,7 +12,7 @@ README は2つに分かれている。
 
 | ファイル | 管轄するセクション |
 |---|---|
-| `README.md`（リポジトリ直下） | 「技術スタック」「開発環境」、「AI 支援開発」章（`/dev-flow` の概要と `.claude/README.md` への案内） |
+| `README.md`（リポジトリ直下） | 「技術スタック」「開発環境」、「AI 支援開発」章（`/feature-workflow` の概要と `.claude/README.md` への案内） |
 | `.claude/README.md` | Claude Code の設定: 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」「サブエージェント（Agents）」「Hooks」 |
 すべての出力・コメントは日本語で記述する。
 
@@ -26,7 +26,7 @@ README は2つに分かれている。
 |---------|----------------------|
 | README 現在の内容 | `README.md`、`.claude/README.md` |
 | スキル一覧 | `.claude/skills/` 配下の `SKILL.md` |
-| エージェント一覧・プラグイン由来のスキル | `.claude/dev-flow.md` と `.claude/README.md` の seabat-skills プラグイン節（エージェントはプラグインにあり、ramen-note に `.claude/agents/` はない） |
+| エージェント一覧・プラグイン由来のスキル | `.claude/feature-workflow.md` と `.claude/README.md` の seabat-skills プラグイン節（エージェントはプラグインにあり、ramen-note に `.claude/agents/` はない） |
 | Hooks 設定 | `.claude/settings.json` |
 | 技術スタック・SDK バージョン | `androidApp/build.gradle.kts` |
 
@@ -39,10 +39,10 @@ README は2つに分かれている。
 
 - **スキル（Skills）**: `.claude/skills/` の追加・削除・説明変更 → `.claude/README.md`
   （プラグインに移したものは `.claude/README.md` のプラグイン節に記載し、ローカルの表に戻さない）
-- **サブエージェント（Agents）**: プラグインのエージェントの追加・削除・役割の変更（`.claude/dev-flow.md` の変更から分かるもの）→
+- **サブエージェント（Agents）**: プラグインのエージェントの追加・削除・役割の変更（`.claude/feature-workflow.md` の変更から分かるもの）→
   `.claude/README.md` のプラグイン節（ローカルの表は作らない）
 - **Hooks**: `.claude/settings.json` の Hook 追加・削除・説明変更 → `.claude/README.md`
-- **AI 支援開発の概要**: プラグインのエージェントの追加・削除・役割の変更（エージェント一覧は `.claude/dev-flow.md`・`.claude/README.md` のプラグイン節から取る）、`/dev-flow` の使い方（引数）の変更 → `README.md` の
+- **AI 支援開発の概要**: プラグインのエージェントの追加・削除・役割の変更（エージェント一覧は `.claude/feature-workflow.md`・`.claude/README.md` のプラグイン節から取る）、`/feature-workflow` の使い方（引数）の変更 → `README.md` の
   「AI 支援開発」章。README の読者向けに「何ができるか（1文。エージェントが設計・実装・レビュー・テストの各工程を担当すること）・エージェントの一覧（名前と役割）・コマンドの例・
   詳細へのリンク」だけを書き、工程の細部・差戻し・commit の方針などの運用の詳細は `.claude/README.md` に書く
 - **技術スタック**: `build.gradle.kts` のライブラリバージョン変更 → `README.md`
@@ -80,7 +80,7 @@ README は2つに分かれている。
 | `agent-name`   | エージェントの目的と動作の概要（1〜2文） |
 ```
 
-- テーブルの直後に、チェック項目を持つエージェント・スキル（rules-reviewer など）は
+- テーブルの直後に、チェック項目を持つエージェント・スキル（review-rules など）は
   チェック項目テーブルと追記方法の説明を続ける
 
 ### Hooks テーブル

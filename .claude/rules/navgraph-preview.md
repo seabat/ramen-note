@@ -14,7 +14,7 @@
 
 ---
 
-## 判定基準（rules-reviewer）
+## 判定基準（review-rules）
 
 **チェック対象ファイル**: `*Screen.kt`、および `@Preview` を含む `*.kt`
 
