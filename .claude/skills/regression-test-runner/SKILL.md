@@ -10,9 +10,9 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 結果を記録する。すべての出力は日本語で行う。
 
 **目的は既存機能のデグレ確認**。今回の設計・実装が受け入れ条件を満たすかの確認（受け入れテスト）は
-`seabat-skills:acceptance-test` スキル（seabat-skills プラグイン）が担い、本スキルはその後に実行する。
+`seabat-skills:verify-acceptance` スキル（seabat-skills プラグイン）が担い、本スキルはその後に実行する。
 
-標準端末・テストデータの接頭辞・スクリーンショットの保存先は、プロファイル `.claude/dev-flow.md` の
+標準端末・テストデータの接頭辞・スクリーンショットの保存先は、プロファイル `.claude/feature-workflow.md` の
 「プラットフォーム」節に従う。
 
 ---
@@ -89,7 +89,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Skill, Agent, ToolSearch
 差分からデグレが起こりうるケースだけを選ぶ。
 
 1. **差分を取る**: `git diff --name-only <base>...HEAD`、未 commit の変更（`git diff --name-only HEAD`）、
-   untracked ファイルを合わせる。`--base` がなければ `.claude/dev-flow.md` の「ブランチ」節の開発ブランチ（未定義なら `develop`）を基準にする
+   untracked ファイルを合わせる。`--base` がなければ `.claude/feature-workflow.md` の「ブランチ」節の開発ブランチ（未定義なら `develop`）を基準にする
 2. **変更ファイルから影響する画面・機能を特定する**
 
    | 変更ファイル | 影響範囲の求め方 |

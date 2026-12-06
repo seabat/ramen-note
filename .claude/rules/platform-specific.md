@@ -7,7 +7,7 @@
 
 ---
 
-## 判定基準（rules-reviewer）
+## 判定基準（review-rules）
 
 **チェック対象ファイル**: `androidMain/` / `iosMain/` 配下、`*.android.kt` / `*.ios.kt`、`iosApp/**/*.swift`、
 Swift 実装を持つ Contract（`ShopAiDataSource`・`UnsplashDataSource` 等）

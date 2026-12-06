@@ -79,18 +79,18 @@ ramen-note/
 - **commit メッセージ規約** → `.claude/rules/commit.md`
   （形式・type・バージョン更新の例外・トレーラー）
 
-各ルールファイル末尾の「判定基準（rules-reviewer）」節に、チェック対象ファイルと
-チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。`seabat-skills:rules-reviewer` スキル（seabat-skills プラグイン）はこの節を読んで
+各ルールファイル末尾の「判定基準（review-rules）」節に、チェック対象ファイルと
+チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。`seabat-skills:review-rules` スキル（seabat-skills プラグイン）はこの節を読んで
 判定するため、ルールを追加する際は同じ形式の節を設けること。
 
-## 開発エージェント（/dev-flow）
-`/seabat-skills:dev-flow [--quick] [--device <platform>] <要件>`（同名のスキルがなければ `/dev-flow` でも可）で、
+## 開発エージェント（/feature-workflow）
+`/seabat-skills:feature-workflow [--quick] [--device <platform>] <要件>`（同名のスキルがなければ `/feature-workflow` でも可）で、
 設計（`seabat-skills:feature-designer`）・実装（`seabat-skills:feature-implementer`）・レビュー（`seabat-skills:code-reviewer`）・
 テスト（`seabat-skills:tester`）の各工程をエージェントに任せて進める
 （承認は設計後と結果確認の2回。commit は各工程で変更のまとまりごとに作られる）。エージェント・汎用スキルは
 seabat-skills プラグインにあり（ramen-note の `.claude/skills/`・`.claude/agents/` にはない）、ramen-note 固有の
-値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/dev-flow.md`（プロファイル）にまとめている。
-設計は `docs/design/dev-flow-agents.md` を参照。
+値（コマンド・端末・ブランチ規則・役割ごとのスキル）は `.claude/feature-workflow.md`（プロファイル）にまとめている。
+設計は `docs/design/feature-workflow-agents.md` を参照。
 
 ## スキルの設計方針
 `.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの
@@ -104,10 +104,10 @@ seabat-skills プラグインにあり（ramen-note の `.claude/skills/`・`.cl
 自動動作の詳細は @.claude/settings.json を参照。
 PostToolUse: Edit/Write 後に変更ファイルを判定し、README 更新を促すリマインダを注入する。
 
-git の pre-commit フック（`.githooks/pre-commit`）が commit 時に ktlint 整形 → `seabat-skills:rules-reviewer` を
+git の pre-commit フック（`.githooks/pre-commit`）が commit 時に ktlint 整形 → `seabat-skills:review-rules` を
 自動実行し、整形差分や FAIL があれば commit をブロックする（Claude Code の Hooks とは別物）。
-seabat-skills プラグインが前提で、レビューが判定を返さなかったときにプラグインの状態を調べ、未導入・無効なら導入手順を、古い版（`.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` 未満、または `seabat-skills:rules-reviewer` がない）なら更新手順を表示して commit を中止する（導入・更新コマンドは README の「Git Hooks の設定」）。
-`seabat-skills:rules-reviewer` は `.claude/rules/` 配下の全ルール（`regression-patterns.md` を含む）を、
+seabat-skills プラグインが前提で、レビューが判定を返さなかったときにプラグインの状態を調べ、未導入・無効なら導入手順を、古い版（`.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` 未満、または `seabat-skills:review-rules` がない）なら更新手順を表示して commit を中止する（導入・更新コマンドは README の「Git Hooks の設定」）。
+`seabat-skills:review-rules` は `.claude/rules/` 配下の全ルール（`regression-patterns.md` を含む）を、
 各ルールの判定基準節に従って差分の追加・変更行に対して判定する。
 詳細は README の「Git Hooks の設定」を参照。
 

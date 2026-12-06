@@ -13,10 +13,10 @@ allowed-tools: Bash, Read, Write, Grep, Skill
 
 ## ステップ 0: 前提の確認
 
-バージョンの更新は seabat-skills プラグインの `seabat-skills:app-version-increment` スキルに任せるため、
+バージョンの更新は seabat-skills プラグインの `seabat-skills:increment-app-version` スキルに任せるため、
 このスキルが使えるかを最初に確かめる。
 
-- 利用できるスキルの一覧に `seabat-skills:app-version-increment` があるかを見る
+- 利用できるスキルの一覧に `seabat-skills:increment-app-version` があるかを見る
 - なければ、次でプラグインを更新するよう案内して**ここで止まる**（README の「Git Hooks の設定」と同じコマンド）
 
   ```bash
@@ -51,14 +51,14 @@ git show origin/main:androidApp/build.gradle.kts | grep -E 'versionName|versionC
 origin/main    : versionName = X.X.X, versionCode = N
 ```
 
-- **同じ（未更新）なら**、「まだバージョンを上げていません」と伝え、`seabat-skills:app-version-increment` スキルを呼び出して更新する
+- **同じ（未更新）なら**、「まだバージョンを上げていません」と伝え、`seabat-skills:increment-app-version` スキルを呼び出して更新する
   （書き換え前の確認はそのスキルの中で行われる）。更新が終わったら 1-1 の手順で値を読み直し、更新後の値でステップ 2 以降に進む
   （ステップ 3 のリリースノートのファイル名に新しい versionName を使うため、リリースノートより前に更新する）。
-  app-version-increment が中断・中止した場合は、ここで止めてユーザーに状況を伝える
+  increment-app-version が中断・中止した場合は、ここで止めてユーザーに状況を伝える
 - **すでに大きい（更新済み）なら**、両方の番号を示してステップ 2 に進む
 
-> **バージョンの書き換えは `seabat-skills:app-version-increment` スキル（seabat-skills プラグイン）に任せる。**
-> このスキルは自分でファイルを書き換えない（Android / iOS 両方の更新と commit は app-version-increment が行う）。
+> **バージョンの書き換えは `seabat-skills:increment-app-version` スキル（seabat-skills プラグイン）に任せる。**
+> このスキルは自分でファイルを書き換えない（Android / iOS 両方の更新と commit は increment-app-version が行う）。
 
 ---
 

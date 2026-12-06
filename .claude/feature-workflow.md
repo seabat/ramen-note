@@ -1,7 +1,7 @@
-# dev-flow プロジェクトプロファイル（ramen-note）
+# feature-workflow プロジェクトプロファイル（ramen-note）
 
-seabat-skills プラグインの `seabat-skills:dev-flow` と開発エージェント・汎用スキル（design-doc / project-context /
-verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer。いずれも `seabat-skills:` 付き）が読む、
+seabat-skills プラグインの `seabat-skills:feature-workflow` と開発エージェント・汎用スキル（write-design-doc / gather-project-context /
+verify-build / write-unit-tests / verify-acceptance / update-rules / review-rules。いずれも `seabat-skills:` 付き）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -26,9 +26,9 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 | feature ブランチのプレフィックス | `feature/` |
 
 - Git Flow の feature ブランチのみを扱う（hotfix・release は対象外）
-- ブランチの作成は `seabat-skills:feature-branch` スキル（seabat-skills プラグイン）が行う。このスキルは本ファイルを読まず、
+- ブランチの作成は `seabat-skills:create-feature-branch` スキル（seabat-skills プラグイン）が行う。このスキルは本ファイルを読まず、
   `git config gitflow.branch.develop` / `gitflow.prefix.feature`、なければ既定値 `develop` / `feature/` を使う。
-  上の表の値は `seabat-skills:rules-reviewer`・regression-test-runner が差分の基準に使うため、スキル側の値と一致させること
+  上の表の値は `seabat-skills:review-rules`・regression-test-runner が差分の基準に使うため、スキル側の値と一致させること
 - 機能名（`feature/` の後ろ）は、スキルが要件から作る（動詞始まりの kebab-case、2〜5単語、最大 40 文字）
 
 ## 設計書
@@ -36,7 +36,7 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 | 項目 | 値 |
 |---|---|
 | 置き場所 | `docs/design/` |
-| ファイル名 | `<機能名>.md`（例: `docs/design/improve-feature-branch.md`。機能名は `seabat-skills:feature-branch estimate` の結果） |
+| ファイル名 | `<機能名>.md`（例: `docs/design/improve-feature-branch.md`。機能名は `seabat-skills:create-feature-branch estimate` の結果） |
 
 ## コマンド
 
@@ -60,7 +60,7 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 |---|---|
 | パス | `sharedLogic/`、`sharedUI/`、`androidApp/`、`iosApp/`、`gradle/`、`build.gradle.kts`、`settings.gradle.kts`、`gradle.properties`、`.editorconfig` |
 
-- 差分がどれにも当たらなければ、`seabat-skills:dev-flow` は単体テストとリグレッションテストを省く
+- 差分がどれにも当たらなければ、`seabat-skills:feature-workflow` は単体テストとリグレッションテストを省く
   （`.claude/`・`docs/`・README だけの変更などで、アプリ向けのテストを回さないため）
 - `build.gradle.kts` は `/` を含まないため、各モジュールの同名ファイルにも一致する。`.editorconfig` は ktlint の設定を含むため入れる
 
@@ -96,14 +96,14 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 
 | 項目 | 値 |
 |---|---|
-| /dev-flow の中の commit に付ける環境変数 | `DEV_FLOW_SKIP_RULES_REVIEW=1` |
+| /feature-workflow の中の commit に付ける環境変数 | `FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` |
 
 - commit は `seabat-skills:commit-changes`（seabat-skills プラグイン）で作る。このスキルはプロファイルを読まないため、
-  /dev-flow とエージェントは上の環境変数を `--env DEV_FLOW_SKIP_RULES_REVIEW=1` として渡す。
+  /feature-workflow とエージェントは上の環境変数を `--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` として渡す。
   commit メッセージの形式は `.claude/rules/commit.md`（commit ルール）から読まれる。ルールがない事項はリポジトリの commit の前例に従う
 
 - pre-commit のルール検査（`claude -p`、約 0.4 ドル・30〜60秒/回）を省くための指定。本当は commit ごとに検査したいが、
-  /dev-flow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は seabat-skills:code-reviewer が
+  /feature-workflow は小さな commit を多数作るため、トークン節約のために省いている。同じ検査は seabat-skills:code-reviewer が
   ブランチの差分全体に対して必ず行う。ktlint の整形は省かない。人が手で行う commit では付けない
 
 ## レビュー
@@ -120,10 +120,10 @@ verify-build / write-unit-tests / acceptance-test / rule-update / rules-reviewer
 
 | 役割 | スキル | 備考 |
 |---|---|---|
-| ルール検査 | `seabat-skills:rules-reviewer` | `--base <起点ブランチ>` を渡せる |
+| ルール検査 | `seabat-skills:review-rules` | `--base <起点ブランチ>` を渡せる |
 | リグレッション | `regression-test-runner` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory --no-record`（`--no-record` は記録しない指定。記録値を返す） |
 | README 更新 | `readme-updater` | `.claude/` 配下または `build.gradle.kts` を変更したとき |
-| PR 作成 | `seabat-skills:pr-create` | ユーザーの確認後のみ |
+| PR 作成 | `seabat-skills:create-pr` | ユーザーの確認後のみ |
 
 ## 更新運用
 

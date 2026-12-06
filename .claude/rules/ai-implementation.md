@@ -84,7 +84,7 @@
 
 ---
 
-## 判定基準（rules-reviewer）
+## 判定基準（review-rules）
 
 **チェック対象ファイル**: `ShopAiDataSource*`、`iosApp/**/IosShopAiDataSource.swift`、Firebase AI Logic を
 呼び出す UseCase・ViewModel、`shop_ai_cache` 関連の Entity・Dao・Repository
