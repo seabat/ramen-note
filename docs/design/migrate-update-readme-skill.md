@@ -770,3 +770,14 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 - 変更内容: 「自動起動するスキル」節の「`.claude/` 配下（skills / settings.json 等）または `build.gradle.kts` を変更したら」を、「`.claude/feature-workflow.md` の「README 更新のきっかけ」節のパスのファイルを変更したら」に置き換える
 - 理由: README 更新を促す Hook の判定を、プロファイルの「README 更新のきっかけ」節のパスに変えました。そのため CLAUDE.md の旧条件（`.claude/` 配下すべて）のままだと、Hook の実際の動きと食い違います。たとえばリグレッションの記録（`.claude/skills/regression-test-runner/test-case.md`）を変えても Hook は案内を出さないのに、CLAUDE.md を読んだ人や Claude は「`.claude/` 配下だから README を更新する」と受け取ります。逆に `gradle.properties` を変えると Hook は案内を出しますが、CLAUDE.md の旧条件には書かれていません。
 <!-- /user-report -->
+
+
+### レビュー（工程 9 の反映と終わりの印の修正の後、2026-12-07）
+
+<!-- user-report:review -->
+### R-13 2つのリポジトリをマージする順序
+- 区分: 必須
+- 起きること: ramen-note のこのブランチは、seabat-skills 側の新しい版（README 更新スキル `seabat-skills:update-readme` など）があることを前提にしています。seabat-skills 側より先に ramen-note 側をマージすると、ramen-note からそのスキルを呼んでも見つからない状態になります
+- 原因: 2つのリポジトリの変更が対になっていて、マージの順序がどこにも書かれていないこと
+- 直すと: PR 本文にマージの順序（seabat-skills を先にマージ・公開してから ramen-note）を書き、マージする人が順序を守れるようになります。前回からの持ち越しで、PR を作るときに対応する予定です
+<!-- /user-report -->
