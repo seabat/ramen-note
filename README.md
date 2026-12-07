@@ -234,6 +234,13 @@ Windows:
 1. Xcode で `/iosApp` ディレクトリを開く
 2. Xcode から実行するか、IDE の実行設定を使用
 
+### Google Play へのリリース（Android）
+
+`release` ブランチへ PR をマージすると、GitHub Actions が fastlane でリリース AAB をビルドし、
+Google Play の内部テストトラックへアップロードします（製品版への昇格は Play Console で手動）。
+初回の設定（サービスアカウント・Secrets・Environment・Ruleset）と設計の理由は
+[`docs/android-release-automation.md`](./docs/android-release-automation.md) を参照してください。
+
 ### テスト
 
 テストは `sharedLogic` / `sharedUI` の `commonTest` にあります（計 123 件）。
