@@ -706,3 +706,24 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 <!-- user-report:test -->
 なし
 <!-- /user-report -->
+
+
+### ルール・スキル更新の提案（実装担当、推奨指摘の対応時、2026-12-07）
+
+<!-- user-report:proposal -->
+### 提案-1 README 更新を促す Hook の条件を、プロファイルのきっかけのパスとそろえる
+- 対象: ramen-note の `.claude/settings.json`（PostToolUse Hook）と `.claude/feature-workflow.md`（承認要）
+- 変更内容: Hook の判定条件（今は `.claude/` 配下と `build.gradle.kts`）を、プロファイルの「README 更新のきっかけ」節のパスと同じにする。Hook がプロファイルの節を読む形にしてもよい
+- 理由: 今回、工程9の判定はきっかけのパス（README の情報源のファイル）で行う形にしたが、Hook の条件は指示により相対パス化だけにとどめた。このため、`gradle.properties` などを変えても Hook は案内を出さず、逆にリグレッションの記録（test-case.md）を変えると案内が出る。2か所で別の条件を持つと、片方だけ直されてずれていく
+<!-- /user-report -->
+
+
+### レビュー（推奨指摘の対応後、2026-12-07）
+
+<!-- user-report:review -->
+### R-13 seabat-skills 2.1.0 を公開する前に ramen-note 側を先にマージすると、README を更新できない
+- 区分: 推奨
+- 起きること: README 更新スキル（update-readme）を含む seabat-skills 2.1.0 は、まだ main に入っていない。ramen-note の PR を先にマージすると、ramen-note からは前のスキル（readme-updater）が消えているのに、Hook は「seabat-skills:update-readme で更新して」と案内する。古いプラグインを使っている人には、README を更新する手段がない。また、pre-commit の版の確認はレビューが判定を返さなかったときにしか動かないため、プラグインが古いままでも気づけない
+- 原因: ramen-note の `.githooks/pre-commit` にある版の確認（`REQUIRED_PLUGIN_VERSION=2.1.0`）は、レビューが失敗したときにしか動かない。また、2つの PR をどちらから先にマージするかが、どこにも決められていない
+- 直すと: seabat-skills の PR を先にマージ・公開してから ramen-note の PR をマージすれば（順序を PR の本文に書く）、案内どおりに README を更新できる
+<!-- /user-report -->
