@@ -94,11 +94,15 @@ base64 -i upload-keystore.jks | pbcopy   # macOS。クリップボードに Base
 | `UNSPLASH_ACCESS_KEY` | `local.properties` と同じ値 |
 | `GOOGLE_MAPS_API_KEY` | `local.properties` と同じ値 |
 
-**Ruleset**（Settings → Rules → Rulesets → New branch ruleset）
+**Ruleset**（Settings → Rules → Rulesets）
 
-- 対象ブランチ: `release`
-- 「Require a pull request before merging」を有効にする（直接 push を禁止）
-- Bypass list に自分（管理者）を**入れない**（入れると自分の直接 push でアップロードが走る）
+既存の Ruleset `main-develop-release`（対象 `develop` / `main` / `release`、PR 必須・承認 1 件・コードオーナーのレビュー）を使う。
+
+- Bypass list の **Admin ロールの迂回モードを「For pull requests only」にする**（「Always」のままだと、管理者の直接 push で
+  アップロードが走る）
+- Bypass list から Admin を外してはいけない。CODEOWNERS が `* @seabat` のため自分の PR を自分で承認できず、
+  PR をマージできなくなる
+- 「For pull requests only」なら、PR のマージは今まで通り承認を迂回してでき、直接 push は管理者でも拒否される
 
 ## 初回の動かし方（重要）
 
