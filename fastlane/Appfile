@@ -1,0 +1,2 @@
+# Google Play のパッケージ名（androidApp/build.gradle.kts の applicationId と一致させる）
+package_name("dev.seabat.ramennote")

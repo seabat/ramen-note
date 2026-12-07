@@ -1,0 +1,84 @@
+# リリース自動化の lane 定義。CI（.github/workflows/android-release.yml）と手元の両方から使う。
+# 設計と初回設定の手順は docs/android-release-automation.md を参照
+require "fileutils"
+
+# fastlane/README.md を自動生成しない（実行のたびに差分が出るため）
+skip_docs
+
+# Play のリリースノートの文字数上限（言語ごと）
+PLAY_RELEASE_NOTES_LIMIT = 500
+RELEASE_NOTES_SECTION = "## App Store / Google Play 掲載文"
+REPO_ROOT = File.expand_path("..", __dir__)
+
+# metadata/release-notes/<versionName>.md から「App Store / Google Play 掲載文」節の本文を取り出す。
+# iOS の lane を追加するときも同じ関数を使う想定
+def store_release_notes(version_name)
+  path = File.join(REPO_ROOT, "metadata/release-notes/#{version_name}.md")
+  UI.user_error!("リリースノートがありません: #{path}（versionName #{version_name} のノートを追加してください）") unless File.exist?(path)
+
+  lines = File.readlines(path, chomp: true)
+  start = lines.index { |line| line.strip == RELEASE_NOTES_SECTION }
+  UI.user_error!("#{path} に「#{RELEASE_NOTES_SECTION}」節がありません") if start.nil?
+
+  # 節見出しの次の行から、次の見出しの手前までを本文とする
+  body = lines[(start + 1)..].take_while { |line| !line.start_with?("#") }.join("\n").strip
+  UI.user_error!("#{path} の「#{RELEASE_NOTES_SECTION}」節が空です") if body.empty?
+  body
+end
+
+# androidApp/build.gradle.kts から versionName / versionCode を読む（increment-app-version スキルが更新する値）
+def android_version
+  gradle = File.read(File.join(REPO_ROOT, "androidApp/build.gradle.kts"))
+  name = gradle[/versionName\s*=\s*"([^"]+)"/, 1]
+  code = gradle[/versionCode\s*=\s*(\d+)/, 1]
+  UI.user_error!("androidApp/build.gradle.kts から versionName / versionCode を読めませんでした") if name.nil? || code.nil?
+  [name, code.to_i]
+end
+
+platform :android do
+  desc "リリース AAB をビルドし、Google Play の内部テストトラックへアップロードする"
+  lane :internal do
+    %w[
+      PLAY_SERVICE_ACCOUNT_JSON
+      ANDROID_UPLOAD_KEYSTORE_PATH
+      ANDROID_UPLOAD_KEYSTORE_PASSWORD
+      ANDROID_UPLOAD_KEY_ALIAS
+      ANDROID_UPLOAD_KEY_PASSWORD
+    ].each do |name|
+      # 署名の環境変数が欠けると未署名の AAB ができ、Play で拒否されるため先に止める
+      UI.user_error!("環境変数 #{name} が設定されていません") if ENV[name].to_s.empty?
+    end
+
+    # Play のサービスアカウントの JSON はビルドに不要なため、環境変数から消してから Gradle を実行する。
+    # Gradle の子プロセスは環境変数を受け継ぐので、残すとビルド中に動く第三者のプラグイン・KSP プロセッサが
+    # 署名鍵と JSON を両方読めてしまう（両方そろうと悪意のあるビルドを Play へ上げられる）
+    play_json_key = ENV.delete("PLAY_SERVICE_ACCOUNT_JSON")
+
+    version_name, version_code = android_version
+    UI.message("アップロード対象: #{version_name} (#{version_code})")
+
+    # リリースノートを supply の読む場所（.gitignore 対象）へ書き出す
+    notes = store_release_notes(version_name)
+    if notes.length > PLAY_RELEASE_NOTES_LIMIT
+      UI.user_error!("リリースノートが #{notes.length} 文字あり、Play の上限 #{PLAY_RELEASE_NOTES_LIMIT} 文字を超えています")
+    end
+    changelogs_dir = File.join(__dir__, "metadata/android/ja-JP/changelogs")
+    FileUtils.mkdir_p(changelogs_dir)
+    File.write(File.join(changelogs_dir, "#{version_code}.txt"), notes)
+
+    gradle(task: ":androidApp:bundleRelease", project_dir: REPO_ROOT)
+
+    upload_to_play_store(
+      track: "internal",
+      release_status: "completed",
+      aab: File.join(REPO_ROOT, "androidApp/build/outputs/bundle/release/androidApp-release.aab"),
+      json_key_data: play_json_key,
+      metadata_path: File.join(__dir__, "metadata/android"),
+      # 掲載情報・画像は Play Console で管理しているため上げない（既定は false で、上書きの恐れがある）
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_apk: true
+    )
+  end
+end
