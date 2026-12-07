@@ -94,7 +94,8 @@ ramen-note/
 手順に置く。詳細は seabat-skills リポジトリの `CLAUDE.md`「スキルの設計方針（ハーネス設計）」を参照。
 
 ## 自動起動するスキル
-- **`.claude/` 配下（skills / settings.json 等）または `build.gradle.kts` を変更したら** → `readme-updater` スキルで README を最新化（PostToolUse Hook でも該当時にリマインダが出る）
+- **`.claude/feature-workflow.md` の「README 更新のきっかけ」節のパスのファイルを変更したら** → `seabat-skills:update-readme` スキルで README を最新化（PostToolUse Hook でも該当時にリマインダが出る）。
+  `/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため、各担当は呼ばない
 
 ## Hooks
 自動動作の詳細は @.claude/settings.json を参照。

@@ -132,7 +132,8 @@ fi
 # 導入・更新コマンドの案内文は README.md の「Git Hooks の設定」と揃える
 # 1.5.0: increment-app-version スキルと、commit-changes の commit ルール（.claude/rules/commit.md）の読み取りを前提にするため
 # 2.0.0: スキル名の変更（rules-reviewer → review-rules など）と、プロファイルの .claude/feature-workflow.md への移動を前提にするため
-REQUIRED_PLUGIN_VERSION=2.0.0
+# 2.1.0: README 更新の seabat-skills:update-readme（プロファイルの「README」節）と、工程 9 で README を更新する doc-updater を前提にするため
+REQUIRED_PLUGIN_VERSION=2.1.0
 
 # version_ge A B: 版 A が B 以上なら真（"1.4.0" 形式。先頭の "v" / "V" は取り除いてから比較する。
 # "-" より前の "." 区切りの各部は先頭の数字だけを数値として比較し、数字で始まらない部分は 0 とみなす）。

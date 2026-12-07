@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "INPUT=$(cat); FP=$(echo \"$INPUT\" | jq -r '.tool_input.file_path // empty'); MSG=\"\"; if echo \"$FP\" | grep -qE '(\\.claude/|build\\.gradle\\.kts$)'; then MSG=\"変更ファイル: ${FP} は README に影響しうる変更です。readme-updater スキルで README を最新化してください。\"; fi; if [ -n \"$MSG\" ]; then jq -nc --arg m \"$MSG\" '{hookSpecificOutput:{hookEventName:\"PostToolUse\",additionalContext:$m}}'; fi",
+            "command": "INPUT=$(cat); FP=$(echo \"$INPUT\" | jq -r '.tool_input.file_path // empty'); MSG=\"\"; ROOT=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; case \"$FP\" in \"$ROOT\"/*) REL=\"${FP#\"$ROOT\"/}\";; /*) REL=\"\";; *) REL=\"$FP\";; esac; PROF=\"$ROOT/.claude/feature-workflow.md\"; HIT=\"\"; if [ -n \"$REL\" ] && [ -f \"$PROF\" ]; then BASE=\"${REL##*/}\"; for P in $(LC_ALL=C awk '/^## README 更新のきっかけ/{f=1;next} /^## /{f=0} f&&/^\\| パス \\|/{print}' \"$PROF\" | grep -o '`[^`]*`' | tr -d '`'); do case \"$P\" in */) case \"$REL\" in \"$P\"*) HIT=1;; esac;; */*) [ \"$REL\" = \"$P\" ] && HIT=1;; *) [ \"$BASE\" = \"$P\" ] && HIT=1;; esac; done; fi; if [ -n \"$HIT\" ]; then MSG=\"変更ファイル: ${FP} は README に影響しうる変更です。seabat-skills:update-readme スキルで README を最新化してください（/feature-workflow の中では工程 9 の seabat-skills:doc-updater が行うため不要です）。\"; fi; if [ -n \"$MSG\" ]; then jq -nc --arg m \"$MSG\" '{hookSpecificOutput:{hookEventName:\"PostToolUse\",additionalContext:$m}}'; fi",
             "statusMessage": "README 更新要否を確認中"
           }
         ]

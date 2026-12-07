@@ -101,7 +101,7 @@ Claude Code の設定（プロジェクト設定・スキル・サブエージ�
 | `seabat-skills:feature-implementer` | 設計書に沿って実装する |
 | `seabat-skills:code-reviewer` | 設計との照合・プロジェクトのルール・コードの正しさの観点でレビューする |
 | `seabat-skills:tester` | 単体テスト・受け入れテスト・リグレッションテストを行う（端末でのテストは Android / iOS を並列に実行） |
-| `seabat-skills:rule-updater` | 承認されたルール・スキルの更新を反映する |
+| `seabat-skills:doc-updater` | 承認されたルール・スキルの更新の反映と、README の更新を行う |
 
 ```
 /seabat-skills:feature-workflow エリアを登録するときに名前の前後の空白を除いて保存する
