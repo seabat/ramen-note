@@ -335,3 +335,104 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 | AT-16 | AC-7, AC-18 | claude -p | ローカル | 現行 README が一致していて「更新なし」になる | `$R` を一時ディレクトリに複製し（変更を加えない）、新しいセッションで `claude -p "/seabat-skills:update-readme --no-confirm" --plugin-dir $S/plugins/seabat-skills --allowedTools "Read,Grep,Glob,Bash,Edit,Write"` を実行し、`git diff --stat` を確認 | `README.md`・`.claude/README.md` について「更新なし」と報告され、`git diff` が空 | 対象外 | 対象外 | PASS (2026-12-07) |
 | AT-17 | AC-10 | claude -p | ローカル | 提案なしで README のずれを doc-updater が更新し、README だけの commit を作る | 1) `$R` の複製に、README とずれる変更をコミット済みで作る（`sample-check` スキルを追加して commit） 2) `claude -p "doc-updater エージェントを、反映する提案なしで起動して"` を `--plugin-dir` 付きで実行し、`git log --stat -3` を確認 3) 続けて同じ指示をもう一度実行（README は一致している状態） | 2) README だけを含む commit が1つ作られる 3) commit が増えない（「更新なし」の報告） | 対象外 | 対象外 | PASS (2026-12-07) |
 | AT-18 | AC-11 | claude -p | ローカル | 提案の反映と README 更新が別 commit。README 更新行がなければ未実施と報告 | 1) `$R` の複製で、承認済みの提案（`.claude/rules/commit.md` に1行追記する簡単な提案）と README のずれを用意し、doc-updater を起動して `git log --stat -3` を確認 2) 別の複製で `.claude/feature-workflow.md` の「README 更新」行を削除し、同じ条件で起動 | 1) 提案の反映の commit と README 更新の commit が別々に作られる 2) README 更新は「未実施（プロファイル未定義）」と報告され、README の commit はない | 対象外 | 対象外 | PASS (2026-12-07) |
+
+
+## 11. 承認の材料
+
+### 設計の承認（やり直し、2026-12-07）
+
+<!-- user-report:design -->
+### 要点 README 更新スキルのプラグインへの移行と、反映担当エージェントの改名
+- 内容: ramen-note にだけある README 同期スキル `readme-updater` を `update-readme` に改名し、seabat-skills プラグインへ移します。seabat-skills プラグインは、どのプロジェクトでも使えるスキルとエージェントをまとめたものです。どの README のどのセクションを、何（設定ファイル・ビルドファイル等）に合わせて更新するかは、スキル本文には書きません。ramen-note のプロジェクト設定ファイル（`.claude/feature-workflow.md`。以下「プロファイル」）に「README」節を新しく作り、そこに書きます。あわせて、`/feature-workflow` で承認済みのルール・スキルの更新を反映するエージェント `rule-updater` を `doc-updater` に改名します。README の更新もこのエージェントが最終工程（工程 9）で行うようにまとめます。seabat-skills の版は 2.1.0 に上げ、ramen-note 側で旧名を参照している箇所（CLAUDE.md、ファイル編集時に README 更新を促す Hook、README 類、commit 前チェックが求めるプラグインの版）を新しい名前に合わせます。
+- 理由: `readme-updater` は ramen-note の中にあるので、ほかのプロジェクトでは使えません。プロジェクト固有の値をプロファイルに出せば、どのプロジェクトでも使えます。改名する理由は、「ルール・スキル・README といったドキュメントの更新はこのエージェントが行う」と名前から分かるようにするためです。
+### AC-1 プラグインの検証が通り、新しい名前で登録されている
+- 条件: [seabat-skills] プラグインの構成チェック（`claude plugin validate` をリポジトリとプラグインの両方に実行、同梱の検査スクリプト `tests/check-skills.sh`）がすべて成功すること。さらに、インストール済みプラグインの詳細表示で、スキルに `update-readme`、エージェントに `doc-updater` が出て、`rule-updater` が出ないこと。
+### AC-2 seabat-skills に旧名が残っていない
+- 条件: [seabat-skills] リポジトリ全体（`.git` を除く）を `rule-updater` と `readme-updater` で検索して、1件も見つからないこと。
+### AC-3 update-readme がプロジェクトに依存しない
+- 条件: [seabat-skills] `update-readme` のスキル定義ファイル（SKILL.md）に、ramen-note の名前やファイル構成（`androidApp/`・`sharedUI/` 等）が書かれていないこと。また、管轄する README・セクション・情報源をプロファイルの「README」節から読むと書かれていること。
+### AC-4 情報源の変更に当たる箇所だけを更新する
+- 条件: [seabat-skills] プロファイルに「README」節があるプロジェクトで情報源を変えてから（例: スキルを1つ追加）`update-readme` を実行すると、管轄セクションのうちその変更に当たる箇所だけが更新されること。管轄外のセクションと、README 以外のファイルは変わらないこと。
+### AC-5 プロファイルがなければ何も変えずに止まる
+- 条件: [seabat-skills] プロファイルがない、またはプロファイルに「README」節がないプロジェクトで `update-readme` を実行すると、止まる理由とプロファイルのひな形（テンプレート）の場所を示して止まること。どのファイルも変更しないこと。
+### AC-6 確認ありと確認省略の両方で動く
+- 条件: [seabat-skills] `update-readme` を確認省略の指定（`--no-confirm`）なしで実行すると、変更前 → 変更後の更新案を示し、承認されるまで README を書き換えないこと。`--no-confirm` を付けると、確認せずに書き換え、変更前 → 変更後を報告すること。（未決事項の推奨案を前提にした条件）
+### AC-7 ずれがなければ「更新なし」
+- 条件: [seabat-skills] README が情報源と一致している状態で `update-readme` を実行すると、「更新なし」と報告し、README を変更しないこと。（未決事項の推奨案を前提にした条件）
+### AC-8 プロファイルのひな形に README 節がある
+- 条件: [seabat-skills] プロファイルのひな形（`profile-template.md`）に「README」節があること。中身は、README ごとの管轄セクションと情報源の表、管轄外のセクションの扱いです。あわせて、「役割とスキル」表にある README 更新行の記入例が `seabat-skills:update-readme` になっていること。
+### AC-9 開発フローの反映担当が doc-updater になっている
+- 条件: [seabat-skills] 開発フロースキル（`feature-workflow` の SKILL.md）の4か所（参照表、全体の流れ、工程 2、工程 9）で、反映担当が `seabat-skills:doc-updater` になっていること。
+### AC-10 提案がなくても README のずれを直し、README だけの commit を作る
+- 条件: [seabat-skills] 反映する提案がなく、README が情報源とずれている状態で `doc-updater` を起動すると、プロファイルで指定された README 更新スキルで README を更新し、README だけを含む commit を1つ作ること。README が一致していれば commit を作らないこと。
+### AC-11 提案の反映と README 更新は別の commit になる
+- 条件: [seabat-skills] 承認済みの提案を渡して `doc-updater` を起動すると、提案を反映した commit と README を更新した commit が別々に作られること。プロファイルに README 更新行がなければ、README 更新は「未実施（プロファイル未定義）」と報告されること。
+### AC-12 実装担当は README を更新しない
+- 条件: [seabat-skills] 実装担当エージェント（`feature-implementer`）の手順と出力形式に、README の更新が含まれていないこと（README は工程 9 で `doc-updater` が更新する）。（未決-1 の推奨案を前提にした条件）
+### AC-13 プラグインの版と紹介文が更新されている
+- 条件: [seabat-skills] プラグインの設定ファイル（`plugin.json`）の version が 2.1.0 であること。リポジトリの README の収録スキル一覧に `update-readme`、収録エージェント一覧に `doc-updater` が載っていること。（未決-5 の推奨案を前提にした条件）
+### AC-14 ramen-note から readme-updater が消えている
+- 条件: [ramen-note] ローカルスキルのフォルダ `.claude/skills/readme-updater/` がなく、ramen-note で Claude Code を起動したときのスキル一覧に `readme-updater` が出ないこと。
+### AC-15 ramen-note のプロファイルが update-readme を使う設定になっている
+- 条件: [ramen-note] プロファイルの「役割とスキル」表の README 更新行が `seabat-skills:update-readme` であること。新しい「README」節に、トップの `README.md` と Claude 設定の説明書 `.claude/README.md` それぞれの管轄セクションと情報源、そして管轄外のセクション（概要、スクリーンショット等）が書かれていること。
+### AC-16 ramen-note に旧名が残っていない
+- 条件: [ramen-note] リポジトリ全体を `readme-updater` と `rule-updater` で検索して、1件も見つからないこと。ただし、当時の記録として残す過去の設計書2つ（`move-dev-flow-to-plugin.md`・`move-version-increment-to-plugin.md`）と、本件の設計書は検索の対象外です。
+### AC-17 ファイル編集時のリマインダが新しい案内になっている
+- 条件: [ramen-note] Claude Code で `.claude/` 配下のファイルを編集すると、`seabat-skills:update-readme` で README を更新するよう促すリマインダが出ること。`.claude/` 配下と `build.gradle.kts` 以外のファイルを編集したときは出ないこと。設定ファイル `.claude/settings.json` が JSON として正しく読めること。
+### AC-18 移行後も README が実態と一致し、管轄範囲が変わっていない
+- 条件: [ramen-note] seabat-skills 2.1.0 を入れた状態で `seabat-skills:update-readme` を実行すると、`README.md` と `.claude/README.md` の両方について「更新なし」と報告されること。これで、移行後の README が実態と一致していること、旧 `readme-updater` と同じ範囲を管轄していることを確かめます。
+### AC-19 commit 前チェックが新しいプラグイン版を求める
+- 条件: [ramen-note] commit 前に自動で動くチェック（`.githooks/pre-commit`）の必要プラグイン版（`REQUIRED_PLUGIN_VERSION`）が 2.1.0 で、その理由を書いたコメント行があること。（未決-6 の推奨案を前提にした条件）
+### AC-20 ramen-note の README に新しい名前が載っている
+- 条件: [ramen-note] トップの `README.md` の「AI 支援開発」章のエージェント表と、`.claude/README.md` のエージェント表に、`seabat-skills:doc-updater`（README 更新を含む役割）が載っていること。`.claude/README.md` のプラグインのスキル表に `seabat-skills:update-readme` が載り、ローカルのスキル表に readme-updater がないこと。
+### 未決-1 README 更新を誰が担当するか
+- 決めること: `/feature-workflow` の中で README の更新を、実装担当と反映担当（doc-updater）のどちらが、いつ行うか。
+- 選択肢:
+  - doc-updater にまとめる: 実装担当と、ルール反映スキル（`update-rules` の反映モード）から README 更新を外します。最終工程（工程 9）で、反映する提案がなくても doc-updater を起動し、ブランチの最終状態に対して README を1回だけ更新します。設計書の追加時（工程 2）には README を更新しません。そのかわり工程 9 で毎回エージェント（sonnet）を1体起動することになり、`update-rules` を単独で使ったときは README が更新されなくなります（ramen-note ではファイル編集時のリマインダで補えます）。
+  - 名前と呼び出し先だけを変える: 今と同じく、実装担当（実装時）と doc-updater（反映時）の両方が README を更新します。レビューで差し戻されるたびに実装担当が README を直し、doc-updater もまた直すので、更新が二重になります。README の変更が実装の commit に混ざります。
+- 推奨: doc-updater にまとめる
+- 理由: 要件の「doc-updater の中で update-readme を実行する」と、名前の意味に合うからです。もう一方の案では、更新が二重になり、commit も混ざります。
+### 未決-2 doc-updater から update-readme をどう呼ぶか
+- 決めること: doc-updater が README 更新スキルを、直接名指しして呼ぶか、プロファイルの設定を見て呼ぶか。
+- 選択肢:
+  - プロファイル経由で呼ぶ: 今と同じく、プロファイルの「役割とスキル」表の README 更新行に書かれたスキルを呼びます（ramen-note では `seabat-skills:update-readme` を設定します）。いつ更新するか（ramen-note では `.claude/` 配下か `build.gradle.kts` を変えたとき）もプロジェクトごとに決められ、独自の README スキルを持つプロジェクトもそれを使い続けられます。
+  - doc-updater の本文に直接書く: 常に `seabat-skills:update-readme` を呼びます。プロファイルに「README」節がないプロジェクトでは、毎回「止まった」という報告になります。
+- 推奨: プロファイル経由で呼ぶ
+- 理由: いつ更新するかはプロジェクトごとに違うので、プロファイルに残す必要があります。独自スキルを持つプロジェクトとの両立もできます。
+### 未決-3 ramen-note のファイル編集時リマインダ（PostToolUse Hook）をどうするか
+- 決めること: `.claude/` 配下や `build.gradle.kts` を編集したときに README 更新を促す ramen-note の仕組みを、どう扱うか。
+- 選択肢:
+  - 条件はそのままで文言だけ変える: 案内先を `seabat-skills:update-readme` にし、「/feature-workflow の中では工程 9 の doc-updater が行うので不要」と書き添えます。/feature-workflow の外で手作業で編集したときにも、リマインダが出続けます。
+  - プラグインに移す: 判定条件（`.claude/`・`build.gradle.kts`）は ramen-note 固有なのに、プラグインを入れたすべてのプロジェクトで働くようになります。
+  - 削除する: README の更新は、/feature-workflow の doc-updater と手動での依頼だけになります。手作業で編集したときに README の更新を忘れやすくなります。
+- 推奨: 条件はそのままで文言だけ変える
+- 理由: 手作業の編集にもリマインダが効くからです。書き添えは、実装担当がリマインダに従って README を直し、doc-updater と二重に更新するのを防ぐためです。
+### 未決-4 旧名（rule-updater・readme-updater）を残すか
+- 決めること: 改名・移行したあと、旧名のファイルを互換用に残すかどうか。
+- 選択肢:
+  - 完全に削除する: 旧名のファイルは残しません。参照している箇所は本件で同時に直します。
+  - 案内だけ残す: `rule-updater` の定義ファイルを残し、中身を「doc-updater を使ってください」という案内にします（readme-updater も同様）。誰も使わない定義が残り、スキル・エージェントの説明文が常に読み込まれて、その分のトークンを使い続けます。
+- 推奨: 完全に削除する
+- 理由: `rule-updater` を呼ぶのはプラグイン内の開発フロースキルだけで、利用者のプロファイルはエージェント名を参照していません。`readme-updater` は ramen-note のローカルスキルで、参照箇所は本件で直します。
+### 未決-5 seabat-skills の版をいくつにするか
+- 決めること: 今回の変更に付けるプラグインの版番号。
+- 選択肢:
+  - 2.1.0（マイナー版上げ）: 機能の追加として扱います。「README 更新が実装担当から doc-updater に移る」という挙動の変化は、README に書いて知らせます。
+  - 3.0.0（メジャー版上げ）: 互換性のない変更として扱います。利用者の設定や呼び出し名は変わらないのに、大きな変更に見えます。
+- 推奨: 2.1.0
+- 理由: 今回はスキルの追加と、プラグイン内部からしか呼ばれないエージェントの改名だけで、利用者のプロファイルや呼び出し名を変える必要はありません（README 節は update-readme を使うプロジェクトだけが追加すればよい）。前回 2.0.0 をメジャー版にしたのは、利用者の設定・呼び出し名が変わったためです。
+### 未決-6 ramen-note の commit 前チェックが求めるプラグイン版
+- 決めること: commit 前に自動で動くチェック（`.githooks/pre-commit`）が求める seabat-skills の最低版（`REQUIRED_PLUGIN_VERSION`）を上げるかどうか。
+- 選択肢:
+  - 2.1.0 に上げる: 理由のコメントを足します。2.1.0 未満のマシンでは、チェックが判定を返さなかったときに、更新を案内して commit が中止されます。
+  - 2.0.0 のまま: commit 前チェックが使うレビュースキルは変わらないので、古い版のマシンでも update-readme と無関係な commit は中止されません。そのかわり、古い版のまま /feature-workflow を使うと、工程 9 で README 更新スキルが見つかりません。
+- 推奨: 2.1.0 に上げる
+- 理由: 過去の前例（1.5.0・2.0.0）では、「このリポジトリが使うスキルを含む版」に上げてきました。ramen-note はプロファイルで update-readme を前提にするので、それに合わせます。
+### 未決-7 seabat-skills のブランチ名とマージの順序
+- 決めること: seabat-skills 側の作業ブランチ名と、2つのリポジトリの PR をどちらから先にマージするか。
+- 選択肢:
+  - `migrate-update-readme`、seabat-skills を先にマージ: seabat-skills の過去の前例（`rename-skills-verb-first`・`version-increment`）に合わせて、`feature/` を付けない短い名前にします。seabat-skills の PR を先に main に入れてから、ramen-note の PR をマージします。
+  - ramen-note と同じ `feature/migrate-update-readme-skill`: 2つのリポジトリでブランチ名がそろいますが、seabat-skills の前例とは形が変わります。
+- 推奨: `migrate-update-readme`、seabat-skills を先にマージ
+- 理由: seabat-skills には Git Flow（develop ブランチ）がなく、main 向けの短いブランチ名が前例です。ramen-note は 2.1.0 の update-readme と必要版の引き上げを前提にするので、プラグインを先に main に入れておく必要があります。
+<!-- /user-report -->
