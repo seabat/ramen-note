@@ -781,3 +781,11 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 - 原因: 2つのリポジトリの変更が対になっていて、マージの順序がどこにも書かれていないこと
 - 直すと: PR 本文にマージの順序（seabat-skills を先にマージ・公開してから ramen-note）を書き、マージする人が順序を守れるようになります。前回からの持ち越しで、PR を作るときに対応する予定です
 <!-- /user-report -->
+
+
+### 設計の承認（AC-17 の修正、2026-12-07。工程 9 で反映した Hook の判定の変更に合わせる）
+
+<!-- user-report:design -->
+### AC-17 ファイル編集時のリマインダが新しい案内になり、README に関係するファイルでだけ出る
+- 条件: Claude Code で、リポジトリ内のファイルのうち、プロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節の「パス」行に当たるファイルを編集すると、`seabat-skills:update-readme` で README を更新するよう促すリマインダが表示される。当たらないファイルやリポジトリ外のファイルを編集しても表示されない。表示される例は `.claude/rules/*.md`・`.claude/settings.json`・`.githooks/pre-commit`・`gradle.properties`・`app/build.gradle.kts`。表示されない例は `.claude/skills/regression-test-runner/test-case.md`・`.claude/README.md`・`src/a.kt`・リポジトリ外の `.claude/` 配下のファイル。あわせて、`.claude/settings.json` が JSON として読めることを確かめる。[端末]
+<!-- /user-report -->
