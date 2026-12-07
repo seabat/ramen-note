@@ -760,3 +760,13 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 - AT-18 の 2): 「README 更新」行がないとき README を commit しない動作は期待どおり。報告が決まった文言「未実施（プロファイル未定義）」にならないことがある点は、既知の制約として合格とした
 - AT-17・AT-18 で doc-updater が commit に `FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` を付ける点: doc-updater の定義どおり（プロファイルの /feature-workflow 用の環境変数を付ける）
 - commit 列: この内容で確定した
+
+
+### ルール・スキル更新の提案（doc-updater、工程 9、2026-12-07）
+
+<!-- user-report:proposal -->
+### 提案-1 CLAUDE.md の「自動起動するスキル」の条件を新しい判定に合わせる
+- 対象: /Users/ryouta/Dev/KMP/ramen-note/.claude/CLAUDE.md（区分: 承認要）
+- 変更内容: 「自動起動するスキル」節の「`.claude/` 配下（skills / settings.json 等）または `build.gradle.kts` を変更したら」を、「`.claude/feature-workflow.md` の「README 更新のきっかけ」節のパスのファイルを変更したら」に置き換える
+- 理由: README 更新を促す Hook の判定を、プロファイルの「README 更新のきっかけ」節のパスに変えました。そのため CLAUDE.md の旧条件（`.claude/` 配下すべて）のままだと、Hook の実際の動きと食い違います。たとえばリグレッションの記録（`.claude/skills/regression-test-runner/test-case.md`）を変えても Hook は案内を出さないのに、CLAUDE.md を読んだ人や Claude は「`.claude/` 配下だから README を更新する」と受け取ります。逆に `gradle.properties` を変えると Hook は案内を出しますが、CLAUDE.md の旧条件には書かれていません。
+<!-- /user-report -->
