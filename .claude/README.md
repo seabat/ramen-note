@@ -86,7 +86,7 @@ pre-commit のルール検査もこのプラグインを使うため、**開発�
 | `seabat-skills:write-unit-tests` | 既存テストの書き方を読み取って合わせ、受け入れ条件（`[単体]`）と差分から単体テストを追加し、受け入れ条件との対応表を作る |
 | `seabat-skills:verify-acceptance` | 受け入れ条件から受け入れテストケース（目的・手順・期待）を作成し（`create`）、操作スキルを使って端末で実行・記録する（`run`）。テストデータには `[test]` 接頭辞を付け、終了時にそれだけを削除する |
 | `seabat-skills:update-rules` | 開発中に得た知見をルール・スキルへの更新提案としてまとめ（`propose`）、承認された提案を既存の書式に合わせて反映し、別 commit にする（`apply`）。プラグインのスキル・エージェントへの提案は反映せず、seabat-skills 側で別途対応する |
-| `seabat-skills:update-readme` | プロファイルの「README」節に定義された README ごとの管轄セクションと情報源（ramen-note では `README.md` の技術スタック・開発環境・AI 支援開発、`.claude/README.md` の設定の説明）を読み、ずれている箇所だけを直す。`.claude/` 配下・`build.gradle.kts` を変えたとき（PostToolUse Hook のリマインダ）や依頼されたときに使う。`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が `--no-confirm` で呼ぶ（ramen-note のローカルの README 更新スキルを一般化して移行） |
+| `seabat-skills:update-readme` | プロファイルの「README」節に定義された README ごとの管轄セクションと情報源（ramen-note では `README.md` の技術スタック・開発環境・AI 支援開発、`.claude/README.md` の設定の説明）を読み、ずれている箇所だけを直す。プロファイルの「README 更新のきっかけ」節のパスのファイルを変えたとき（PostToolUse Hook のリマインダ）や依頼されたときに使う。`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が `--no-confirm` で呼ぶ（ramen-note のローカルの README 更新スキルを一般化して移行） |
 | `seabat-skills:review-rules` | `.claude/rules/` 配下の全ルールに現在の差分が準拠しているかを、各ルールの「判定基準」節に従ってレビューする（判定は差分の追加・変更行のみ。必須は FAIL、推奨は WARN）。指摘・修正案の提示のみ行う。`git commit` 時は pre-commit フックから自動実行され、`seabat-skills:code-reviewer` からも呼ばれる（判定基準は前述） |
 | `seabat-skills:create-feature-branch`・`commit-changes`・`create-pr` | feature ブランチの作成・変更のまとまりごとの commit・PR 作成（`/feature-workflow` から使う）。commit メッセージの形式は `commit-changes` が `.claude/rules/commit.md`（commit ルール）から決め、ルールにない事項はリポジトリの前例に合わせる |
 | `/seabat-skills:increment-app-version` | Android・iOS のアプリバージョンを同じ値に更新し、対象ファイルだけを commit する（必要なプラグインの版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION`。ramen-note の `.claude/skills/version-increment` を一般化して移行）。対象（`androidApp/build.gradle.kts` の `versionCode` / `versionName`、`project.pbxproj` の `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`）はプロジェクトから自動検出し、対象ファイルにあるバージョンの記載はすべて同じ値に揃える。引数なしならマイナー +1 案を提示。commit は `.claude/rules/commit.md` の例外に従い件名1行の「バージョンを X.Y.Z (N) に更新」になる。push・PR は行わない。バージョン更新の依頼か `/release-prep` から起動する（バージョン更新を求められていない作業の途中では起動しない） |
@@ -121,7 +121,7 @@ UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.cl
 |--------------------------|-----------------------------------------------------------------------------------------------|
 | `Edit` / `Write` 前      | `local.properties`・`google-services.json`・`.env` への変更をブロック |
 | `Bash` 前（危険コマンド）| `push --force`・`reset --hard`・`clean -fd`・`rm -rf /` をブロック                           |
-| `Edit` / `Write` 後      | `.claude/` 配下 または `build.gradle.kts` を変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
+| `Edit` / `Write` 後      | プロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
 これとは別に、`git commit` 実行時には git 標準の pre-commit フックが ktlint 整形と
