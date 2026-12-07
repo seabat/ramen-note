@@ -63,7 +63,7 @@
 | AC-14 | [ramen-note] `.claude/skills/readme-updater/` が存在せず、ramen-note のセッションのスキル一覧に `readme-updater` が出ない | [端末] |
 | AC-15 | [ramen-note] プロファイルの「役割とスキル」の README 更新行が `seabat-skills:update-readme` で、「README」節に `README.md` と `.claude/README.md` の管轄セクション・情報源と、管轄外のセクション（概要・スクリーンショット等）が書かれている | [端末] |
 | AC-16 | [ramen-note] 過去の作業記録の設計書2つ（2. スコープ外）と本設計書を除くリポジトリ内を `readme-updater` と `rule-updater` で検索すると、該当が0件である | [端末] |
-| AC-17 | [ramen-note] Claude Code で `.claude/` 配下のファイルを編集すると `seabat-skills:update-readme` での README 更新を促すリマインダが表示され、`.claude/` 配下・`build.gradle.kts` 以外のファイルの編集では表示されない。`.claude/settings.json` は JSON として読める | [端末] |
+| AC-17 | [ramen-note] Claude Code でプロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節の「パス」行に当たるリポジトリ内のファイルを編集すると `seabat-skills:update-readme` での README 更新を促すリマインダが表示され、当たらないファイル・リポジトリ外のファイルの編集では表示されない（表示される例: `.claude/rules/*.md`・`.claude/settings.json`・`.githooks/pre-commit`・`gradle.properties`・`app/build.gradle.kts`。表示されない例: `.claude/skills/regression-test-runner/test-case.md`・`.claude/README.md`・`src/a.kt`・リポジトリ外の `.claude/` 配下）。`.claude/settings.json` は JSON として読める | [端末] |
 | AC-18 | [ramen-note] seabat-skills 2.1.0 を導入した状態で `seabat-skills:update-readme` を実行すると、`README.md`・`.claude/README.md` について「更新なし」と報告される（移行後の README が実態と一致し、移行前の readme-updater と同じ範囲を管轄している） | [端末] |
 | AC-19 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.1.0 で、その理由のコメント行がある | [端末] |
 | AC-20 | [ramen-note] `README.md` の「AI 支援開発」章と `.claude/README.md` のエージェント表に `seabat-skills:doc-updater`（README 更新を含む役割）が載り、`.claude/README.md` のプラグインのスキル表に `seabat-skills:update-readme` が載っている。ローカルのスキル表には readme-updater がない | [端末] |
