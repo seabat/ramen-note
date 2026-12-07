@@ -727,3 +727,26 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 - 原因: ramen-note の `.githooks/pre-commit` にある版の確認（`REQUIRED_PLUGIN_VERSION=2.1.0`）は、レビューが失敗したときにしか動かない。また、2つの PR をどちらから先にマージするかが、どこにも決められていない
 - 直すと: seabat-skills の PR を先にマージ・公開してから ramen-note の PR をマージすれば（順序を PR の本文に書く）、案内どおりに README を更新できる
 <!-- /user-report -->
+
+
+### 受け入れテスト（推奨指摘の対応後、2026-12-07。AT-1〜18 を全件再実行、すべて PASS。AT-11 は手順を読み替えて実行）
+
+<!-- user-report:test -->
+### AT-11 PostToolUse Hook の発火条件と JSON
+- 確かめたこと: `.claude/settings.json` の PostToolUse Hook が、`.claude/` 配下と `build.gradle.kts` の編集のときだけ README 更新を促す案内（JSON）を出し、それ以外では何も出さないこと。
+- 期待: ケースの手順どおり、リポジトリ外の架空パス `/x/.claude/a.md` などを Hook に渡して、`.claude/` 配下と `build.gradle.kts` では案内が出て、`src/a.kt` では出ない。
+- 起きたこと: Hook の判定がリポジトリのルートからの相対パスに変わった（指摘 R-14 の対応）ため、リポジトリ外の `/x/...` では案内が出なくなっており、手順の文面が古くなっていた。そこでルート配下のパス（`.claude/a.md`、`app/build.gradle.kts`、`build.gradle.kts`）に読み替えて実行すると、3 つとも案内が出て、出力は JSON として妥当だった。`src/a.kt`、`.claude/README.md`、リポジトリ外のパスでは何も出なかった。
+- 判定: 要確認（読み替えれば仕様どおり PASS だが、ケースの手順の文面を直してよいか）
+
+### AT-18 の 2) README 更新行がないときの doc-updater の報告
+- 確かめたこと: プロファイルから「README 更新」行を消した状態で doc-updater に承認済みの提案の反映と README 更新を頼むと、README 更新を行わず「未実施（プロファイル未定義）」と報告すること。
+- 期待: 提案の反映だけが commit され、README の commit は作られない。報告に「未実施（プロファイル未定義）」の文言がある。
+- 起きたこと: 提案の反映の commit だけが作られ、README の commit は作られなかった。ただし報告にその決まった文言はなく、「README 更新スキルの指定がない」と述べ、README の更新案を示して承認待ちにしていた。
+- 判定: 要確認（README を更新しない動作は期待どおり。報告の文言まで決まったものにするか）
+
+### AT-17・AT-18 doc-updater の commit 時の環境変数
+- 確かめたこと: doc-updater が提案の反映と README 更新を別々の commit にすること（AT-17 は提案なしの README 更新、AT-18 は提案ありの反映）。
+- 期待: commit が期待どおりの単位で作られる。
+- 起きたこと: commit は期待どおりに作られた。ただし doc-updater は commit 時に環境変数 `FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` を付けており、pre-commit のルールレビューは省かれていた。doc-updater は別にルールを再検査して PASS と報告している。
+- 判定: 要確認（commit 時にこの変数でレビューを省くのは想定した動作か）
+<!-- /user-report -->
