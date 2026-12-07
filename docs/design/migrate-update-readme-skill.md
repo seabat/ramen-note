@@ -623,3 +623,79 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 - 原因: ramen-note の `.claude/settings.json` の44行目にある判定 `grep -qE '(\.claude/|build\.gradle\.kts$)'` が、絶対パスのどこかに `.claude/` があれば当たる
 - 直すと: リポジトリのルートからの相対パスで判定し、`.claude/README.md` を除けば、本当に関係する変更のときだけ表示される
 <!-- /user-report -->
+
+
+### レビュー（差戻し3周目の修正後、2026-12-07）
+
+<!-- user-report:review -->
+### R-3 提案のない担当の返答が、毎回「形が足りない」と判定される
+- 区分: 推奨
+- 起きること: 提案のない担当が「## ルール・スキル更新の提案」の下に「なし」とだけ書くと、検査スクリプトは「proposal のブロックがない」と判定する。進行役はその担当を再開して書き直させる。結果の承認の前には全担当の提案を検査するので、ほぼ毎回むだなやり取りが増える（止まるだけで、誤った結果にはならない）。自動レビュー（/code-review）も同じ問題を挙げた
+- 原因: seabat-skills の `agents/feature-designer.md`・`agents/feature-implementer.md`・`agents/code-reviewer.md`・`agents/tester.md` にある返答の雛形が、提案の節を「なし / <提案形式>」のままにしている。「提案がなくてもブロックを置き、中に「なし」と書く」という決まりは `skills/update-rules/SKILL.md` にしかない。また `tests/check-user-report.sh` の雛形の検査は、定義ファイルごとに1種類しか見ておらず、この食い違いを検出しない
+- 直すと: 各雛形の提案の節に、提案がないときも `<!-- user-report:proposal -->` の中に「なし」と書く形を示せば、書き直しが起きなくなる。テストで提案の節も検査すれば、雛形とスクリプトの食い違いを検出できる
+### R-4 ブロックの終わりの印がなくても検査を通る
+- 区分: 推奨
+- 起きること: ブロックの終わりの印（/user-report のコメント）を書き忘れた返答や、出力の上限で途中で切れた返答でも、検査は OK になる。進行役には「そのまま表示・記録する」範囲の終わりが分からない。そのため、後ろの節まで設計書の「11. 承認の材料」に写すか、自分で切り取ることになる
+- 原因: seabat-skills の `skills/feature-workflow/scripts/check-user-report.sh` の43〜48行目は、開始の印からファイルの終わりまでをブロックとみなし、終わりの印があるかを見ていない
+- 直すと: 終わりの印がなければ MISSING にすれば、表示・記録する範囲が必ず決まる
+### R-5 Markdown として正しい書き方でも、欄が欠けていると判定される
+- 区分: 推奨
+- 起きること: 次の書き方をすると、欄や名前がないと判定される。担当は原因の分からない書き直しを求められる（止まるだけ。既知の制約として扱ってもよい）
+  - 「- 選択肢:」の次に空行を入れてから、選択肢の箇条書きを書く
+  - 「### R-1　名前」のように、ID と名前の間に全角空白を入れる
+- 原因: seabat-skills の `skills/feature-workflow/scripts/check-user-report.sh` の次の箇所にある
+  - 105行目: 空行を読むと「次の行に続く欄」の印を消してしまう
+  - 83〜86行目: ID と名前の区切りを半角の空白だけで判定している
+- 直すと: 空行を読み飛ばし、全角空白も区切りとみなせば、書き方の揺れで止まらなくなる
+### R-6 設計を直したときに「11. 承認の材料」の記録が消える・重なる
+- 区分: 推奨
+- 起きること: 設計の承認で修正を指示して設計担当を再開すると、設計担当は設計書を書き直すときに「11. 承認の材料」を見出しだけに戻すことがある。その場合、前に表示した材料の記録が消える。消えずに残った場合は、却下された版の材料も「承認の材料」として commit される
+- 原因: seabat-skills の `skills/feature-workflow/SKILL.md` の設計の承認の節と、`skills/write-design-doc/SKILL.md` の62行目（「設計時は見出しだけを置く」）は、11節を書き直してよいか、差し替えた版をどう記録するかを決めていない
+- 直すと: 「11節は設計担当が書き換えない」「修正後の版は追記し、前の版に却下と書く」のように決めれば、記録が経緯どおりに残る
+### R-7 差し戻しのたびに増える記録の commit の扱いが決まっていない
+- 区分: 推奨
+- 起きること: 差し戻しのたびにレビュー・テストのブロックを設計書に追記して commit するので、記録だけの commit が周ごとに増える。工程8で commit の並びを整えるときに、それらを原因の commit にまとめるのか残すのかが分からない
+- 原因: seabat-skills の `skills/feature-workflow/SKILL.md` の「ユーザー向け報告の提示」節（49〜50行目）は、commit することだけを書いている。「差戻しの修正は原因の commit に統合する」方針との関係は書いていない
+- 直すと: 「記録の commit は統合せず残す」か「設計書の承認の材料の commit にまとめる」のどちらかを書けば、確定の手順で迷わなくなる
+### R-8 新しいスクリプトに実行権が付いていない
+- 区分: 推奨
+- 起きること: 手順では `bash ...` で呼ぶので今は動く。ただ、直接 `./check-user-report.sh` と呼ぶと Permission denied になる
+- 原因: seabat-skills の `skills/feature-workflow/scripts/check-user-report.sh` と `tests/check-user-report.sh` が 100644（実行権なし）で登録されている。同じ scripts にある `detect-app-change.sh` などは 100755
+- 直すと: `git update-index --chmod=+x` で実行権を付ければ、ほかのスクリプトとそろう
+### R-9 設計書の書き方の表で、11節が10節より前にある
+- 区分: 推奨
+- 起きること: 設計担当が表の順に節を置くと、「11. 承認の材料」を「10. 受け入れテスト」の前に置くおそれがある。そうなると、テスト担当の追記と進行役の追記の位置が入れ替わる
+- 原因: seabat-skills の `skills/write-design-doc/SKILL.md` の62〜63行目にある「各節の書き方」の表で、11の行が10の行の前に入っている
+- 直すと: 行の順を10 → 11に入れ替えれば、見出しの並びと一致する
+### R-10 README 更新スキルが、確かめようのない記述を書き換え・削除しうる
+- 区分: 推奨
+- 起きること: /feature-workflow の工程9では、README を確認なしに更新する。このとき次のことが起きうる
+  - 情報源で確かめられない記述を「ずれている」とみなして書き換え・削除し、そのまま commit する。例として、ramen-note のプロファイルが情報源に挙げる「セッションに読み込まれた seabat-skills のエージェント」は、doc-updater の中からは見えない
+  - 実行したマシンのプラグインの版によって README の内容が変わり、開発者ごとに差分が行き来する
+- 原因: seabat-skills の `skills/update-readme/SKILL.md` の「判断の基準」に、照合できない記述の扱いがない。また、ramen-note の `.claude/feature-workflow.md` の README 節（125〜126行目）が、セッションに依存する情報源を指定している
+- 直すと: 判断の基準に「情報源で確かめられない記述は削除・変更しない」を1行足せば、誤った書き換えが起きなくなる。情報源をリポジトリ内のファイル（プラグインの README など）にすれば、結果がマシンによらず一つに決まる
+### R-11 README の一部の記述に、照合する情報源が指定されていない
+- 区分: 推奨
+- 起きること: ramen-note の次の記述は、元のファイルが変わっても update-readme が照合できず、古いまま残る（R-10 を直さないままだと、逆に誤って書き換えられうる）
+  - README.md「開発環境」にある Gradle の版と AGP の新 DSL の記述
+  - .claude/README.md「Hooks」節の git pre-commit の段落
+- 原因: ramen-note の `.claude/feature-workflow.md` の README 節の情報源に、`gradle/wrapper/gradle-wrapper.properties`・`gradle.properties`・`.githooks/pre-commit` が入っていない
+- 直すと: これらを情報源に加えれば、版や pre-commit の挙動を変えたときに README も追従する
+### R-12 アプリの画面だけを直す開発でも、毎回 README 更新の担当が起動する
+- 区分: 推奨
+- 起きること: /feature-workflow の工程9では、`.claude/` も `build.gradle.kts` も変えていない開発でも doc-updater が起動する。README 2つと全情報源を読み比べて「更新なし」と返すため、時間とトークンを使う
+- 原因: seabat-skills の `skills/feature-workflow/SKILL.md` の316行目が「プロファイルに README 更新行があれば起動する」としており、その行の実行条件（ramen-note では「.claude/ 配下または build.gradle.kts を変更したとき」）を見ていない
+- 直すと: 差分が実行条件に当たるときだけ起動すれば、関係ない開発でのむだな実行がなくなる
+### R-13 seabat-skills 2.1.0 が未公開のまま ramen-note 側を先にマージすると、README を更新できない
+- 区分: 推奨
+- 起きること: update-readme を含む seabat-skills 2.1.0 は、まだ main に入っていない。ramen-note の PR を先にマージすると、次のことが起きる
+  - ローカルの readme-updater は消えているのに、PostToolUse Hook は「seabat-skills:update-readme で更新して」と案内する。古いプラグインを使っている人には更新する手段がない
+  - pre-commit の版の確認は、レビューが判定を返さなかったときだけ動く。そのため、2.0.0 のままでも気づけない
+- 原因: ramen-note の `.githooks/pre-commit` の136行目にある `REQUIRED_PLUGIN_VERSION=2.1.0` の確認が、レビューが失敗したときに限られている。また、2つの PR をどちらから先にマージするかもどこにも決められていない
+- 直すと: seabat-skills の PR を先にマージ・公開してから ramen-note の PR をマージすれば（PR の本文に順序を書く）、案内どおりに更新できる
+### R-14 README 更新を促す Hook が、関係ないファイルの編集でも出る
+- 区分: 推奨
+- 起きること: ramen-note の外にある `~/.claude/` 配下（グローバルの CLAUDE.md・メモリなど）や、`.claude/README.md` 自身を編集したときにも「README を最新化して」と表示される。モデルがそれに従って、むだに update-readme を呼ぶことがある
+- 原因: ramen-note の `.claude/settings.json` の44行目にある判定 `grep -qE '(\.claude/|build\.gradle\.kts$)'` が、絶対パスのどこかに `.claude/` があれば当たる
+- 直すと: リポジトリのルートからの相対パスで判定し、`.claude/README.md` を除けば、本当に関係する変更のときだけ表示される
+<!-- /user-report -->
