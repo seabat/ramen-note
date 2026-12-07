@@ -699,3 +699,10 @@ ramen-note（`--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 - 原因: ramen-note の `.claude/settings.json` の44行目にある判定 `grep -qE '(\.claude/|build\.gradle\.kts$)'` が、絶対パスのどこかに `.claude/` があれば当たる
 - 直すと: リポジトリのルートからの相対パスで判定し、`.claude/README.md` を除けば、本当に関係する変更のときだけ表示される
 <!-- /user-report -->
+
+
+### 受け入れテスト（差戻し3周目の修正後、2026-12-07。AT-1〜13・17・18 を再実行、14〜16 は引き継ぎ。すべて PASS）
+
+<!-- user-report:test -->
+なし
+<!-- /user-report -->
