@@ -70,6 +70,11 @@ android {
     }
 }
 
+// リリースビルド（bundleRelease / assembleRelease）の前に API キーの有無を確認する（詳細は sharedLogic の verifyApiKeys）
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(":sharedLogic:verifyApiKeys")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11

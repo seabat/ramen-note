@@ -35,7 +35,8 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
 | 掲載情報・画像 | 上げない（`skip_upload_metadata` / `skip_upload_images` / `skip_upload_screenshots`） | Play Console で手入力している掲載情報を上書きしないため。`supply` の既定は「上げる」なので注意 |
 | マッピング | 何もしない | AAB にマッピングが含まれるため Play 側は自動で読める。Crashlytics へはビルド時に Crashlytics の Gradle プラグインが送る |
 | 確認 | ビルドのみ（テスト・lint は行わない） | テストと lint はマージ前（pre-commit・`/feature-workflow`）で担保している |
-| API キー | Secrets から `local.properties` を作る | `.claude/rules/secrets.md` の `local.properties` → `generateBuildSecrets` の流れを変えないため。`generateBuildSecrets` はキーがなくても空文字で成功してしまうので、ワークフロー側で空を検出する |
+| API キー | Secrets から `local.properties` を作る | `.claude/rules/secrets.md` の `local.properties` → `generateBuildSecrets` の流れを変えないため。`generateBuildSecrets` はキーがなくても空文字で成功してしまうので、ワークフロー側で空を検出する（どの Secret が足りないかを Gradle より先に示すため） |
+| API キーの空チェック（Gradle） | リリースビルドの前に `:sharedLogic:verifyApiKeys` でキーの有無を確かめ、空なら失敗させる。Android は `preReleaseBuild`、iOS は Xcode の `Release` 構成の `embedAndSignAppleFrameworkForXcode` から呼ぶ | 手元のリリースビルド（Android Studio の署名付きビルド・Xcode の Archive）でも、キーが空のアプリを作れないようにするため。clone し直して `local.properties` からキーが消えたまま気づかなかった事例がある。デバッグビルドとテストはキーなしで動くよう、リリースだけを止める |
 | Action の固定 | 第三者（`ruby/setup-ruby`）はコミット SHA、GitHub 公式はタグ | 同じジョブで Secrets を使うため、タグの付け替えによる改ざんを防ぐ |
 | ツール | fastlane | 将来 iOS（App Store Connect）も同じ Fastfile で自動化するため |
 | Play の JSON とビルドの分離 | lane の最初で `PLAY_SERVICE_ACCOUNT_JSON` を環境変数から消してから Gradle を実行する | Gradle の子プロセスは環境変数を受け継ぐため、残すとビルド中に動く第三者のプラグイン・KSP プロセッサが署名鍵と JSON の両方を読める。両方そろうと悪意のあるビルドを Play へ上げられる |

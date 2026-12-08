@@ -41,6 +41,31 @@ val generateBuildSecrets by tasks.registering {
     }
 }
 
+// リリースビルドで API キーが空のまま配布されるのを防ぐ確認。
+// generateBuildSecrets はキーがなくても空文字で成功し（デバッグビルド・テストをキーなしで動かすため）、
+// 実行時に API が失敗して初めて気づくことになるため、リリースビルドの前にだけこのタスクで止める。
+// 呼び出し元: androidApp の preReleaseBuild、sharedUI の embedAndSignAppleFrameworkForXcode（Xcode の Release 構成）
+val requiredApiKeys = listOf("UNSPLASH_ACCESS_KEY", "GOOGLE_MAPS_API_KEY")
+val verifyApiKeys by tasks.registering {
+    description = "local.properties に API キーが設定されているかを確認する（リリースビルドの前に実行）"
+    val localPropertiesFile = rootProject.file("local.properties")
+    val keyNames = requiredApiKeys
+
+    doLast {
+        val props = Properties()
+        if (localPropertiesFile.exists()) {
+            localPropertiesFile.inputStream().use { props.load(it) }
+        }
+        val missing = keyNames.filter { props.getProperty(it).isNullOrBlank() }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "リリースビルドに必要な API キーが local.properties にありません: ${missing.joinToString()}。" +
+                    "README の「Unsplash API の設定」「Google Maps API の設定」を参照して設定してください"
+            )
+        }
+    }
+}
+
 kotlin {
     android {
         namespace = "dev.seabat.ramennote.sharedlogic"
