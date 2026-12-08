@@ -3,6 +3,9 @@
 - `local.properties` に機密値を定義（`.gitignore` 済み）
 - `sharedLogic/build.gradle.kts` の `generateBuildSecrets` タスクが `BuildSecrets.kt` を自動生成
 - commonMain から `BuildSecrets.UNSPLASH_ACCESS_KEY` などで参照
+- `generateBuildSecrets` はキーがなくても空文字で成功する（デバッグビルド・テストをキーなしで動かすため）。
+  リリースビルド（Android の `preReleaseBuild`、Xcode の Release 構成）の前は `sharedLogic` の `verifyApiKeys` が
+  キーの有無を確認して止める。**新しいキーを足すときは `sharedLogic/build.gradle.kts` の `requiredApiKeys` にも加える**
 - `local.properties`・`google-services.json`・`.env` への Claude Code からの編集は Hooks によりブロックされる
 
 ---

@@ -32,3 +32,8 @@ node_modules/
 # 以外はすべて追跡する
 .claude/settings.local.json
 .claude/skills/regression-test-runner/screenshots/
+
+# fastlane（リリース自動化）: lane が metadata/release-notes/ から生成するノートと実行時の出力
+fastlane/metadata/android/*/changelogs/
+fastlane/report.xml
+fastlane/test_output/

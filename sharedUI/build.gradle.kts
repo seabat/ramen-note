@@ -76,3 +76,11 @@ kotlin {
         }
     }
 }
+
+// Xcode の Release 構成（Archive を含む）でフレームワークを作る前に API キーの有無を確認する
+// （詳細は sharedLogic の verifyApiKeys。CONFIGURATION は Xcode のビルドフェーズが渡す環境変数）
+if (providers.environmentVariable("CONFIGURATION").orNull == "Release") {
+    tasks.matching { it.name == "embedAndSignAppleFrameworkForXcode" }.configureEach {
+        dependsOn(":sharedLogic:verifyApiKeys")
+    }
+}
