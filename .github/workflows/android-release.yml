@@ -1,6 +1,6 @@
 # release ブランチへのマージで、リリース AAB を Google Play の内部テストトラックへアップロードする。
 # 製品版への昇格は Play Console で手動で行う。
-# 設計の理由と初回設定（Secrets・Environment・Ruleset 等）は docs/android-release-automation.md を参照
+# 設計の理由と初回設定（Secrets・Environment・Ruleset 等）は docs/release-automation.md を参照
 name: Android リリース（Play 内部テスト）
 
 on:

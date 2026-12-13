@@ -234,12 +234,15 @@ Windows:
 1. Xcode で `/iosApp` ディレクトリを開く
 2. Xcode から実行するか、IDE の実行設定を使用
 
-### Google Play へのリリース（Android）
+### ストアへのリリース
 
-`release` ブランチへ PR をマージすると、GitHub Actions が fastlane でリリース AAB をビルドし、
-Google Play の内部テストトラックへアップロードします（製品版への昇格は Play Console で手動）。
-初回の設定（サービスアカウント・Secrets・Environment・Ruleset）と設計の理由は
-[`docs/android-release-automation.md`](./docs/android-release-automation.md) を参照してください。
+`release` ブランチへ PR をマージすると、GitHub Actions が fastlane でリリースビルドを作り、各ストアの内部テストへ配信します。
+
+- Android: リリース AAB を Google Play の内部テストトラックへアップロードします（製品版への昇格は Play Console で手動）
+- iOS: リリースビルドを App Store Connect へアップロードし、TestFlight の内部テストグループへ配信します（審査への提出は App Store Connect で手動）
+
+初回の設定（Secrets・Environment・Ruleset・証明書等）と設計の理由は
+[`docs/release-automation.md`](./docs/release-automation.md) を参照してください。
 
 ### テスト
 
