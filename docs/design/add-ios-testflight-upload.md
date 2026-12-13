@@ -15,8 +15,11 @@
 ### スコープ
 
 - `.github/workflows/ios-release.yml` の新設（`release` への push、Environment `app-store-connect`、macOS ランナー）
-- `fastlane/Fastfile` に `platform :ios` の lane `internal` を追加（事前チェック → 署名の切替 → ビルド → dSYM 送信 → アップロードと配信）
+- `fastlane/Fastfile` に `platform :ios` の lane `internal` を追加（事前チェック → 署名の切替 → ビルド → アップロードと配信 → dSYM 送信）
 - lane の事前チェックに使う関数を `fastlane/release_helpers.rb` に分け、既存の `store_release_notes` / `android_version` も移す
+  （`store_release_notes` の見出しの判定を「`#` の並び + 空白」に改める。結果の承認の R-8）
+- `local.properties` の作成を、Android と iOS のワークフローで共通の composite action `.github/actions/write-local-properties/action.yml`
+  にまとめ、`android-release.yml` もこれを使うように変える（結果の承認の R-5）
 - `fastlane/Appfile` に iOS の `app_identifier` / `team_id` を追加
 - `.xcode-version` の新設（CI で使う Xcode のバージョン）
 - `iosApp/iosApp/Info.plist` に `ITSAppUsesNonExemptEncryption = NO`（`<false/>`）を追加
@@ -50,18 +53,18 @@ App Store Connect へ実際に上げる確認はこのブランチではでき�
 | AC-1 | `bundle exec fastlane lanes` の一覧に `ios internal` と `android internal` の両方が表示され、`ios internal` の説明に「TestFlight の内部テスト」が含まれる | [端末] |
 | AC-2 | iOS のバージョン読み取り関数が、現在の `project.pbxproj` から `1.4.1` / `24` を返す。`iosApp` ターゲットの Debug と Release で `MARKETING_VERSION` または `CURRENT_PROJECT_VERSION` が食い違う pbxproj（一時コピー）を渡すと、両方の値を示すエラーで止まる | [端末] |
 | AC-3 | iOS のバージョンと Android の `versionName` / `versionCode` が一致しないとき、両方の値を示すエラーで止まる。一致するときは止まらない | [端末] |
-| AC-4 | TestFlight の既存の最大ビルド番号が今回の `CURRENT_PROJECT_VERSION` 以上のとき、エラーで止まり、そのメッセージに「アップロード済みなら App Store Connect でテスト内容の入力と内部テストグループへの配信を手で行う」旨が含まれる。既存の番号が今回より小さいとき、またはそのバージョンのビルドがまだないときは止まらない | [端末] |
+| AC-4 | TestFlight のそのバージョンの直近の（最後にアップロードした）ビルド番号が今回の `CURRENT_PROJECT_VERSION` 以上のとき、エラーで止まり、そのメッセージに「アップロード済みなら App Store Connect でテスト内容の入力と内部テストグループへの配信を手で行う」旨が含まれる。直近の番号が今回より小さいとき、またはそのバージョンのビルドがまだない（直近の番号を 0 として渡す）ときは止まらない | [端末] |
 | AC-5 | TestFlight のテスト内容を作る関数が、`metadata/release-notes/<version>.md` の「App Store / Google Play 掲載文」節の本文を返す。ファイルがない・節がない・節が空・4000 バイト（UTF-8）を超える場合は、それぞれ理由を示すエラーで止まる（4000 バイトちょうどは止まらない） | [端末] |
 | AC-6 | `ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_P8` / `IOS_PROFILE_NAME` のいずれかが空のまま `bundle exec fastlane ios internal` を実行すると、欠けている変数名を示すエラーで、ビルドも App Store Connect への通信も行わずに止まる | [端末] |
 | AC-7 | `ios internal` の lane が API キーの環境変数を読み取った後に起動する子プロセス（`xcodebuild` とそこから呼ばれる Gradle）の環境変数に、`ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_P8` が含まれない。ビルド中（`build_app` の実行中）は API キーの内容がファイルに書き出されない（注: `upload_to_testflight` はアップロードの間だけ `.p8` を所有者のみ読める一時ファイルに書き出し、終了時に消す。fastlane の仕組み上避けられないため、この条件の対象外とする） | [端末] |
 | AC-8 | 署名を手動に切り替える処理の中では、`xcodebuild -showBuildSettings` の `iosApp` ターゲットの Release 構成が `CODE_SIGN_STYLE = Manual`・`CODE_SIGN_IDENTITY = Apple Distribution`・指定したプロファイル名になり、Debug 構成は `Automatic` / `Apple Development` のまま変わらない | [端末] |
 | AC-9 | 署名の切替処理を抜けた後（処理中に例外が起きた場合を含む）、`project.pbxproj` の内容が切替前とバイト単位で一致する（`git diff` が空） | [端末] |
 | AC-10 | Release 構成でビルドしたアプリの `Info.plist` に `ITSAppUsesNonExemptEncryption` が `false` で入っている。Debug 構成の iOS シミュレータのビルド・起動も従来どおり成功する | [端末] |
-| AC-11 | `.github/workflows/ios-release.yml` が YAML として解析でき（`actionlint` があれば警告なし）、きっかけが `push: branches: [release]` だけ（`workflow_dispatch` なし）、`environment: app-store-connect`、`concurrency.group: ios-release` で `cancel-in-progress: false`、`timeout-minutes: 90`、`runs-on` が Xcode 27.2 を含む固定ラベル（`xcode-27`）になっている。第三者の Action はコミット SHA で固定されている | [端末] |
+| AC-11 | `.github/workflows/ios-release.yml` が YAML として解析でき（`actionlint` があれば警告なし）、きっかけが `push: branches: [release]` だけ（`workflow_dispatch` なし）、`environment: app-store-connect`、`concurrency.group: ios-release` で `cancel-in-progress: false`、`timeout-minutes: 150`、`runs-on` が Xcode 27.2 を含む固定ラベル（`xcode-27`）になっている。第三者の Action はコミット SHA で固定されている | [端末] |
 | AC-12 | ワークフローの後片付けのステップが `if: always()` で、一時キーチェーン・インストールしたプロファイル・復元した `.p12` とプロファイルのファイルを削除する。`.xcode-version` の Xcode がランナーにない場合、ビルドの前のステップで Xcode のパスを示して失敗する | [端末] |
 | AC-13 | `docs/android-release-automation.md` がなくなり、`docs/release-automation.md` が「共通」→「Android」→「iOS」の順の構成になっている。`git grep android-release-automation`（`docs/design/` を除く）が何も返さず、`docs/release-automation.md` と `README.md` の相対リンクがすべて実在するファイルを指す | [端末] |
 | AC-14 | `docs/release-automation.md` の iOS の章に、初回設定（証明書・プロファイル・API キー（App Manager）・内部テストグループ・Environment `app-store-connect` と Secrets 一覧）、初回の動かし方、失敗したとき（アップロード後に失敗した場合の手動での配信を含む）、API キーの Secrets を2つの Environment で管理しローテーション時は両方を更新すること、証明書・プロファイルの期限切れの更新手順が書かれている | [端末] |
-| AC-15 | Android の lane が従来どおり動く: 環境変数なしで `bundle exec fastlane android internal` を実行すると、従来と同じ「環境変数 PLAY_SERVICE_ACCOUNT_JSON が設定されていません」で止まる。`android_version` と `store_release_notes` は移動後も `1.4.1` / `24` と 1.4.1 のノート本文を返す。`android-release.yml` の差分はコメント行だけ | [端末] |
+| AC-15 | Android の lane が従来どおり動く: 環境変数なしで `bundle exec fastlane android internal` を実行すると、従来と同じ「環境変数 PLAY_SERVICE_ACCOUNT_JSON が設定されていません」で止まる。`android_version` と `store_release_notes` は移動後も `1.4.1` / `24` と 1.4.1 のノート本文を返す。`android-release.yml` の変更は、手順書へのパスのコメントと、「local.properties を作成」ステップの composite action（`.github/actions/write-local-properties`）への置き換えだけで、ほかの動き（きっかけ・Environment・署名・lane の呼び出し）は変わらない | [端末] |
 
 ### 3.2 初回リリース時（次のリリースで `release` へマージしたとき）に確認する条件
 
@@ -84,7 +87,7 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
        1. checkout
        2. .xcode-version の Xcode を xcode-select（なければ失敗）
        3. setup-java（cache: gradle）/ setup-ruby（bundler-cache）
-       4. Secrets から local.properties を作る（空なら失敗。Android と同じ）
+       4. Secrets から local.properties を作る（空なら失敗。Android と共通の composite action）
        5. 署名の材料を復元: 一時キーチェーンを作り .p12 を入れる、プロファイルをインストールし
           名前・UUID を GITHUB_ENV に出す（IOS_PROFILE_NAME / IOS_PROFILE_UUID）
        6. bundle exec fastlane ios internal
@@ -97,8 +100,8 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
             ├─ update_code_signing_settings（作業コピーの Release だけ Manual に）
             │    └─ build_app（Release / app-store / export_options でプロファイル指定）
             │       （終了後に pbxproj を元の内容へ戻す）
-            ├─ upload_symbols_to_crashlytics（失敗しても警告のみ）
-            └─ upload_to_testflight（localized_build_info / groups: [内部グループ] / distribute_external: false / submit_beta_review: false、処理完了を待つ）
+            ├─ upload_to_testflight（localized_build_info / groups: [内部グループ] / distribute_external: false / submit_beta_review: false、処理完了を最大 45 分待つ）
+            └─ upload_symbols_to_crashlytics（配信の後。失敗しても警告のみ）
        7. 後片付け（if: always()）: キーチェーン・プロファイル・.p12 を削除
   └─ 内部テスターに配信 → 実機で確認 → App Store Connect で審査へ提出（手動。「新機能」はここで貼る）
 ```
@@ -114,15 +117,19 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
 | `concurrency` | `group: ios-release`、`cancel-in-progress: false`（Android と別グループ。並行して走ってよい） |
 | `runs-on` | `xcode-27`（Xcode 27.2 を含む固定ラベル。macOS 27・arm64。actions/runner-images で Xcode 27.2 を含むのはこのラベルだけで、`macos-27` は存在せず、`macos-26` は Xcode 26.x まで。8. の決定 2） |
 | `environment` | `app-store-connect`（`release` ブランチのみ許可） |
-| `timeout-minutes` | `90`（決定 #10） |
+| `timeout-minutes` | `150`（決定 #10。内訳の見込みは 4.3 の「時間の上限」） |
 
 ステップ:
 
 1. `actions/checkout@v7`
-2. **Xcode を選ぶ**: `.xcode-version` を読み、`/Applications/Xcode_<ver>.app` がなければ `::error::` でパスを示して失敗。
+2. **Xcode を選ぶ**: `.xcode-version` を読み、`/Applications/Xcode_<ver>.app` がなければ `::error::` でパスを示して失敗
+   （エラー文中の変数は、直後の全角括弧で名前が切れないよう `${version}` と書く）。
    あれば `sudo xcode-select -s` で選び、`xcodebuild -version` をログに出す
 3. `actions/setup-java@v6`（temurin 21、`cache: gradle`）、`ruby/setup-ruby`（Android と同じコミット SHA、`bundler-cache: true`）
-4. **local.properties を作成**: Android のステップと同じ内容（`UNSPLASH_ACCESS_KEY` / `GOOGLE_MAPS_API_KEY` が空なら失敗）。
+4. **local.properties を作成**: Android と共通の composite action `./.github/actions/write-local-properties` を使い、
+   `with:` の `unsplash-access-key` / `google-maps-api-key` に Secrets を渡す（composite action は Secrets を直接読めないため）。
+   キーの一覧と空のチェック（`UNSPLASH_ACCESS_KEY` / `GOOGLE_MAPS_API_KEY` が空なら `::error::` で失敗）は action 側の1か所にだけ書く。
+   値はスクリプトに埋め込まず環境変数で渡す。`android-release.yml` の同じステップもこの action に置き換える（結果の承認の R-5）。
    Xcode の Release 構成では Run Script の `embedAndSignAppleFrameworkForXcode` が `:sharedLogic:verifyApiKeys` に依存しているため
    （`sharedUI/build.gradle.kts` の末尾）、Gradle でも二重に止まる
 5. **署名の材料を復元**（env: `IOS_DIST_CERT_P12_BASE64` / `IOS_DIST_CERT_PASSWORD` / `IOS_PROVISIONING_PROFILE_BASE64`）
@@ -150,21 +157,23 @@ lane から使う、App Store Connect やビルドに触れない関数をまと
 
 | 関数 | 内容 |
 |---|---|
-| `store_release_notes(version_name)` | 既存の関数を移す（中身は変えない） |
+| `store_release_notes(version_name)` | 既存の関数を移す。本文の終わり（次の見出し）の判定だけを、`#` で始まる行すべてから `/\A#+\s/`（`#` の並び + 空白）に改める。「#ラーメン」のようなハッシュタグの行で本文が黙って切れないようにするため（結果の承認の R-8。既存の `metadata/release-notes/` の8件で抽出結果が変わらないことを確認済み） |
 | `android_version` | 既存の関数を移す（中身は変えない） |
 | `ios_version(pbxproj_path = 既定のパス)` | `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` の値をすべて集め、それぞれ1種類でなければ値の一覧を示して `UI.user_error!`。`[marketing, build(Integer)]` を返す。pbxproj を正規表現で読む（`android_version` と同じ方法） |
 | `verify_same_version!(ios, android)` | `[name, code]` 同士を比べ、違えば「iOS 1.4.1 (24) / Android 1.4.2 (25)」の形で両方を示して止める |
-| `verify_new_build_number!(build, latest)` | `latest` が `nil` でなく `build <= latest` なら止める。メッセージに「同じ番号が既にある、またはより大きい番号がある」「アップロード済みなら App Store Connect でテスト内容の入力と内部テストグループへの配信を手で行う」「新しく上げるなら `increment-app-version` で番号を上げる」を含める |
-| `testflight_changelog(version_name)` | `store_release_notes` の本文を返す。UTF-8 の `bytesize` が `TESTFLIGHT_CHANGELOG_LIMIT = 4000`（バイト）を超えたらバイト数を示して止める（TestFlight（fastlane pilot）は 4000 バイトを超えると何も言わずに切り詰めるため、文字数ではなくバイト数で確かめる。日本語は1文字 3 バイトのため約 1333 文字が上限） |
-| `with_restored_file(path) { ... }` | ブロックの前に `File.binread` で内容を保存し、`ensure` で `File.binwrite` して戻す（署名の切替で書き換えた pbxproj を元に戻すため。手元で lane を実行しても作業ツリーを汚さない） |
+| `verify_new_build_number!(build, latest)` | `build <= latest` なら止める。`latest` は `latest_testflight_build_number` の値（そのバージョンで直近にアップロードしたビルドの番号。ビルドがなければ 0）で、`nil` の分岐は置かず 0 のまま比べる（ビルド番号は 1 以上。結果の承認の R-6）。メッセージに「同じ番号が既にある、またはより大きい番号がある」「今回の番号と TestFlight の直近の番号」「アップロード済みなら App Store Connect でテスト内容の入力と内部テストグループへの配信を手で行う」「新しく上げるなら `increment-app-version` で番号を上げる」を含める |
+| `testflight_changelog(version_name)` | `store_release_notes` の本文を返す。UTF-8 の `bytesize` が `TESTFLIGHT_CHANGELOG_LIMIT_BYTES = 4000` を超えたらバイト数を示して止める（TestFlight（fastlane pilot）は 4000 バイトを超えると何も言わずに切り詰めるため、文字数ではなくバイト数で確かめる。日本語は1文字 3 バイトのため約 1333 文字が上限） |
+| `with_restored_file(path) { ... }` | ブロックの前に `File.binread` で内容を保存し、`ensure` で `File.binwrite` して戻す。ブロックの戻り値を返す（lane は `build_app` の ipa のパスを受け取る）（署名の切替で書き換えた pbxproj を元に戻すため。手元で lane を実行しても作業ツリーを汚さない） |
 
-定数 `PLAY_RELEASE_NOTES_LIMIT`・`RELEASE_NOTES_SECTION`・`REPO_ROOT` も移す（Fastfile 側の `REPO_ROOT` は同じ値を参照する）。
+定数 `PLAY_RELEASE_NOTES_LIMIT`・`RELEASE_NOTES_SECTION`・`REPO_ROOT` も移し、`TESTFLIGHT_CHANGELOG_LIMIT_BYTES`・`IOS_PROJECT`（`iosApp/iosApp.xcodeproj`）・
+`IOS_PBXPROJ`（`IOS_PROJECT` から作る）をここに置く（Fastfile はこれらを参照する。Xcode プロジェクトのパスの定義を1か所にするため。結果の承認の R-7）。
 
 #### `fastlane/Fastfile`
 
 - 先頭コメントの参照先を `docs/release-automation.md` に、ワークフローに `ios-release.yml` を足す
-- 定数: `TESTFLIGHT_INTERNAL_GROUP = "Seabat"`（App Store Connect の既存の内部テストグループ）、`IOS_TARGET = "iosApp"`、`IOS_PROJECT`（`iosApp/iosApp.xcodeproj`）、
-  `IOS_PBXPROJ`、`IOS_BUILD_DIR = fastlane/build`
+- 定数: `TESTFLIGHT_INTERNAL_GROUP = "Seabat"`（App Store Connect の既存の内部テストグループ）、`IOS_TARGET = "iosApp"`、`IOS_SCHEME = "iosApp"`、
+  `IOS_GSP_PATH`（`iosApp/iosApp/GoogleService-Info.plist`）、`TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS = 45 * 60`（TestFlight の処理待ちの上限。下の「時間の上限」）、
+  `IOS_BUILD_DIR = fastlane/build`、`IOS_DERIVED_DATA = fastlane/build/DerivedData`。`IOS_PROJECT` / `IOS_PBXPROJ` は `release_helpers.rb` のものを使う
 - `platform :android` は変えない（関数の移動に伴う `require_relative` だけ）
 - `platform :ios` に `lane :internal` を追加（`desc "リリースビルドを App Store Connect へアップロードし、TestFlight の内部テストグループへ配信する"`）
 
@@ -172,18 +181,28 @@ lane から使う、App Store Connect やビルドに触れない関数をまと
 
 1. `ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_P8` / `IOS_PROFILE_NAME` が空なら止める
 2. `key_id = ENV.delete("ASC_KEY_ID")` 等で3つを Ruby 変数へ移す（以降に起動する子プロセスへ渡さない。決定 #8）
-3. `ios = ios_version`、`verify_same_version!(ios, android_version)`
+3. Appfile から `app_identifier` / `team_id` を読み、空なら止める。`ios = ios_version`、`verify_same_version!(ios, android_version)`
 4. `changelog = testflight_changelog(ios[0])`
 5. `api_key = app_store_connect_api_key(key_id:, issuer_id:, key_content:)`（ファイルを使わない）
 6. `latest = latest_testflight_build_number(api_key:, app_identifier:, version: ios[0], initial_build_number: 0)` →
-   `verify_new_build_number!(ios[1], latest)`。そのバージョンのビルドがないとき fastlane は `initial_build_number` を返すため、
-   0 を渡して「なし」とみなす（ビルド番号は 1 以上なので 0 と衝突しない）
-7. `with_restored_file(IOS_PBXPROJ) do`
+   `verify_new_build_number!(ios[1], Integer(latest.to_s))`。そのバージョンのビルドがないとき fastlane は `initial_build_number` を返すため、
+   0 を渡して「なし」とみなし、0 のまま比べる（ビルド番号は 1 以上なので 0 と衝突しない）。`latest_testflight_build_number` が返すのは
+   そのバージョンで直近にアップロードしたビルドの番号（最大の番号ではない）
+7. `ipa_path = with_restored_file(IOS_PBXPROJ) do`（ブロックの戻り値 = `build_app` が返す ipa のパスを受け取る。結果の承認の R-7）
    - `update_code_signing_settings(path: IOS_PROJECT, use_automatic_signing: false, targets: [IOS_TARGET], build_configurations: ["Release"], code_sign_identity: "Apple Distribution", profile_name: ENV["IOS_PROFILE_NAME"], team_id: <Appfile の team_id>)`
    - `build_app(project: IOS_PROJECT, scheme: "iosApp", configuration: "Release", export_method: "app-store", export_options: { signingStyle: "manual", provisioningProfiles: { <app_identifier> => ENV["IOS_PROFILE_NAME"] } }, output_directory: IOS_BUILD_DIR, derived_data_path: <IOS_BUILD_DIR>/DerivedData, clean: true)`
    - `end`（ここで pbxproj を元に戻す）
-8. `begin upload_symbols_to_crashlytics(dsym_path: <build_app が出した dSYM の zip>, gsp_path: iosApp/iosApp/GoogleService-Info.plist, binary_path: <DerivedData>/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols) rescue => e; UI.important(...) end`（決定 #12。`binary_path` が見つからない場合も警告で続ける）
-9. `upload_to_testflight(api_key:, ipa:, app_identifier:, localized_build_info: { "default" => { whats_new: changelog }, "ja" => { whats_new: changelog } }, groups: [TESTFLIGHT_INTERNAL_GROUP], distribute_external: false, submit_beta_review: false, skip_waiting_for_build_processing: false)`
+8. `upload_to_testflight(api_key:, ipa: ipa_path, app_identifier:, localized_build_info: { "default" => { whats_new: changelog }, "ja" => { whats_new: changelog } }, groups: [TESTFLIGHT_INTERNAL_GROUP], distribute_external: false, submit_beta_review: false, skip_waiting_for_build_processing: false, wait_processing_timeout_duration: TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS)`
+9. `begin upload_symbols_to_crashlytics(dsym_path: lane_context[SharedValues::DSYM_OUTPUT_PATH], gsp_path: IOS_GSP_PATH, binary_path: <IOS_DERIVED_DATA>/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols) rescue StandardError => e; UI.important("dSYM を Crashlytics へ送れませんでした（配信は済んでいます）: …") end`
+   （決定 #12。配信の後に置き、送信の時間で配信が遅れたり時間の上限に掛かったりしないようにする（結果の承認の R-4）。`binary_path` が見つからない場合も警告で続ける。
+   副作用: `upload_to_testflight` が失敗・タイムアウトすると dSYM は送られない。その場合は手順書の「dSYM の警告」の行と同じく、`fastlane/build/` の dSYM を手で送る）
+
+時間の上限（結果の承認の R-1）:
+
+- ジョブ（`timeout-minutes: 150`）と TestFlight の処理待ち（`TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS` = 45 分）の2段にする
+- fastlane 2.242.0 の `upload_to_testflight` の `wait_processing_timeout_duration` には既定値がなく、`nil` だと処理の完了を無制限に待つ。
+  ジョブの `timeout-minutes` で強制終了されると原因がログから分かりにくいため、lane で先に打ち切り、`BuildWatcher exceeded the '2700' seconds` と理由を出す
+- 150 分の内訳の見込み: ビルド・準備 約 90 分 + アップロード・配信・dSYM 約 15 分 + 処理待ち 45 分。初回のリリースで実際の時間を測って見直す（手順書の iOS の章の「時間の上限」節に書く）
 
 実装時に確かめること（fastlane 2.242.0 のソースで確認する。推測で済ませない）:
 
@@ -196,6 +215,9 @@ lane から使う、App Store Connect やビルドに触れない関数をまと
 - テスト内容は `changelog` ではなく `localized_build_info` の `"default"` と `"ja"` の両方に同じ本文を入れて設定する（日本語の「テスト内容」に確実に入れるため）
 - `upload_to_testflight` は、アップロードの間だけ `.p8` を所有者のみ読める一時ファイルに書き出し、終了時に消す。fastlane の仕組み上避けられない。ビルド（`build_app`）の間は書き出されないため、決定 #8 の目的（ビルド中に動く第三者のコードからキーを隠す）は保たれる
 - 内部グループ名が App Store Connect のグループと一致しないと、fastlane はエラーも警告も出さずに配信を飛ばす。そのため定数 `TESTFLIGHT_INTERNAL_GROUP` は既存グループの名前 `Seabat` と完全に一致させ、手順書の「失敗したとき」に「ジョブは成功したのにテスターに配信されない → グループ名の不一致を疑う」と書く
+- `upload_to_testflight` の `wait_processing_timeout_duration` は既定値がなく（`pilot/lib/pilot/options.rb` で `optional: true`）、`nil` なら
+  `fastlane_core/build_watcher.rb` は打ち切らずに待ち続ける。そのため lane で `TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS` を渡す
+- `latest_testflight_build_number` は、そのバージョンのビルドをアップロード日時の新しい順に並べた先頭（直近）の番号を返す（最大の番号ではない）
 - `export_method: "app-store"` が Xcode 27 で `app-store-connect` へ読み替えられるか
 - `app_store_connect_api_key` が環境変数・ファイルにキーを残さないこと、処理待ちの間にトークンが切れても再発行されること
 - Kotlin の framework は静的（`isStatic = true`）なので、Kotlin のシンボルはアプリの dSYM に入る想定。入らない場合は
@@ -233,14 +255,17 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 `git mv docs/android-release-automation.md docs/release-automation.md` してから書き直す（履歴を追えるようにする）。構成:
 
 1. 概要（Android: Play 内部テスト / iOS: TestFlight 内部テスト。どちらも `release` へのマージがきっかけで、公開判断は人）
-2. 共通: きっかけと Ruleset（既存の Ruleset 節を移す）、リリースノート（`metadata/release-notes/` の形式。Play 500 文字 / TestFlight 4000 バイト（UTF-8。日本語で約 1333 文字）の上限）、
+2. 共通: きっかけと Ruleset（既存の Ruleset 節を移す）、片方だけ失敗したとき（既知の制約。Android と iOS は同じ `release` への push で動くため、
+   片方だけ直してマージし直すと成功済みの側が「番号が使用済み」で失敗する。失敗した側だけの「Re-run jobs」、番号を変えずにマージし直して
+   成功済みの側の失敗を無視する、番号を上げてマージし直す、の回復手順。結果の承認の R-3）、バージョン、リリースノート（`metadata/release-notes/` の形式。Play 500 文字 / TestFlight 4000 バイト（UTF-8。日本語で約 1333 文字）の上限）、
    Ruby / fastlane（`.ruby-version`・`Gemfile.lock`・`release_helpers.rb`）、初回の動かし方の共通事項（ワークフローを含む変更を release に
    マージした瞬間に走る）、API キー（Unsplash / Maps）の Secrets は `google-play` と `app-store-connect` の2つの Environment にあり、
-   ローテーション時は両方を更新すること
+   ローテーション時は両方を更新すること（`local.properties` の作成は共通の composite action で、キーを足すときに加える場所も書く）
 3. Android: 既存の内容（全体の流れ・設計の判断と理由・鍵が漏れたとき・初回設定・失敗したとき・手元から実行）。内容は変えず、共通に移した部分を除く
 4. iOS
    - 全体の流れ（4.1 の図）
    - 設計の判断と理由（決定 #1〜#16 を表にする。下の 4.7）
+   - 時間の上限（ジョブの 150 分と処理待ちの 45 分の2段にした理由と内訳の見込み。初回で測って見直すこと。4.3 の「時間の上限」）
    - 初回だけ必要な設定: ①Apple Developer で配布用証明書（Apple Distribution）を作り `.p12` に書き出す ②App ID `dev.seabat.ramennote` の
      App Store 用プロファイルを作る（追加の Capability は不要。App Check は DeviceCheck で entitlements なし）③App Store Connect の
      API キーを **App Manager** ロールで作る（Issuer ID・Key ID・`.p8`）④TestFlight の内部テストグループ `Seabat`（既存）を確認する（名前は Fastfile の定数と一致させる）
@@ -251,16 +276,20 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
      初回後に確認すること（3.2 の AC-16〜AC-21）と、ビルドにかかった時間を記録してキャッシュ・タイムアウトを見直すこと
    - 証明書・プロファイルの期限（1年）が切れたときの更新手順（作り直して Secrets を差し替える。プロファイルは証明書を作り直したら作り直す）
    - 鍵が漏れたとき: App Store Connect で API キーを取り消す、配布用証明書を取り消して作り直す（公開中のアプリには影響しない）、Secrets を差し替える
-   - 失敗したとき（表）: Secrets 不足 / Xcode がない / バージョン不一致 / ノートの不備・4000 バイト超 / ジョブは成功したのにテスターに配信されない（内部グループ名の不一致。fastlane は何も言わずに配信を飛ばす） / 同じ番号が既にある（アップロード済みなら
-     App Store Connect でテスト内容の入力とグループへの配信を手で行う。再実行では回復しない）/ 署名エラー（証明書とプロファイルの組・期限）/
-     処理の失敗・タイムアウト / dSYM の警告
+   - 失敗したとき（表）: Secrets 不足 / Xcode がない / バージョン不一致 / ノートの不備・4000 バイト超 / 同じ番号が既にある（アップロード済みなら
+     App Store Connect でテスト内容の入力とグループへの配信を手で行う。再実行では回復しない。片方だけ直すためにマージし直した場合は共通の節）/
+     公開済みのバージョンへのアップロードの拒否（`ITMS-90186` / `ITMS-90062` 等。ビルド前のチェックは同じバージョン内の番号しか見ないため
+     Archive の後で止まる。`increment-app-version` でバージョンも上げる。結果の承認の R-2）/ 署名エラー（証明書とプロファイルの組・期限）/
+     処理の失敗・待ちのタイムアウト（`BuildWatcher exceeded the '2700' seconds`、またはジョブの 150 分での打ち切り。アップロード済みなら手で配信する）/
+     ジョブは成功したのにテスターに配信されない（`TESTFLIGHT_INTERNAL_GROUP` と App Store Connect のグループ名の一致を確認する。fastlane は何も言わずに
+     配信を飛ばす。結果の承認の R-9）/ dSYM の警告（配信は済んでいる。手で送る）
    - 手元から実行する場合（キーチェーンに配布用証明書、プロファイルのインストール、環境変数。番号を消費する注意。lane は pbxproj を元に戻す）
 
 参照の修正:
 
 | ファイル | 修正 |
 |---|---|
-| `.github/workflows/android-release.yml` | 先頭コメントの `docs/android-release-automation.md` → `docs/release-automation.md` |
+| `.github/workflows/android-release.yml` | 先頭コメントの `docs/android-release-automation.md` → `docs/release-automation.md`。あわせて「local.properties を作成」ステップを composite action に置き換える（4.2 の手順4。参照の修正ではなく R-5 による変更で、独立した refactor の commit にする） |
 | `fastlane/Fastfile` | 先頭コメント（4.3） |
 | `Gemfile` | コメントを「リリース自動化（Play Console / App Store Connect へのアップロード）。手順は docs/release-automation.md」に |
 | `README.md` | 「Google Play へのリリース（Android）」節のリンクを新パスに直し、見出しを「ストアへのリリース」にして iOS（TestFlight 内部テスト）の1文を足す。この節は update-readme の管轄外（手動管理）なので実装者が直す |
@@ -279,9 +308,9 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 | 7 | 輸出コンプライアンス | `ITSAppUsesNonExemptEncryption = NO` をアプリに設定（`Info.plist` に書く。4.4） | 未設定だとビルドごとに App Store Connect で質問に答えるまで配信できない。通信は OS 標準の HTTPS のみで免除対象。設計の承認時にユーザーが `NO` での申告を決定 |
 | 8 | API キーの隔離 | lane の最初に ASC_* を Ruby 変数へ移して `ENV.delete`。`app_store_connect_api_key(key_content:)` でメモリ上だけに保持。一時キーチェーンはランダムパスワード、`if: always()` で削除 | xcodebuild の Run Script が Gradle を呼び、環境変数が KSP・SPM プラグイン等に継承されるため。Android の `PLAY_SERVICE_ACCOUNT_JSON` と同じ扱い |
 | 9 | ランナー・Xcode | `runs-on: xcode-27`（Xcode 27.2 を含む固定ラベル）を使い、`.xcode-version`（27.2）の Xcode を `xcode-select`。なければ失敗 | ランナーの既定 Xcode が変わってもビルドが黙って変わらないようにする |
-| 10 | キャッシュ | `setup-java` の `cache: gradle` のみ。`timeout-minutes: 90` | まず単純にし、初回のビルド時間を測って再検討する |
+| 10 | キャッシュ・時間の上限 | `setup-java` の `cache: gradle` のみ。`timeout-minutes: 150`、TestFlight の処理待ちは lane で 45 分（`wait_processing_timeout_duration`）（当初の 90 分から、結果の承認の R-1 でユーザーが選んだ対応により変更） | キャッシュはまず単純にし、初回のビルド時間を測って再検討する。時間の上限は 4.3 の「時間の上限」 |
 | 11 | API キー（Unsplash / Maps） | Secrets から `local.properties` を作り空なら失敗。`app-store-connect` にも同じ値を登録 | iOS も commonMain の BuildSecrets を使い、Release 構成で `verifyApiKeys` が走る。2か所管理になるため、ローテーション時は両方を更新すると文書化する |
-| 12 | Crashlytics dSYM | `build_app` の後に `upload_symbols_to_crashlytics`。失敗しても警告で続行 | 今は iOS に dSYM 送信の Run Script がなく、クラッシュを読めない。dSYM の失敗でリリースを止めない |
+| 12 | Crashlytics dSYM | `upload_to_testflight`（配信）の後に `upload_symbols_to_crashlytics`。失敗しても警告（「配信は済んでいます」）で続行（当初の「`build_app` の後・アップロードの前」から、結果の承認の R-4 でユーザーが選んだ対応により変更） | 今は iOS に dSYM 送信の Run Script がなく、クラッシュを読めない。配信の後に置き、送信の時間で配信が遅れたり時間の上限に掛かったりしないようにする。dSYM の失敗でリリースを止めない。`upload_to_testflight` が失敗・タイムアウトすると dSYM は送られない |
 | 13 | 初回実行 | develop に入れておき、次の実際のリリースで release へマージする | 自動化のためだけに番号を消費しない |
 | 14 | 配信 | `upload_to_testflight(groups: [TESTFLIGHT_INTERNAL_GROUP], distribute_external: false, submit_beta_review: false)`。グループ名は Fastfile の定数で `Seabat`（既存グループ） | 外部テスターは Beta App Review が要るため対象外 |
 | 15 | 運用ドキュメント | `docs/release-automation.md` に改名・統合（共通 → Android → iOS） | 共通の手順（Ruleset・ノート・Ruby）を一度だけ書く |
@@ -297,6 +326,7 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 | pbxproj の復元 | `with_restored_file` で lane の終了時に元の内容へ戻す | 決定 #4 は「ランナー上の作業コピーだけ」を書き換える前提。手元で lane を実行した場合も作業ツリーを汚さないため（一般知識） |
 | Appfile | `for_platform :ios` で `app_identifier` / `team_id` | fastlane の標準の置き場所で、既存の `package_name` と並ぶ（一般知識） |
 | 出力先 | `fastlane/build/`（`.gitignore` に追加） | ipa・dSYM・DerivedData を1か所にし、`upload-symbols` のパスを固定できる（一般知識） |
+| local.properties の作成 | Android と共通の composite action `.github/actions/write-local-properties`（入力 `unsplash-access-key` / `google-maps-api-key`） | API キーの一覧を2つのワークフローに重複させず1か所にする（結果の承認の R-5 でユーザーが選んだ対応。composite action は Secrets を読めないため `with:` で渡す。一般知識） |
 
 確認済みの事実: `Gemfile.lock` の xcodeproj 1.28.1 で、このリポジトリの `project.pbxproj`（objectVersion 77、
 `PBXFileSystemSynchronizedRootGroup`・`baseConfigurationReferenceAnchor` を含む）を開いて保存できる。保存すると
@@ -309,6 +339,7 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 - `.github/workflows/ios-release.yml`
 - `fastlane/release_helpers.rb`
 - `.xcode-version`
+- `.github/actions/write-local-properties/action.yml`（local.properties の作成。Android と共通）
 
 ### 変更
 
@@ -316,7 +347,7 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 - `fastlane/Appfile`（iOS の `app_identifier` / `team_id`）
 - `iosApp/iosApp/Info.plist`（`ITSAppUsesNonExemptEncryption`）
 - `.gitignore`（`fastlane/build/`）
-- `.github/workflows/android-release.yml`（先頭コメントのみ）
+- `.github/workflows/android-release.yml`（先頭コメントと、「local.properties を作成」の composite action への置き換え）
 - `Gemfile`（コメントのみ）
 - `README.md`（リリースの節）
 - `androidApp/build.gradle.kts`（コメントのみ）
@@ -329,7 +360,7 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 
 | 判断 | 根拠 |
 |---|---|
-| API キーは Secrets → `local.properties` → `generateBuildSecrets` の流れを変えず、空ならワークフローで止める。`local.properties` 自体はコミットしない | `.claude/rules/secrets.md`（SEC-1〜SEC-3） |
+| API キーは Secrets → `local.properties` → `generateBuildSecrets` の流れを変えず、空ならワークフロー（共通の composite action）で止める。`local.properties` 自体はコミットしない | `.claude/rules/secrets.md`（SEC-1〜SEC-3） |
 | リリースビルドの前の `verifyApiKeys` に頼りつつ、どの Secret が足りないかを先に示す | `.claude/rules/secrets.md` |
 | SPM の解決失敗は Gradle の検証では出ず Xcode のビルドでしか出ない。初回の CI で `Missing package product` が5つ同時に出たらパッケージの解決の失敗として扱う（文書の「失敗したとき」に書く） | `.claude/rules/dependencies.md`（iOS の Swift Package が壊れたときの対処） |
 | `.xcode-version` はバージョンを書くが、ライブラリのバージョンではないため `libs.versions.toml` の対象外 | `.claude/rules/dependencies.md`（バージョンの唯一の正はカタログ。ここで扱うのはツールの版） |
@@ -342,7 +373,9 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 ## 7. 影響範囲・デグレ懸念
 
 - **Android のリリース自動化**: `store_release_notes` / `android_version` を `release_helpers.rb` へ移すため、`android internal` が
-  読み込みに失敗すると次の Android のリリースが止まる。AC-15 で確認する。`android-release.yml` はコメントだけの変更
+  読み込みに失敗すると次の Android のリリースが止まる。AC-15 で確認する。`android-release.yml` はコメントと、「local.properties を作成」の
+  composite action への置き換え（書き出す内容・空のチェックは同じ）。`store_release_notes` の見出しの判定の変更は Android のノートの取り出しにも効くが、
+  既存のノート8件で結果が同じことを確認済み
 - **iOS アプリ**: `Info.plist` に申告のキーが1つ増えるだけで、実行時の振る舞いは変わらない。手元の Debug ビルド・Xcode の Archive には
   影響しない（AC-10）
 - **手元の Xcode プロジェクト**: lane は pbxproj を元に戻すので、手元の署名設定（Automatic）は変わらない（AC-9）
@@ -350,7 +383,11 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
   App Store Connect で未使用であることを前提にする（`increment-app-version` で Android と同じ値に上げる運用は既存どおり）
 - **Secrets の二重管理**: Unsplash / Maps のキーをローテーションするとき、`google-play` だけ更新すると iOS のリリースが空キーで止まる（壊れたビルドは出ない）
 - **リグレッションテスト**: ユーザーの指示により実行しない。アプリのコードの変更は `Info.plist` と `androidApp/build.gradle.kts` のコメントのみ
-- **CI のコスト**: macOS ランナーの課金は Linux の 10 倍。キャッシュなしの初回は Kotlin/Native のツールチェーンの取得と Release のリンクで長くなりうる（90 分で打ち切り）
+- **CI のコスト**: macOS ランナーの課金は Linux の 10 倍。キャッシュなしの初回は Kotlin/Native のツールチェーンの取得と Release のリンクで長くなりうる
+  （ジョブは 150 分、TestFlight の処理待ちは 45 分で打ち切り。上限は止まらなくなったときの課金の上限でもある）
+- **dSYM**: 配信の後に送るため、`upload_to_testflight` が失敗・タイムアウトした実行では dSYM が送られない（手で送る）
+- **片方だけ失敗したとき**: Android と iOS は同じ `release` への push で動くため、片方を直してマージし直すと成功済みの側が「番号が使用済み」で失敗する
+  （仕組みは変えず、手順書の共通の「片方だけ失敗したとき（既知の制約）」で回復手順を示す）
 
 ## 8. 未決事項
 
@@ -365,9 +402,9 @@ CI が選ぶ Xcode のバージョンを1行で `27.2` と書く（8. の決定 
 
 | # | 対象ファイル | 区分 | 変更案 | 根拠 |
 |---|---|---|---|---|
-| 1 | `.claude/rules/secrets.md` | 承認要（承認済み） | 「新しいキーを足すときは `sharedLogic/build.gradle.kts` の `requiredApiKeys` にも加える」の次に、「CI のリリースでは GitHub の Environment `google-play` と `app-store-connect` の両方の Secrets と、`.github/workflows/android-release.yml`・`ios-release.yml` の「local.properties を作成」ステップにも加える。キーを差し替えるときも両方の Environment を更新する（詳細は `docs/release-automation.md`）」を追記する | iOS の自動化で API キーの Secrets が2つの Environment に分かれた。コードだけ読んでも Secrets の置き場所は分からず、片方を忘れると次のリリースが空キーで止まる |
+| 1 | `.claude/rules/secrets.md` | 承認要（承認済み） | 「新しいキーを足すときは `sharedLogic/build.gradle.kts` の `requiredApiKeys` にも加える」の次に、「CI のリリースでは、GitHub の Environment `google-play` と `app-store-connect` の両方の Secrets と、両方のリリースワークフローが使う `.github/actions/write-local-properties/action.yml`（キーの一覧）と、`.github/workflows/android-release.yml`・`ios-release.yml` の「local.properties を作成」の `with:` にも加える。キーを差し替えるときも両方の Environment を更新する（詳細は `docs/release-automation.md`）」を追記する（R-5 の対応に合わせて文言を更新し、反映済み） | iOS の自動化で API キーの Secrets が2つの Environment に分かれた。コードだけ読んでも Secrets の置き場所は分からず、片方を忘れると次のリリースが空キーで止まる |
 
-提案 1 は設計の承認時に承認済み（反映は別担当が行う）。
+提案 1 は設計の承認時に承認済み。反映済みで、R-5（composite action）の対応に合わせて加える場所の文言を更新した。
 
 ## 10. 受け入れテスト
 
