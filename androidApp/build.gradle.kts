@@ -37,7 +37,7 @@ android {
     }
     // アップロード鍵による署名（CI 用）。環境変数がすべて揃っているときだけ有効にし、
     // 手元のビルド（Android Studio の「Generate Signed App Bundle」等）は従来どおり動くようにする。
-    // 手順は docs/android-release-automation.md を参照
+    // 手順は docs/release-automation.md を参照
     val uploadKeystorePath = providers.environmentVariable("ANDROID_UPLOAD_KEYSTORE_PATH").orNull
     val uploadKeystorePassword = providers.environmentVariable("ANDROID_UPLOAD_KEYSTORE_PASSWORD").orNull
     val uploadKeyAlias = providers.environmentVariable("ANDROID_UPLOAD_KEY_ALIAS").orNull

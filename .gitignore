@@ -25,6 +25,8 @@ captures
 !*.xcodeproj/project.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
+# Xcode Cloud の manifest（Xcode が自動で作る。Xcode Cloud は使っていない）
+**/xcshareddata/xcodecloud/
 node_modules/
 
 # Claude Code
@@ -37,3 +39,5 @@ node_modules/
 fastlane/metadata/android/*/changelogs/
 fastlane/report.xml
 fastlane/test_output/
+# lane（ios internal）の出力先（ipa・dSYM・DerivedData）
+fastlane/build/

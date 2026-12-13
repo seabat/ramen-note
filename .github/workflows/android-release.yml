@@ -1,6 +1,6 @@
 # release ブランチへのマージで、リリース AAB を Google Play の内部テストトラックへアップロードする。
 # 製品版への昇格は Play Console で手動で行う。
-# 設計の理由と初回設定（Secrets・Environment・Ruleset 等）は docs/android-release-automation.md を参照
+# 設計の理由と初回設定（Secrets・Environment・Ruleset 等）は docs/release-automation.md を参照
 name: Android リリース（Play 内部テスト）
 
 on:
@@ -36,22 +36,12 @@ jobs:
         with:
           bundler-cache: true # .ruby-version と Gemfile.lock を使う
 
-      # generateBuildSecrets は local.properties にキーがないと空文字で生成し失敗しないため、ここで空を検出して止める
+      # Secrets から local.properties を作り、空のキーがあれば止める（iOS と共通の composite action）
       - name: local.properties を作成
-        env:
-          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
-          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
-        run: |
-          for name in UNSPLASH_ACCESS_KEY GOOGLE_MAPS_API_KEY; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Secret $name が設定されていません"
-              exit 1
-            fi
-          done
-          {
-            echo "UNSPLASH_ACCESS_KEY=$UNSPLASH_ACCESS_KEY"
-            echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY"
-          } > local.properties
+        uses: ./.github/actions/write-local-properties
+        with:
+          unsplash-access-key: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          google-maps-api-key: ${{ secrets.GOOGLE_MAPS_API_KEY }}
 
       - name: アップロード鍵を復元
         env:
