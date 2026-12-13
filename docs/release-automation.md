@@ -351,6 +351,11 @@ base64 -i ramennote_appstore.mobileprovision | pbcopy   # IOS_PROVISIONING_PROFI
 TestFlight の内部テストグループ **`Seabat`**（既存）にテスターがいることを確認する。グループ名を変えたら
 `fastlane/Fastfile` の `TESTFLIGHT_INTERNAL_GROUP` も同じ名前にする（名前が一致しないと、ビルドはどのグループにも追加されない）。
 
+グループの **「自動配信」（Automatic Distribution）はオフにする**。配信は lane の `upload_to_testflight(groups:)` が行う。
+fastlane 2.242.0 はグループの自動配信の設定を見ずに API でビルドを追加するため、オンのままだと Apple 側の自動追加と
+重なり、アップロード後にエラーになるおそれがある（アップロード後の失敗は再実行で回復できない）。
+オフにすると、手元から上げたビルドは自動ではテスターに届かないので、App Store Connect で手でグループに追加する。
+
 #### 5. GitHub：Environment・Secrets
 
 **Environment**（Settings → Environments → New environment）
