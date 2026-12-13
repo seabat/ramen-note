@@ -39,3 +39,5 @@ node_modules/
 fastlane/metadata/android/*/changelogs/
 fastlane/report.xml
 fastlane/test_output/
+# lane（ios internal）の出力先（ipa・dSYM・DerivedData）
+fastlane/build/

@@ -1,2 +1,7 @@
 # Google Play のパッケージ名（androidApp/build.gradle.kts の applicationId と一致させる）
 package_name("dev.seabat.ramennote")
+
+for_platform :ios do
+  app_identifier("dev.seabat.ramennote") # project.pbxproj の PRODUCT_BUNDLE_IDENTIFIER と一致させる
+  team_id("ZH27S3CKAJ") # project.pbxproj の DEVELOPMENT_TEAM と一致させる
+end

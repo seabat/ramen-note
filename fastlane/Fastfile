@@ -1,39 +1,24 @@
-# リリース自動化の lane 定義。CI（.github/workflows/android-release.yml）と手元の両方から使う。
-# 設計と初回設定の手順は docs/android-release-automation.md を参照
+# リリース自動化の lane 定義。CI（.github/workflows/android-release.yml・ios-release.yml）と手元の両方から使う。
+# 設計と初回設定の手順は docs/release-automation.md を参照
 require "fileutils"
+# lane から使う関数（リリースノート・バージョンの読み取り、事前チェック）と定数 REPO_ROOT 等
+require_relative "release_helpers"
 
 # fastlane/README.md を自動生成しない（実行のたびに差分が出るため）
 skip_docs
 
-# Play のリリースノートの文字数上限（言語ごと）
-PLAY_RELEASE_NOTES_LIMIT = 500
-RELEASE_NOTES_SECTION = "## App Store / Google Play 掲載文"
-REPO_ROOT = File.expand_path("..", __dir__)
-
-# metadata/release-notes/<versionName>.md から「App Store / Google Play 掲載文」節の本文を取り出す。
-# iOS の lane を追加するときも同じ関数を使う想定
-def store_release_notes(version_name)
-  path = File.join(REPO_ROOT, "metadata/release-notes/#{version_name}.md")
-  UI.user_error!("リリースノートがありません: #{path}（versionName #{version_name} のノートを追加してください）") unless File.exist?(path)
-
-  lines = File.readlines(path, chomp: true)
-  start = lines.index { |line| line.strip == RELEASE_NOTES_SECTION }
-  UI.user_error!("#{path} に「#{RELEASE_NOTES_SECTION}」節がありません") if start.nil?
-
-  # 節見出しの次の行から、次の見出しの手前までを本文とする
-  body = lines[(start + 1)..].take_while { |line| !line.start_with?("#") }.join("\n").strip
-  UI.user_error!("#{path} の「#{RELEASE_NOTES_SECTION}」節が空です") if body.empty?
-  body
-end
-
-# androidApp/build.gradle.kts から versionName / versionCode を読む（increment-app-version スキルが更新する値）
-def android_version
-  gradle = File.read(File.join(REPO_ROOT, "androidApp/build.gradle.kts"))
-  name = gradle[/versionName\s*=\s*"([^"]+)"/, 1]
-  code = gradle[/versionCode\s*=\s*(\d+)/, 1]
-  UI.user_error!("androidApp/build.gradle.kts から versionName / versionCode を読めませんでした") if name.nil? || code.nil?
-  [name, code.to_i]
-end
+# TestFlight で自動配信する内部テストグループ（App Store Connect の既存グループの名前と一致させる）
+TESTFLIGHT_INTERNAL_GROUP = "Seabat"
+IOS_TARGET = "iosApp"
+IOS_SCHEME = "iosApp"
+IOS_GSP_PATH = File.join(REPO_ROOT, "iosApp/iosApp/GoogleService-Info.plist")
+# TestFlight の処理（アップロード後の App Store Connect 側の処理）を待つ上限（秒）。
+# fastlane の既定は上限なし（wait_processing_timeout_duration 未指定）で、ジョブの timeout-minutes で強制終了されると
+# 原因が分かりにくいため、lane で打ち切って理由を出す。値の根拠は docs/release-automation.md の「時間の上限」
+TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS = 45 * 60
+# ipa・dSYM・DerivedData の出力先（.gitignore 対象）
+IOS_BUILD_DIR = File.join(__dir__, "build")
+IOS_DERIVED_DATA = File.join(IOS_BUILD_DIR, "DerivedData")
 
 platform :android do
   desc "リリース AAB をビルドし、Google Play の内部テストトラックへアップロードする"
@@ -80,5 +65,105 @@ platform :android do
       skip_upload_screenshots: true,
       skip_upload_apk: true
     )
+  end
+end
+
+platform :ios do
+  desc "リリースビルドを App Store Connect へアップロードし、TestFlight の内部テストグループへ配信する"
+  lane :internal do
+    # 順番は安いチェックを先にする（macOS ランナーは課金が高いため、ビルドの前に止められるものは先に止める）
+    %w[ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 IOS_PROFILE_NAME].each do |name|
+      UI.user_error!("環境変数 #{name} が設定されていません") if ENV[name].to_s.empty?
+    end
+
+    # App Store Connect の API キーは xcodebuild に不要なため、Ruby の変数へ移して環境変数から消す。
+    # xcodebuild の Run Script が Gradle を呼び、子プロセスは環境変数を受け継ぐので、残すとビルド中に動く
+    # 第三者のプラグイン・KSP プロセッサ・SPM のプラグインがキーを読めてしまう（Android の PLAY_SERVICE_ACCOUNT_JSON と同じ扱い）
+    key_id = ENV.delete("ASC_KEY_ID")
+    issuer_id = ENV.delete("ASC_ISSUER_ID")
+    key_content = ENV.delete("ASC_KEY_P8")
+    profile_name = ENV["IOS_PROFILE_NAME"]
+
+    app_identifier = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+    team_id = CredentialsManager::AppfileConfig.try_fetch_value(:team_id)
+    UI.user_error!("fastlane/Appfile の iOS の app_identifier / team_id を読めませんでした") if app_identifier.to_s.empty? || team_id.to_s.empty?
+
+    ios = ios_version
+    verify_same_version!(ios, android_version)
+    version_name, build_number = ios
+    UI.message("アップロード対象: #{version_name} (#{build_number})")
+
+    changelog = testflight_changelog(version_name)
+
+    # キーはファイルに書かずメモリ上だけで使う
+    api_key = app_store_connect_api_key(key_id: key_id, issuer_id: issuer_id, key_content: key_content)
+
+    # 同じ番号のアップロードは App Store Connect に拒否されるため、ビルドの前に確かめる。
+    # そのバージョンのビルドがないとき fastlane は initial_build_number を返すので、0 を「なし」とみなす（ビルド番号は 1 以上）
+    latest = latest_testflight_build_number(
+      api_key: api_key,
+      app_identifier: app_identifier,
+      version: version_name,
+      initial_build_number: 0
+    )
+    verify_new_build_number!(build_number, Integer(latest.to_s))
+
+    # リポジトリの署名設定（Automatic / Apple Development）は手元の開発で使うため、作業コピーの Release だけを
+    # 手動署名に切り替え、ビルド後に元の内容へ戻す
+    ipa_path = with_restored_file(IOS_PBXPROJ) do
+      update_code_signing_settings(
+        path: IOS_PROJECT,
+        use_automatic_signing: false,
+        targets: [IOS_TARGET],
+        build_configurations: ["Release"],
+        code_sign_identity: "Apple Distribution",
+        profile_name: profile_name,
+        team_id: team_id
+      )
+      build_app(
+        project: IOS_PROJECT,
+        scheme: IOS_SCHEME,
+        configuration: "Release",
+        export_method: "app-store",
+        export_options: {
+          signingStyle: "manual",
+          provisioningProfiles: { app_identifier => profile_name }
+        },
+        output_directory: IOS_BUILD_DIR,
+        derived_data_path: IOS_DERIVED_DATA,
+        clean: true
+      )
+    end
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa_path,
+      app_identifier: app_identifier,
+      # 「テスト内容」。default は既存の言語すべて、ja は日本語のローカライズがなければ作って入れる
+      localized_build_info: {
+        "default" => { whats_new: changelog },
+        "ja" => { whats_new: changelog }
+      },
+      groups: [TESTFLIGHT_INTERNAL_GROUP],
+      distribute_external: false,
+      # 既定（true）のままだと groups を渡したときに Beta App Review へ提出されるため止める（審査提出は手で行う）
+      submit_beta_review: false,
+      # 処理の完了を待ってから配信する（処理の失敗に気づけるようにする）
+      skip_waiting_for_build_processing: false,
+      wait_processing_timeout_duration: TESTFLIGHT_PROCESSING_TIMEOUT_SECONDS
+    )
+
+    # dSYM を Crashlytics へ送る。配信の後に置き、送信の時間で配信が遅れたり時間の上限に掛かったりしないようにする。
+    # 失敗してもリリースは止めない（警告だけ出す）
+    begin
+      dsym_path = lane_context[SharedValues::DSYM_OUTPUT_PATH]
+      upload_symbols_to_crashlytics(
+        dsym_path: dsym_path,
+        gsp_path: IOS_GSP_PATH,
+        binary_path: File.join(IOS_DERIVED_DATA, "SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols")
+      )
+    rescue StandardError => e
+      UI.important("dSYM を Crashlytics へ送れませんでした（配信は済んでいます）: #{e.message}")
+    end
   end
 end
