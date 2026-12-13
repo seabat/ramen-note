@@ -7,7 +7,8 @@
   リリースビルド（Android の `preReleaseBuild`、Xcode の Release 構成）の前は `sharedLogic` の `verifyApiKeys` が
   キーの有無を確認して止める。**新しいキーを足すときは `sharedLogic/build.gradle.kts` の `requiredApiKeys` にも加える**
 - CI のリリースでは、GitHub の Environment `google-play` と `app-store-connect` の両方の Secrets と、
-  `.github/workflows/android-release.yml`・`ios-release.yml` の「local.properties を作成」ステップにも加える。
+  両方のリリースワークフローが使う `.github/actions/write-local-properties/action.yml`（キーの一覧）と、
+  `.github/workflows/android-release.yml`・`ios-release.yml` の「local.properties を作成」の `with:` にも加える。
   キーを差し替えるときも両方の Environment を更新する（詳細は `docs/release-automation.md`）
 - `local.properties`・`google-services.json`・`.env` への Claude Code からの編集は Hooks によりブロックされる
 

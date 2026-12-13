@@ -82,11 +82,14 @@ cd fastlane && bundle exec ruby -e 'require_relative "release_helpers"; p ios_ve
 
 アプリが使う `UNSPLASH_ACCESS_KEY` / `GOOGLE_MAPS_API_KEY` は、各ワークフローの「local.properties を作成」ステップで
 Secrets から `local.properties` を作り、空なら失敗させる（`.claude/rules/secrets.md` の `local.properties` →
-`generateBuildSecrets` の流れを変えないため）。
+`generateBuildSecrets` の流れを変えないため）。このステップは両方のワークフローで共通の composite action
+`.github/actions/write-local-properties/action.yml` を使い、キーの一覧と空のチェックはそこにだけ書く。
+composite action は Secrets を直接読めないため、各ワークフローが `with:` で Secrets を渡す。
 
 ⚠️ **同じ値が `google-play` と `app-store-connect` の2つの Environment にある。キーをローテーションするときは
 両方を更新すること。** 片方だけ更新すると、もう一方のリリースが古い（無効な）キーのまま、または空のキーで止まる。
-新しいキーを足すときも、両方の Environment の Secrets と両方のワークフローの「local.properties を作成」ステップに加える。
+新しいキーを足すときは、両方の Environment の Secrets、composite action の `inputs` と書き出すキーの一覧、
+両方のワークフローの「local.properties を作成」の `with:` に加える。
 
 ### 初回の動かし方の共通事項
 
@@ -241,7 +244,7 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
        1. checkout
        2. .xcode-version の Xcode を xcode-select（なければ失敗）
        3. setup-java（cache: gradle）/ setup-ruby（bundler-cache）
-       4. Secrets から local.properties を作る（空なら失敗。Android と同じ）
+       4. Secrets から local.properties を作る（空なら失敗。Android と共通の composite action）
        5. 署名の材料を復元: 一時キーチェーンを作り .p12 を入れる、プロファイルをインストールし
           名前・UUID を GITHUB_ENV に出す（IOS_PROFILE_NAME / IOS_PROFILE_UUID）
        6. bundle exec fastlane ios internal
