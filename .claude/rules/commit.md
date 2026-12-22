@@ -24,7 +24,7 @@ commit を作るスキルはこのファイルを commit ルールとして読�
 
 ---
 
-## 判定基準（review-rules）
+## 判定基準（check-project-rule-compliance）
 
-**チェック対象ファイル**: なし（review-rules の判定対象外）。commit メッセージは差分に現れないため、
+**チェック対象ファイル**: なし（check-project-rule-compliance の判定対象外）。commit メッセージは差分に現れないため、
 レビューでは扱わない。メッセージは `seabat-skills:commit-changes` 等がこのルールに従って作る。

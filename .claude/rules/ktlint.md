@@ -13,7 +13,7 @@ ktlint 対象外: テストコード、ビルド出力、Gradle ファイル、s
 
 ---
 
-## 判定基準（review-rules）
+## 判定基準（check-project-rule-compliance）
 
-**チェック対象ファイル**: なし（review-rules の判定対象外）。整形・lint は pre-commit の `ktlintFormat` と
+**チェック対象ファイル**: なし（check-project-rule-compliance の判定対象外）。整形・lint は pre-commit の `ktlintFormat` と
 `ktlintCheck` が機械的に担うため、レビューでは扱わない。
