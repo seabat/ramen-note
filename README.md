@@ -109,7 +109,7 @@ Claude Code の設定（プロジェクト設定・スキル・サブエージ�
 ```
 
 同名のスキルがなければ `/feature-workflow` でも起動します。プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
-エージェント・スキルの詳細は [.claude/README.md](.claude/README.md) を参照してください。
+エージェント・スキルの詳細は seabat-skills の [docs/skills-and-agents.md](https://github.com/seabat/seabat-skills/blob/main/docs/skills-and-agents.md) を、ramen-note での導入・設定は [.claude/README.md](.claude/README.md) を参照してください。
 
 ## セットアップ
 

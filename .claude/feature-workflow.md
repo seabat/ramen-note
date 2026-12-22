@@ -123,14 +123,16 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 | README | 管轄するセクション | 情報源 |
 |---|---|---|
 | `README.md` | 「技術スタック」「開発環境」「AI 支援開発」 | `gradle/libs.versions.toml`・`androidApp/build.gradle.kts`（バージョン・SDK）、`gradle/wrapper/gradle-wrapper.properties`（Gradle の版）、`gradle.properties`（AGP の新 DSL）、`.claude/feature-workflow.md`・セッションに読み込まれた seabat-skills のエージェント（エージェント一覧・使い方） |
-| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「review-rules の判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグインのスキル・エージェント」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（review-rules）」節、`.claude/feature-workflow.md`・セッションに読み込まれた seabat-skills のスキル・エージェント、`.claude/settings.json` の `hooks`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落） |
+| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「review-rules の判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（review-rules）」節、`.claude/feature-workflow.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
 
 - 管轄外（手動管理。変更しない）: `README.md` の「概要」「スクリーンショット」「ダウンロード」「主な機能」「プロジェクト構造」「セットアップ」「ライセンス」「参考リンク」、
   `.claude/README.md` の「スキル（Skills）」の小節「UI 操作系スキルの前提条件」
 - スキル表は `/skill-name` 形式で書く（プラグインのものは `seabat-skills:<name>`）。説明は `SKILL.md` 冒頭の目的・動作から1〜2文で要約する
 - スキル表の直後に、チェック項目を持つスキル（review-rules）のチェック項目の表と追記方法の説明を続ける
 - Hooks 表は「タイミング | 処理」の形で、`settings.json` の `hooks` のコマンドを人が読める日本語の説明にする
-- プラグインに移したスキル・エージェントは `.claude/README.md` のプラグイン節に書き、ローカルの表に戻さない（ramen-note に `.claude/agents/` はない）
+- プラグインのスキル・エージェントの説明は seabat-skills リポジトリの `docs/skills-and-agents.md` に書き、ramen-note の README には書かない。
+  `.claude/README.md` の「seabat-skills プラグイン」節には、導入・必要な版・有効化・プロファイルなど ramen-note 固有の情報だけを書く。
+  プラグインに移したスキル・エージェントをローカルの表に戻さない（ramen-note に `.claude/agents/` はない）
 - 「AI 支援開発」章は「何ができるか（1文。エージェントが設計・実装・レビュー・テストの各工程を担当すること）・エージェントの一覧（名前と役割）・
   コマンドの例・詳細へのリンク」だけを書き、工程の細部・差戻し・commit の方針などの運用の詳細は `.claude/README.md` に書く
 - バージョンの唯一の正は `gradle/libs.versions.toml`（`.claude/rules/dependencies.md`）。「技術スタック」「開発環境」はここと照合する
