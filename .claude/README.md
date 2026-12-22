@@ -15,7 +15,6 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 |-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。起動手順（端末の決定 → ビルド・インストール → アプリ起動。標準は `Pixel_9` AVD、`ANDROID_SERIAL` で端末を固定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
 | `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
-| `/regression-test-runner`   | ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android・iOS のエミュレータ/シミュレータ上で実際に操作して実行する。`test-case.md` のテストケースを現在のコードと照合して追加・更新（棚卸し）し、結果（PASS/FAIL/環境起因/SKIP）を記録する。差分から影響しうるケースだけを選ぶ選定モード（`--affected --base <起点>`）と、棚卸しを省いて指定ケースを実行するモード（`<platform> <No.> --skip-inventory`。`--no-record` で記録せず記録値を返す）を持ち、開発フローの `seabat-skills:tester` からも呼ばれる |
 
 ### review-rules の判定基準
 
@@ -78,6 +77,8 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
   （インストールは上記のとおり各マシンで必要です）
 - **ramen-note 固有の値**: コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベルは、プロファイル
   `.claude/feature-workflow.md` にまとめており、プラグインのスキル・エージェントはここから読みます
+- **リグレッションテスト**: `seabat-skills:verify-regression` が使うテストケース集は `.claude/testing/regression-test-cases.md`、
+  失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
 - **設計の経緯**: [docs/design/feature-workflow-agents.md](../docs/design/feature-workflow-agents.md)
 - UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、
   実装時の指針になり、`seabat-skills:review-rules` で判定されます
