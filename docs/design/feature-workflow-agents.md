@@ -3,7 +3,7 @@
 設計・実装・レビュー・テストを担う Claude Code のサブエージェント群と、それらを進行させる
 `/feature-workflow` スキルの設計。ramen-note で運用しているが、**言語・プラットフォームを問わず**使えるよう、
 汎用部分（プロセス）とプロジェクト固有部分（プロファイル・ルール）を分けて作っている。
-汎用部分（エージェント・`feature-workflow`・汎用スキル・`review-rules`）は seabat-skills プラグインに移し、
+汎用部分（エージェント・`feature-workflow`・汎用スキル・`check-project-rule-compliance`）は seabat-skills プラグインに移し、
 `seabat-skills:<name>` の名前で使う（移行の経緯は `docs/design/move-dev-flow-to-plugin.md`）。
 
 ---
@@ -71,7 +71,7 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     ├── verify-regression/        # │ リグレッション（役割「リグレッション」。テストケース集はプロファイルの「リグレッション」節）
     ├── update-rules/            # ┘
     ├── update-readme/           # README 更新（プロファイルの役割「README 更新」。管轄はプロファイルの「README」節）
-    ├── review-rules/         # ルール検査（プロファイルの役割「ルール検査」）
+    ├── check-project-rule-compliance/  # ルール検査（プロファイルの役割「ルール検査」）
     ├── create-feature-branch/         # feature ブランチの命名・作成
     ├── commit-changes/         # まとまりごとの commit、fixup / autosquash
     └── create-pr/              # PR 作成（プロファイルの役割「PR 作成」）
@@ -318,13 +318,13 @@ ramen-note（.claude/）
 ## 9. ルールと品質ゲート
 
 - **ルールの判定基準節**: 各ルールファイルの末尾に「チェック対象ファイル」と「チェック項目（必須 = FAIL / 推奨 = WARN）」を
-  持つ。ルール検査スキル（`seabat-skills:review-rules`）はこの節を読んで、差分が対象に当たるルールだけを判定する。
+  持つ。ルール検査スキル（`seabat-skills:check-project-rule-compliance`）はこの節を読んで、差分が対象に当たるルールだけを判定する。
   ルールを追加しても検査スキルの変更は要らない
 - **判定の範囲**: 差分の追加・変更行だけを判定する（既存コードの違反で作業が止まらないようにするため）
 - **主観的な項目は推奨にする**: 必須 / 推奨の振り分けを誤ると commit が不当に止まるため、客観的に判定できる
   項目（タッチターゲット 48dp・`contentDescription`・文字列の直書きなど）だけを必須にする
 - **pre-commit フック**: ktlint の整形（ステージ済みの `*.kt` のみ）→ ルール検査
-  （`claude -p "/seabat-skills:review-rules --staged"` を1回）。FAIL なら commit を止める。
+  （`claude -p "/seabat-skills:check-project-rule-compliance --staged"` を1回）。FAIL なら commit を止める。
   seabat-skills プラグインが未導入・無効なら、導入手順を表示して commit を止める
 - **/feature-workflow の commit ではルール検査を省く**（`FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）。本当は commit ごとに検査したいが、
   1回あたり約 0.4 ドル・30〜60秒かかり、/feature-workflow は1回の開発で 5〜15 commit を作る。同じ検査を code-reviewer が
@@ -369,7 +369,7 @@ ramen-note（.claude/）
   - 5エージェントが使うのは `name`・`description`・`tools`・`model` だけで、すべて有効
   - 名前は `<plugin>:<name>`（`name` がなければファイル名）。frontmatter が解析できないと全フィールドが無視される
   - プラグインのスキルは `allowed-tools`・`disable-model-invocation` を含めすべての frontmatter が有効
-- pre-commit のルール検査は seabat-skills プラグインの `review-rules` を使うため、commit する**各マシンに
+- pre-commit のルール検査は seabat-skills プラグインの `check-project-rule-compliance` を使うため、commit する**各マシンに
   プラグインの導入**が要る（未導入なら pre-commit が commit を止める）
 
 ---
@@ -379,7 +379,7 @@ ramen-note（.claude/）
 | 課題 | 方針 |
 |---|---|
 | 軽量モードで、結果の承認の推奨指摘への対応が受け入れ条件を増やすほど範囲を広げることがある（試運転で AC 4件 → 8件） | 推奨対応で受け入れ条件が増える場合に作業メモを更新し、設計判断が要るものを実装前に確認する手順を足すか、通常モードへの切り替えを提案するかを決める |
-| レビュー経路で助言が食い違うことがある（code-reviewer の推奨で外した処理を、pre-commit の review-rules が「参考」で戻すよう勧めた） | review-rules の「参考（ルール外の気付き）」を出さないようにするかを決める |
+| レビュー経路で助言が食い違うことがある（code-reviewer の推奨で外した処理を、pre-commit の check-project-rule-compliance が「参考」で戻すよう勧めた） | check-project-rule-compliance の「参考（ルール外の気付き）」を出さないようにするかを決める |
 | iOS の `open -a Simulator` が失敗する（Maestro 経由の操作は可能） | `open -a "$(xcode-select -p)/Applications/Simulator.app"` 等への修正を ios の `recipe.md` で検討する |
 | Unsplash の画像取得が失敗することがある | 原因（API キー・レート制限・API 仕様変更）を別途調査する。現状は環境起因として扱う |
 | Android エミュレータの画面ロックでテストが実施できない | テスト用 AVD の画面ロックを「なし」にする（ユーザー側の設定） |

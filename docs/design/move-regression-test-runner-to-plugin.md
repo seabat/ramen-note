@@ -14,14 +14,14 @@
 
 ### スコープ
 
-**seabat-skills リポジトリ（`main` = origin/main 79e90f1（2.3.0）から → ブランチ `add-verify-regression`。版 2.4.0）**
+**seabat-skills リポジトリ（`main` = origin/main 79e90f1（2.3.0）から → ブランチ `add-verify-regression`。#12 マージ後の origin/main に rebase 済み。版 2.5.0）**（設計時は 2.4.0 の予定だったが、ルール検査スキルの改名（seabat-skills #12、版 2.4.0）が先に main にマージされたため、2.5.0 にした。4.6 参照）
 
 - `CLAUDE.md` の「このリポジトリに入れないもの」に、固有のデータを持つスキルを入れるときの基準を追記する（承認済みの提案-1。実装の前に反映する）
 - `plugins/seabat-skills/skills/verify-regression/SKILL.md` を新設する（regression-test-runner を、Android と iOS の両方を持つアプリ向けに一般化したもの）
 - `skills/feature-workflow/profile-template.md` に「リグレッション」節を新設し、「役割とスキル」の「リグレッション」行の例を新しいスキルにする
 - `skills/feature-workflow/SKILL.md` の「リグレッションスキルとの約束事」に、本スキルが約束事を満たすこと（対象は Android と iOS の両方を持つアプリ）を1行加える
 - `docs/skills-and-agents.md` の表に本スキルの行を加え、「使い方」の例を1行加える
-- `plugin.json`（version 2.4.0・description）・`marketplace.json`（description）を更新する
+- `plugin.json`（version 2.5.0・description）・`marketplace.json`（description）を更新する
 
 **ramen-note（起点 `develop`（760fd8b）→ ブランチ `feature/move-regression-test-runner-to-plugin`）**
 
@@ -33,7 +33,8 @@
 - `regression-test-runner` を名前・パスで参照している箇所を新しい名前・パスにする:
   `.claude/skills/android-ui-operator/SKILL.md`・`recipe.md`、`.claude/skills/ios-ui-operator/SKILL.md`・`recipe.md`、
   `.claude/rules/ai-implementation.md`（2箇所）、`docs/design/feature-workflow-agents.md`（現行の設計書）
-- `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` を 2.4.0 に上げる
+- `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` を 2.5.0 に上げる
+- ルール検査スキルの改名（seabat-skills #12。`check-project-rule-compliance`）への追従（4.6）: `.claude/rules/*.md` の判定基準節の見出しと本文、`.githooks/pre-commit` の呼び出し・プラグインの診断・メッセージ、プロファイルの「ルール検査」行と本文、`.claude/CLAUDE.md`、`docs/design/feature-workflow-agents.md`
 - README 類（`.claude/README.md` のスキル表から行を削除。工程 9 の `seabat-skills:update-readme` で行う）
 
 ### スコープ外
@@ -47,8 +48,7 @@
 - 引数の形の変更（`verify-acceptance` に揃えたサブコマンド形式 `select` / `run` 等）。今の呼ばれ方は feature-workflow の約束事と
   プロファイルの「リグレッション」行に合っており、変える必要がない
 - 差分が片方のプラットフォームのコード（`androidMain/`・`iosMain/`・Swift）だけのときに、そのプラットフォームだけに絞る選定（今のスキルにない振る舞いのため）
-- `seabat-skills:review-rules` → `check-project-rule-compliance` の改名（seabat-skills のブランチ `rename-review-rules`）のマージと、
-  ramen-note 側の追従（別件。本件の後に行う。4.5 参照）
+- （設計時はルール検査スキルの改名への ramen-note の追従を別件としていたが、#12 が先にマージされたため本件に含めた。スコープと 4.6 参照）
 - `docs/expected-behavior/` への期待動作の追加、`tests/` への新しい検査の追加
 
 ## 3. 受け入れ条件
@@ -56,6 +56,7 @@
 リポジトリの区別のため、条件の頭に **[seabat-skills]** / **[ramen-note]** を付ける。
 設計の承認（2026-12-23）で、一般化の範囲が「Android と iOS の両方を持つアプリだけ」に決まったため、AC-2・AC-3・AC-5・AC-6 を見直し、
 承認された提案-1 の反映を AC-21 として加えた。
+その後、ルール検査スキルの改名（seabat-skills #12、2.4.0）が先にマージされたため、AC-10・AC-18 の版を 2.4.0 から 2.5.0 に改めた（4.6。ユーザーの決定）。
 
 | ID | 受け入れ条件 | 検証 |
 |---|---|---|
@@ -68,7 +69,7 @@
 | AC-7 | [seabat-skills] FAIL したケースのスクリーンショットは、プロファイルの操作スキルで撮り（撮れなければ `adb exec-out screencap -p` / `xcrun simctl io <UDID> screenshot`）、プロファイルの保存先に `<platform>_<No>_<YYYYMMDD>.png` で保存される。結果列の証跡リンクはテストケース集からその画像への相対パスになっている | [端末] |
 | AC-8 | [seabat-skills] 引数・モード（`--affected [--base] [--design]`、`<platform> <No.一覧>`、`--skip-inventory`、`--no-record`、`--device`）と結果の書式（PASS / FAIL / 環境起因 / SKIP、実行できなかったケースは記録値を返さず結果列を上書きしない）、Android と iOS で同じシナリオを同じ No. にする規則、後始末（接頭辞付きデータだけを削除）が regression-test-runner と同じである | [端末] |
 | AC-9 | [seabat-skills] `profile-template.md` に「リグレッション」節（テストケース集・画面と機能の情報源・再発防止チェックの表と、影響範囲の求め方の表。対象が Android と iOS の両方を持つアプリであることの注記）があり、「役割とスキル」の「リグレッション」行の例が `seabat-skills:verify-regression` とその呼び方になっている。`feature-workflow` の「リグレッションスキルとの約束事」に、本スキルが約束事を満たすこと（Android と iOS の両方を持つアプリ向け）が書かれている | [端末] |
-| AC-10 | [seabat-skills] `docs/skills-and-agents.md` の「feature-workflow と開発エージェントが使うスキル」の表に `seabat-skills:verify-regression` の行（説明に対象が Android と iOS の両方を持つアプリであること、前提「プロファイル」）があり、plugin.json・marketplace.json の description にリグレッションテストが載り、plugin.json の version が 2.4.0 になっている。リポジトリ内（`.git` を除く）を `regression-test-runner` で検索すると0件である | [端末] |
+| AC-10 | [seabat-skills] `docs/skills-and-agents.md` の「feature-workflow と開発エージェントが使うスキル」の表に `seabat-skills:verify-regression` の行（説明に対象が Android と iOS の両方を持つアプリであること、前提「プロファイル」）があり、plugin.json・marketplace.json の description にリグレッションテストが載り、plugin.json の version が 2.5.0 になっている。リポジトリ内（`.git` を除く）を `regression-test-runner` で検索すると0件である | [端末] |
 | AC-11 | [ramen-note] `.claude/skills/regression-test-runner/` がなく、`.claude/testing/regression-test-cases.md` に Android 28件・iOS 28件のケースがあり、各ケースの目的・手順・期待・結果と「実行日」の行が移動前と同じである（変わるのは冒頭の説明文だけ） | [端末] |
 | AC-12 | [ramen-note] `git log --follow --oneline -- .claude/testing/regression-test-cases.md` に、移動前の commit（052b743・b70bdbe・7adfb70・22ec73d）が表示される | [端末] |
 | AC-13 | [ramen-note] プロファイルに「リグレッション」節があり、テストケース集 `.claude/testing/regression-test-cases.md`、画面と機能の情報源（`*Screen.kt` の場所・各操作スキルの `recipe.md`）、再発防止チェック（`.claude/rules/regression-patterns.md` の `CHECK-N`）、影響範囲の求め方の表（旧 SKILL.md の8行と同じ内容に、どの行にも当たらないアプリのコード（`iosApp/`・`androidApp/`・`ui/theme/`・`composeResources/`・expect/actual など）→ 全件を推奨、の1行を加えたもの）が書かれている | [端末] |
@@ -76,7 +77,7 @@
 | AC-15 | [ramen-note] `.claude/testing/screenshots/` に置いた png が git の管理対象外で（`git check-ignore` が一致する）、`.gitignore` に旧パス `.claude/skills/regression-test-runner/screenshots/` が残っていない | [端末] |
 | AC-16 | [ramen-note] `docs/design/` の過去の設計書と本設計書を除き、リポジトリ内（`.git`・ビルド出力を除く）を `regression-test-runner` で検索すると0件である。`docs/design/feature-workflow-agents.md` は新しい名前・置き場所になっており、`.claude/rules/ai-implementation.md` のテストケース集への参照は新しいパスを指している | [端末] |
 | AC-17 | [ramen-note] `.claude/README.md` のスキル表に `/regression-test-runner` の行がなく、`seabat-skills:update-readme` を実行すると管轄セクションのずれがなく「更新なし」になる | [端末] |
-| AC-18 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.4.0 で、「2.4.0: リグレッションテストの verify-regression スキル（ramen-note の regression-test-runner を移行）を前提にするため」相当の理由のコメント行がある。seabat-skills の clone が `add-verify-regression`（2.4.0）の状態で ramen-note の commit をすると、pre-commit のルール検査が判定を返す（プラグインの版・スキル名の不足で中止されない） | [端末] |
+| AC-18 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.5.0 で、「2.5.0: リグレッションテストの verify-regression スキル（ramen-note の regression-test-runner を移行）を前提にするため」相当の理由のコメント行と、2.4.0（ルール検査スキルの改名）の理由のコメント行がある。seabat-skills の clone が `add-verify-regression`（2.5.0）の状態で ramen-note の commit をすると、pre-commit のルール検査が判定を返す（プラグインの版・スキル名の不足で中止されない） | [端末] |
 | AC-19 | [ramen-note] `AddAreaScreen.kt` に1行の変更（コメント等）を加えた作業ツリーで `/seabat-skills:verify-regression --affected --base develop` を実行すると、両プラットフォームの対象に No.22（CHECK-2）と No.1（前提）が含まれ、選定理由が書かれた選定結果が返る。テストケース集の結果列は変わらない | [端末] |
 | AC-20 | [ramen-note] `/seabat-skills:verify-regression android 27 --skip-inventory --no-record` を `Pixel_9` AVD で実行すると、`android-ui-operator` で端末を操作して No.27 を実行し、記録値（`PASS (YYYY-MM-DD)` 等と「実行日」の行の値）を返し、テストケース集を変更しない | [端末] |
 | AC-21 | [seabat-skills] `CLAUDE.md` の「このリポジトリに入れないもの」に、手順が汎用でデータだけがプロジェクト固有なら、データをプロジェクトに置きプロファイルの節で場所を指定させる形でプラグインに入れてよいこと、プラグインにデータの置き場所を固定しないことが書かれている。この変更は verify-regression の追加より前の commit にある | [端末] |
@@ -164,7 +165,7 @@
 **`docs/skills-and-agents.md`**: 「feature-workflow と開発エージェントが使うスキル」の表の `verify-acceptance` の次に行を加え（説明に対象が Android と iOS の両方を持つアプリであることを書く）、
 「使い方」の例に `/verify-regression --affected   # 差分の影響を受けるリグレッションケースを選ぶ` 程度の1行を加える。README には一覧を書かない（CLAUDE.md の手順）
 
-**版**: `plugin.json` の version を 2.4.0 にし、description と `marketplace.json` の description に「Android/iOS アプリのリグレッションテスト」を加える
+**版**: `plugin.json` の version を 2.5.0 にし（#12 が 2.4.0 を使ったため。4.6）、description と `marketplace.json` の description に「Android/iOS アプリのリグレッションテスト」を加える
 
 ### 4.3 ramen-note: テストケース集の移動とプロファイル
 
@@ -191,7 +192,7 @@
 - 「役割とスキル」: 「リグレッション」行のスキルを `seabat-skills:verify-regression` にする（備考の呼び方は変えない）
 - 「プラットフォーム」: スクリーンショットの保存先を `.claude/testing/screenshots/` にする（受け入れテストの証跡も同じ場所に入る）。表の `android` / `ios` の行は変えない
 - 「更新運用」: 直接更新してよい対象の `.claude/skills/regression-test-runner/test-case.md` を `.claude/testing/regression-test-cases.md` にする
-- 「ブランチ」: 「`seabat-skills:review-rules`・regression-test-runner が差分の基準に使う」を `seabat-skills:verify-regression` にする
+- 「ブランチ」: 「…・regression-test-runner が差分の基準に使う」の regression-test-runner を `seabat-skills:verify-regression` にする（ルール検査スキルの名前は 4.6 で新しい名前にする）
 - 「README 更新のきっかけ」の注記の例を新しいパスにする（`.claude/testing/` はきっかけのパスに含めない。記録の更新で README 更新が走らないようにするため）
 - 冒頭の「プラグインの … 汎用スキル（… いずれも `seabat-skills:` 付き）が読む」の列挙に verify-regression を加える
 - 「アプリのコード」節は変えない（`.claude/testing/` はアプリのコードではない）
@@ -203,7 +204,7 @@
 - `.claude/rules/ai-implementation.md` 68・83 行目: `.claude/skills/regression-test-runner/test-case.md` → `.claude/testing/regression-test-cases.md`（No. は変わらない）
 - `docs/design/feature-workflow-agents.md`（現行の設計書）: 21 行目のスキル名、81 行目の構成図（`skills/` から regression-test-runner を外し、`testing/` を加える。プラグイン側の図に verify-regression を加える）、
   339 行目「リグレッションの `test-case.md`」を新しいパス、363 行目の「（regression-test-runner の規則）」を新しい名前にする
-- `.githooks/pre-commit`: `REQUIRED_PLUGIN_VERSION=2.4.0` と理由のコメント行（AC-18）
+- `.githooks/pre-commit`: `REQUIRED_PLUGIN_VERSION=2.5.0` と理由のコメント行（2.4.0 はルール検査スキルの改名、2.5.0 は verify-regression。AC-18）
 - `.claude/README.md`: スキル表の `/regression-test-runner` の行を削除する（工程 9 の update-readme。プラグインのスキルの説明は seabat-skills の `docs/skills-and-agents.md` にあるため、ramen-note の README には書かない）
 
 ### 4.4 commit の分け方（目的だけを示す。形式は commit-changes が各リポジトリの規則・前例から決める）
@@ -212,52 +213,84 @@ seabat-skills（ブランチ `add-verify-regression`）:
 1. 目的: 固有のデータを持つスキルを入れる基準の追記（CLAUDE.md。承認済みの提案-1。実装の前）
 2. 目的: verify-regression スキルの追加（SKILL.md）
 3. 目的: プロファイルのひな形へのリグレッション節の追加と、feature-workflow の約束事への追記（profile-template.md・feature-workflow/SKILL.md）
-4. 目的: スキル一覧への追加と版の更新（docs/skills-and-agents.md・plugin.json 2.4.0・marketplace.json）
+4. 目的: スキル一覧への追加と版の更新（docs/skills-and-agents.md・plugin.json 2.5.0・marketplace.json）
 
 ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 1. 目的: 本設計書の追加
 2. 目的: テストケース集の移動（`git mv` のみ。内容は変えない）
 3. 目的: リグレッションスキルのプラグインへの移行（スキルの削除・テストケース集の冒頭・プロファイル・`.gitignore`・操作スキルとルールの参照）
 4. 目的: 現行の設計書（feature-workflow-agents.md）の追従
-5. 目的: pre-commit が求めるプラグインの版の更新（2.4.0。seabat-skills の 4 の後に行う）
+5. 目的: pre-commit が求めるプラグインの版の更新（当初 2.4.0。seabat-skills の 4 の後に行う。#12 のマージ後に 8 で 2.5.0 に改めた）
 6. 目的: README の更新（工程 9）
+7. 目的: ルールの判定基準節の見出しを新しいルール検査スキルの名前にする（4.6）
+8. 目的: pre-commit のルール検査を新しい名前に切り替え、求める版を 2.5.0 にする（4.6）
+9. 目的: プロファイルと CLAUDE.md のルール検査スキルを新しい名前にする（4.6）
+10. 目的: 設計書（feature-workflow-agents.md・本設計書）の追従（4.6）
+11. 目的: README の更新（4.6 の後に update-readme で行う）
 
 ### 4.5 作業手順とブランチの状態（作業前・作業中の注意）
 
 この端末のプラグインは seabat-skills の clone（ローカルのマーケットプレース）を直接読み込む。そのため **clone がどのブランチにあるかで、
-Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre-commit も `claude -p` で `seabat-skills:review-rules` を呼び、版と
+Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre-commit も `claude -p` でルール検査スキルを呼び、版と
 スキルの有無を clone から判定する。
 
-**今の状態（設計時、2026-12-23）**
-- clone は `rename-review-rules`（1ca776e、2.4.0、未マージ）にある。この版には `review-rules` がなく `check-project-rule-compliance` になっている
-- このため、ramen-note で人が commit すると、pre-commit が `seabat-skills:review-rules` を見つけられず、更新手順を表示して commit を中止する
+**設計時の状態（2026-12-23）**
+- clone はルール検査スキルの改名のブランチ（seabat-skills #12、2.4.0、当時未マージ）にあった。この版ではルール検査スキルが
+  `check-project-rule-compliance` に改名されていた
+- このため、ramen-note で人が commit すると、pre-commit が旧名のルール検査スキルを見つけられず、更新手順を表示して commit を中止した
   （版は 2.4.0 ≥ 2.3.0 だが、スキル名の確認で止まる）。/feature-workflow の commit は `FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` でルール検査を省くため止まらない
-  （ktlint の整形は行われる）。本設計書の commit（ramen-note の 1）はこの状態でもできる
+  （ktlint の整形は行われる）
 
-**手順**
+**手順（設計時の計画。手順 1〜6 はこのとおり 2.4.0 で行った）**
 
 | 順 | 作業 | seabat-skills の clone | ramen-note の pre-commit |
 |---|---|---|---|
-| 1 | 実装の開始時に `git -C <seabat-skills> switch main && git -C <seabat-skills> merge --ff-only origin/main && git -C <seabat-skills> switch -c add-verify-regression`（作業ツリーが clean であることを先に確かめる） | `add-verify-regression`（2.3.0。`review-rules` あり） | 動く（2.3.0 ≥ 2.3.0） |
+| 1 | 実装の開始時に `git -C <seabat-skills> switch main && git -C <seabat-skills> merge --ff-only origin/main && git -C <seabat-skills> switch -c add-verify-regression`（作業ツリーが clean であることを先に確かめる） | `add-verify-regression`（2.3.0。旧名のルール検査スキルあり） | 動く（2.3.0 ≥ 2.3.0） |
 | 2 | seabat-skills の commit 1〜3（CLAUDE.md → スキル → ひな形） | 同上 | 動く |
 | 3 | ramen-note の commit 2〜4 | 同上 | 動く |
-| 4 | seabat-skills の commit 4（版を 2.4.0 に） | `add-verify-regression`（2.4.0。`review-rules` あり） | 動く |
+| 4 | seabat-skills の commit 4（版を 2.4.0 に） | `add-verify-regression`（2.4.0。旧名のルール検査スキルあり） | 動く |
 | 5 | ramen-note の commit 5（`REQUIRED_PLUGIN_VERSION=2.4.0`）。必ず 4 の後に行う（先に上げると、clone の版 2.3.0 では commit が中止される） | 同上 | 動く（2.4.0 ≥ 2.4.0） |
 | 6 | 受け入れテスト（AC-18〜20 を含む）・工程 9 の README 更新 | 同上 | 動く |
-| 7 | seabat-skills の PR（`add-verify-regression` → main）を**先に**マージし、次に ramen-note の PR をマージする | マージ後は main（2.4.0） | 動く |
-| 8 | 別件: `rename-review-rules` を main に rebase して版を 2.5.0 に上げ直し、ramen-note の改名への追従と合わせて進める | — | 追従が済むまで、clone を `rename-review-rules` に切り替えると 1 の前と同じく人の commit が止まる |
+| 7 | （計画）seabat-skills の PR を先にマージし、次に ramen-note の PR をマージする | — | — |
 
-- **作業中に clone を `rename-review-rules` に戻さない**（戻すと、ramen-note の人の commit が止まり、AC-18 の確認もできない）
+**実際の経緯（手順 7 の変更）**: 本件より先に #12（ルール検査スキルの改名、2.4.0）が seabat-skills の main にマージされた。
+ユーザーの決定により、本件の seabat-skills ブランチを #12 マージ後の origin/main に rebase して版を 2.5.0 にし、ramen-note は
+本件のブランチ（PR #113）に改名への追従を加えて 2.5.0 を求める（4.6）。
+
+| 順 | 作業 | seabat-skills の clone | ramen-note の pre-commit |
+|---|---|---|---|
+| 7 | seabat-skills の `add-verify-regression` を origin/main（#12 マージ後）に rebase し、版を 2.5.0 にする | `add-verify-regression`（2.5.0。`check-project-rule-compliance` あり、旧名なし） | 追従前は人の commit が止まる（旧名のスキルがない）。/feature-workflow の commit は止まらない |
+| 8 | ramen-note で改名への追従（4.6）と `REQUIRED_PLUGIN_VERSION=2.5.0` を commit する（`FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`） | 同上 | 追従後は動く（2.5.0 ≥ 2.5.0） |
+| 9 | 受け入れテストの再確認・README の更新 | 同上 | 動く |
+| 10 | seabat-skills の PR（`add-verify-regression` → main）を**先に**マージし、次に ramen-note の PR をマージする | マージ後は main（2.5.0） | 動く |
+
+- 作業中に clone を `add-verify-regression` 以外のブランチに切り替えない（版やスキルの有無が変わり、AC-18 の確認ができなくなる）
 - スキル・エージェントの一覧はセッションの開始時に読み込まれる（feature-workflow-agents.md「運用で分かった制約」。スキルについて、clone の切り替えが
-  実行中のセッションに反映されるかは未確認）。反映されない場合、今のセッションでは手順 1 の後も `review-rules` がなく、`verify-regression` も出ない。
-  その場合に影響するのはレビュー工程（code-reviewer がプロファイルの「ルール検査」行の `seabat-skills:review-rules` を呼ぶ）で、
+  実行中のセッションに反映されるかは未確認）。反映されない場合、今のセッションではプロファイルの「ルール検査」行のスキルが見つからないことがある。
+  その場合に影響するのはレビュー工程（code-reviewer がプロファイルの「ルール検査」行のスキルを呼ぶ）で、
   見つからなければ code-reviewer はその旨を報告する。進行役は環境の問題として扱い、ramen-note で
-  `claude -p "/seabat-skills:review-rules --base develop"` を新しいプロセスで実行して判定を得る（pre-commit と同じく、起動のたびに clone を読むため）か、
+  `claude -p "/seabat-skills:check-project-rule-compliance --base develop"` を新しいプロセスで実行して判定を得る（pre-commit と同じく、起動のたびに clone を読むため）か、
   新しいセッションで /feature-workflow を再開するかをユーザーに確かめる。pre-commit の `claude -p` は起動のたびに clone を読むため、切り替えはすぐに効く
 - AC-1・AC-19・AC-20 は clone が `add-verify-regression` の状態で、新しいセッション（または `claude -p`）で確かめる
 - 移行の途中（ramen-note のローカルスキルを消し、プラグインにまだ verify-regression がないとき）は、/feature-workflow の工程 7 がリグレッションスキルを見つけられない。
   本件はアプリのコードを変えないため、工程 7 は「アプリのコードの変更なし」で省かれる見込み
 - 改名後は `grep -rn regression-test-runner` で両リポジトリの残りを確かめる（seabat-skills の CLAUDE.md の改名時の手順）
+
+### 4.6 ルール検査スキルの改名（seabat-skills #12）への追従
+
+#12 で、ルール検査スキルが `check-project-rule-compliance` に改名され、ルールファイルの判定基準節の見出しも
+「## 判定基準（check-project-rule-compliance）」に変わった（旧見出しのルールファイルがあると、改名後のスキルは見出しの変更を求めて止まる）。
+引数（`--staged` / `--base`）と、`--staged` の判定マーカー（`RULES_REVIEW_RESULT: PASS` / `FAIL`）は変わっていないため、pre-commit の解析は変えない。
+
+- `.claude/rules/*.md`（12 件）: 判定基準節の見出しと、本文のスキル名（`regression-patterns.md` の説明文、`commit.md`・`ktlint.md` の「判定対象外」の記述）を新しい名前にする
+- `.githooks/pre-commit`: 呼び出し（`/seabat-skills:check-project-rule-compliance --staged`）、プラグインの診断のスキルの有無の確認
+  （`skills/check-project-rule-compliance/SKILL.md`）、メッセージ・コメントを新しい名前にする。`REQUIRED_PLUGIN_VERSION=2.5.0` にし、版の履歴コメントを
+  「2.4.0: ルール検査スキルの改名」「2.5.0: verify-regression」にする（2.0.0 の行は当時の改名の記録として残す）
+- プロファイル `.claude/feature-workflow.md`: 「ルール検査」行、冒頭のスキルの列挙、「ブランチ」節の注記、「README」節の管轄（小節名・判定基準節の見出し）を新しい名前にする
+- `.claude/CLAUDE.md`: 判定基準節の見出しの説明と、pre-commit の説明を新しい名前にする
+- `docs/design/feature-workflow-agents.md`（現行の設計書）: スキル名・構成図・pre-commit の説明・既知の課題の記述を新しい名前にする
+- `README.md`・`.claude/README.md`: このあと `seabat-skills:update-readme` で更新する
+- 過去の設計書（本設計書と feature-workflow-agents.md 以外の `docs/design/`）と本設計書の「11. 承認の材料」は当時の記録として変えない
 
 ## 5. 変更予定ファイル
 
@@ -275,7 +308,7 @@ Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre
 | 新規 | `docs/design/move-regression-test-runner-to-plugin.md`（本設計書） |
 | 移動 | `.claude/skills/regression-test-runner/test-case.md` → `.claude/testing/regression-test-cases.md` |
 | 削除 | `.claude/skills/regression-test-runner/SKILL.md` |
-| 変更 | `.claude/feature-workflow.md`、`.gitignore`、`.claude/skills/android-ui-operator/SKILL.md`・`recipe.md`、`.claude/skills/ios-ui-operator/SKILL.md`・`recipe.md`、`.claude/rules/ai-implementation.md`、`docs/design/feature-workflow-agents.md`、`.githooks/pre-commit`、`.claude/README.md`（工程 9） |
+| 変更 | `.claude/feature-workflow.md`、`.claude/CLAUDE.md`（4.6）、`.claude/rules/*.md`（12 件。4.6）、`.gitignore`、`.claude/skills/android-ui-operator/SKILL.md`・`recipe.md`、`.claude/skills/ios-ui-operator/SKILL.md`・`recipe.md`、`.claude/rules/ai-implementation.md`、`docs/design/feature-workflow-agents.md`、`.githooks/pre-commit`、`.claude/README.md`・`README.md`（工程 9。4.6 の追従後にも更新する） |
 
 ## 6. 適用するルール
 
@@ -293,7 +326,8 @@ Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre
 | commit の形式を本書・スキルに固定しない | seabat-skills の CLAUDE.md「commit の形式をスキル本文に固定しない」、`.claude/rules/commit.md` |
 | ルール（ai-implementation.md）の参照パスの変更 | プロファイル「更新運用」では承認が必要な対象。設計の承認で承認済み（前例: move-version-increment-to-plugin の commit.md） |
 | 過去の設計書を変えない、現行の設計書（feature-workflow-agents.md）は追従させる | 前例 migrate-update-readme-skill のスコープ / スコープ外 |
-| `REQUIRED_PLUGIN_VERSION` を 2.4.0 に上げ、プラグインを先にマージする | `.githooks/pre-commit` のコメント（版ごとの理由）、前例 move-version-increment-to-plugin 4.6・migrate-update-readme-skill 未決事項 7、ユーザーの決定 |
+| `REQUIRED_PLUGIN_VERSION` を 2.5.0 に上げ（設計時は 2.4.0。#12 が先にマージされたため変更）、プラグインを先にマージする | `.githooks/pre-commit` のコメント（版ごとの理由）、前例 move-version-increment-to-plugin 4.6・migrate-update-readme-skill 未決事項 7、ユーザーの決定 |
+| ルールの判定基準節の見出し・pre-commit・プロファイルのルール検査スキルの名前を新しい名前にする | seabat-skills の `check-project-rule-compliance` の SKILL.md（旧見出しがあると止まる）、ユーザーの決定（#113 のブランチに加える） |
 | テストケース集を `git mv` だけの commit で移す | 一般知識: git は改名を記録せず、差分の類似度で検出する。内容が同一なら `--follow` が確実にたどれる。ユーザーの決定 |
 | `.claude/testing/` を README 更新のきっかけ・アプリのコードに含めない | プロファイル「README 更新のきっかけ」の注記（記録の更新で判定の意味がなくなるため）、「アプリのコード」節 |
 | 端末を使う確認は標準端末（Pixel_9 AVD / iPhone 17）で行い、テストデータに `[test]` を付ける | プロファイル「プラットフォーム」節 |
@@ -307,8 +341,9 @@ Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre
   プロファイルのひな形とスキル一覧に対象を明記する
 - 受け入れテスト（`seabat-skills:verify-acceptance`）: スクリーンショットの保存先が変わる。プロファイルから読むため手順は変わらない
 - 結果の記録（進行役がリグレッションの記録値をテストケース集に書く）: 記録先のパスが変わる。SKILL.md の「結果の記録」に記録先を明記する
-- pre-commit: 2.4.0 を求めるため、古い版のマシンでは commit が中止される（更新手順が表示される）。seabat-skills の clone が `rename-review-rules` にあると、
-  版は足りても `review-rules` がないため中止される（4.5）
+- pre-commit: 2.5.0 を求めるため、古い版のマシンでは commit が中止される（更新手順が表示される）。プラグインに `check-project-rule-compliance` がない（#12 より前の）
+  版では、スキル名の確認でも中止される（4.5・4.6）
+- ルール検査: 判定基準節の見出しを変えるため、#12 より前のプラグイン（旧名のスキル）では判定基準節が見つからない。pre-commit は版で止めるため、旧版での誤判定は起きない
 - 手元に置かれた旧 `screenshots/` の画像はない（ディレクトリは空）。過去の記録の証跡リンクは、もともと git 管理外の画像を指している
 
 ## 8. 未決事項
@@ -326,7 +361,8 @@ Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre
      AC-6（`android` と `ios` の両方がなければ止まる）、AC-7（標準ツールでの撮影の代替）、AC-9・AC-10（対象の明記）を見直した
 5. **結果の記録（履歴）の扱い** — 決定: 中身を変えずに移すだけの commit にし、説明文は次の commit で直す（推奨どおり）
 6. **seabat-skills の版・ブランチとマージの順序** — 決定: 本件を先にマージして 2.4.0、ブランチ `add-verify-regression`、ramen-note も 2.4.0 を求める（推奨どおり）
-   - `rename-review-rules` は本件の後に 2.5.0 へ上げ直す（別件）。作業中のブランチの状態と pre-commit への影響は 4.5
+   - 当初はルール検査スキルの改名（#12）を本件の後に 2.5.0 へ上げ直す予定だった。作業中のブランチの状態と pre-commit への影響は 4.5
+   - その後の決定: #12 が先にマージされたため、本件を 2.5.0 にし、ramen-note は本件のブランチに改名への追従を加えて 2.5.0 を求める（4.5「実際の経緯」・4.6）
 
 ## 9. ルール・スキル更新の提案
 
@@ -342,6 +378,7 @@ Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre
 
 略記: `S` = `/Users/ryouta/Dev/AI/seabat-skills`、`R` = ramen-note のリポジトリ、`P` = `S/plugins/seabat-skills`、`T` = 作業用の一時ディレクトリ（スクラッチ）。
 `claude -p` のケースは `--plugin-dir P` を付け、`--allowedTools` に Read・Glob・Grep・Bash を許可し、`--max-budget-usd 1` を付ける。
+版 2.5.0 への変更（4.6）の前に実行したため、AT-4・AT-14 の手順・期待の版（2.4.0）と、AT-14 の期待にあるルール検査スキルの旧名は当時の値のまま記録している。2.5.0 での確認は改めて行う。
 作業ツリーを汚すケース（AT-12・AT-14・AT-15）は、`git worktree` で作った一時の複製で行い、最後に必ず削除する（R・S の作業ツリーは変えない）。
 
 | No. | AC | 確かめ方 | 対象 | 目的 | 手順 | 期待 | android | ios | ローカル |
