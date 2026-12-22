@@ -1,7 +1,7 @@
 # feature-workflow プロジェクトプロファイル（ramen-note）
 
 seabat-skills プラグインの `seabat-skills:feature-workflow` と開発エージェント・汎用スキル（write-design-doc / gather-project-context /
-verify-build / write-unit-tests / verify-acceptance / verify-regression / update-rules / review-rules / update-readme。いずれも `seabat-skills:` 付き）が読む、
+verify-build / write-unit-tests / verify-acceptance / verify-regression / update-rules / check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -28,7 +28,7 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 - Git Flow の feature ブランチのみを扱う（hotfix・release は対象外）
 - ブランチの作成は `seabat-skills:create-feature-branch` スキル（seabat-skills プラグイン）が行う。このスキルは本ファイルを読まず、
   `git config gitflow.branch.develop` / `gitflow.prefix.feature`、なければ既定値 `develop` / `feature/` を使う。
-  上の表の値は `seabat-skills:review-rules`・`seabat-skills:verify-regression` が差分の基準に使うため、スキル側の値と一致させること
+  上の表の値は `seabat-skills:check-project-rule-compliance`・`seabat-skills:verify-regression` が差分の基準に使うため、スキル側の値と一致させること
 - 機能名（`feature/` の後ろ）は、スキルが要件から作る（動詞始まりの kebab-case、2〜5単語、最大 40 文字）
 
 ## 設計書
@@ -147,12 +147,12 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 | README | 管轄するセクション | 情報源 |
 |---|---|---|
 | `README.md` | 「技術スタック」「開発環境」「AI 支援開発」 | `gradle/libs.versions.toml`・`androidApp/build.gradle.kts`（バージョン・SDK）、`gradle/wrapper/gradle-wrapper.properties`（Gradle の版）、`gradle.properties`（AGP の新 DSL）、`.claude/feature-workflow.md`・セッションに読み込まれた seabat-skills のスキル（ユースケースのコマンド） |
-| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「review-rules の判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（review-rules）」節、`.claude/feature-workflow.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
+| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「check-project-rule-compliance の判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（check-project-rule-compliance）」節、`.claude/feature-workflow.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
 
 - 管轄外（手動管理。変更しない）: `README.md` の「概要」「スクリーンショット」「ダウンロード」「主な機能」「プロジェクト構造」「セットアップ」「ライセンス」「参考リンク」、
   `.claude/README.md` の「スキル（Skills）」の小節「UI 操作系スキルの前提条件」
 - スキル表は `/skill-name` 形式で書く（プラグインのものは `seabat-skills:<name>`）。説明は `SKILL.md` 冒頭の目的・動作から1〜2文で要約する
-- スキル表の直後に、チェック項目を持つスキル（review-rules）のチェック項目の表と追記方法の説明を続ける
+- スキル表の直後に、チェック項目を持つスキル（check-project-rule-compliance）のチェック項目の表と追記方法の説明を続ける
 - Hooks 表は「タイミング | 処理」の形で、`settings.json` の `hooks` のコマンドを人が読める日本語の説明にする
 - プラグインのスキル・エージェントの説明は seabat-skills リポジトリの `docs/skills-and-agents.md` に書き、ramen-note の README には書かない。
   `.claude/README.md` の「seabat-skills プラグイン」節には、導入・必要な版・有効化・プロファイルなど ramen-note 固有の情報だけを書く。
@@ -178,7 +178,7 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 
 | 役割 | スキル | 備考 |
 |---|---|---|
-| ルール検査 | `seabat-skills:review-rules` | `--base <起点ブランチ>` を渡せる |
+| ルール検査 | `seabat-skills:check-project-rule-compliance` | `--base <起点ブランチ>` を渡せる |
 | リグレッション | `seabat-skills:verify-regression` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory --no-record`（`--no-record` は記録しない指定。記録値を返す） |
 | README 更新 | `seabat-skills:update-readme` | 「README 更新のきっかけ」節のパスを変更したとき（/feature-workflow では工程 9 で `seabat-skills:doc-updater` が呼ぶ） |
 | PR 作成 | `seabat-skills:create-pr` | ユーザーの確認後のみ |
