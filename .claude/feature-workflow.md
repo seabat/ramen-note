@@ -94,10 +94,12 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 
 ## リグレッション
 
-`seabat-skills:verify-regression` が読む。
+「リグレッションテスト」の行は `seabat-skills:feature-workflow` が読み、工程 7 を行うかを決める（行がなければ行わない）。
+ほかの行は `seabat-skills:verify-regression` が読む。
 
 | 項目 | 値 |
 |---|---|
+| リグレッションテスト | する |
 | テストケース集 | `.claude/testing/regression-test-cases.md` |
 | 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下の `*Screen.kt`（画面一覧）、`.claude/skills/android-ui-operator/recipe.md`・`.claude/skills/ios-ui-operator/recipe.md`（画面遷移マップ・機能別の詳細） |
 | 再発防止チェック | `.claude/rules/regression-patterns.md` の各 `CHECK-N`（「チェック対象ファイル」に差分が当たれば専用ケースを加える） |
