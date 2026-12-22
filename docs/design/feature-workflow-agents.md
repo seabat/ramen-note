@@ -18,7 +18,7 @@
 ### 対象外
 
 - iOS 物理端末でのテスト（操作手順 `recipe.md` が未整備）
-- リグレッションテストの全件実行（`regression-test-runner` を手動で使う）
+- リグレッションテストの全件実行（`seabat-skills:verify-regression` を手動で使う）
 - Git Flow の hotfix・release ブランチの操作
 
 ---
@@ -68,6 +68,7 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     ├── verify-build/           # │ 汎用スキル
     ├── write-unit-tests/       # │ 固有値はプロファイルから読む
     ├── verify-acceptance/        # │
+    ├── verify-regression/        # │ リグレッション（役割「リグレッション」。テストケース集はプロファイルの「リグレッション」節）
     ├── update-rules/            # ┘
     ├── update-readme/           # README 更新（プロファイルの役割「README 更新」。管轄はプロファイルの「README」節）
     ├── review-rules/         # ルール検査（プロファイルの役割「ルール検査」）
@@ -78,9 +79,9 @@ seabat-skills プラグイン（plugins/seabat-skills/）
 ramen-note（.claude/）
 ├── feature-workflow.md                 # プロジェクトプロファイル（固有値）
 ├── skills/
-│   ├── regression-test-runner/ # リグレッション（役割「リグレッション」）
 │   ├── android-ui-operator/    # 端末操作（プロファイルの「プラットフォーム」節）
 │   └── ios-ui-operator/        #
+├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
 ```
 
@@ -336,7 +337,7 @@ ramen-note（.claude/）
 
 | 種類 | 対象 | 扱い |
 |---|---|---|
-| 操作手順・テストケース | 端末操作の `recipe.md`、リグレッションの `test-case.md` | tester が直接更新 |
+| 操作手順・テストケース | 端末操作の `recipe.md`、リグレッションの `.claude/testing/regression-test-cases.md` | tester が直接更新 |
 | デグレ防止チェック | `regression-patterns.md`（差戻しで直したバグが同じ型で再発しうるなら CHECK-N を追加） | 提案 → 承認 |
 | 規約・制約 | `rules/*.md` | 提案 → 承認 |
 | 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`feature-workflow.md` | 提案 → 承認 |
@@ -360,7 +361,7 @@ ramen-note（.claude/）
 - `/code-review` はサブエージェント内で fork 実行され、結果は非同期に届く（`high` で動作を確認）
 - `/feature-workflow` の引数のうち要件の説明文が届かないことがある。その場合は会話の文脈から補い、設計の承認で確認する
 - pre-commit フックはクローン直後は無効。`git config core.hooksPath .githooks` で有効にする
-- 実行できなかったリグレッションテストの結果列を上書きしない（regression-test-runner の規則）
+- 実行できなかったリグレッションテストの結果列を上書きしない（seabat-skills:verify-regression の規則）
 - プラグインのエージェントの frontmatter（公式ドキュメント「Plugin components」、2026-12 確認）
   - 使える: `name`・`description`・`model`・`effort`・`maxTurns`・`autoCompactWindow`・`tools`・`disallowedTools`・
     `skills`・`memory`・`background`・`omitClaudeMd`・`isolation`（`"worktree"` のみ）・`color`・`experimental.cacheTtl`
