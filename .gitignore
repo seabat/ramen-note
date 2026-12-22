@@ -30,10 +30,10 @@ captures
 node_modules/
 
 # Claude Code
-# .claude/: settings.local.json（個人ローカル設定）・リグレッションテストの証跡スクリーンショット
+# .claude/: settings.local.json（個人ローカル設定）・テストの証跡スクリーンショット（リグレッション・受け入れ）
 # 以外はすべて追跡する
 .claude/settings.local.json
-.claude/skills/regression-test-runner/screenshots/
+.claude/testing/screenshots/
 
 # fastlane（リリース自動化）: lane が metadata/release-notes/ から生成するノートと実行時の出力
 fastlane/metadata/android/*/changelogs/
