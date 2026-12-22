@@ -378,7 +378,7 @@ Claude Code が使うスキルの中身と版が変わる**。ramen-note の pre
 
 略記: `S` = `/Users/ryouta/Dev/AI/seabat-skills`、`R` = ramen-note のリポジトリ、`P` = `S/plugins/seabat-skills`、`T` = 作業用の一時ディレクトリ（スクラッチ）。
 `claude -p` のケースは `--plugin-dir P` を付け、`--allowedTools` に Read・Glob・Grep・Bash を許可し、`--max-budget-usd 1` を付ける。
-版 2.5.0 への変更（4.6）の前に実行したため、AT-4・AT-14 の手順・期待の版（2.4.0）と、AT-14 の期待にあるルール検査スキルの旧名は当時の値のまま記録している。2.5.0 での確認は改めて行う。
+版 2.5.0 への変更（4.6）の前に実行したため、AT-4・AT-14 の手順・期待の版（2.4.0）と、AT-14 の期待にあるルール検査スキルの旧名は当時の値のまま記録している。2.5.0 での確認は 2026-12-23 に改めて行い、AT-4・AT-14 とも PASS だった（版 2.5.0、ひな形の「ルール検査」行は `seabat-skills:check-project-rule-compliance`、人の commit と同じ pre-commit で `check-project-rule-compliance` が `RULES_REVIEW_RESULT: PASS` を返した）。あわせてブランチ全体を `claude -p "/seabat-skills:check-project-rule-compliance --base develop"` で検査し、旧見出しによる停止はなく FAIL 0 / WARN 0 だった。
 作業ツリーを汚すケース（AT-12・AT-14・AT-15）は、`git worktree` で作った一時の複製で行い、最後に必ず削除する（R・S の作業ツリーは変えない）。
 
 | No. | AC | 確かめ方 | 対象 | 目的 | 手順 | 期待 | android | ios | ローカル |
