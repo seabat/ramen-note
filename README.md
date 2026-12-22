@@ -88,28 +88,15 @@ ramen-note/
 
 ## AI 支援開発
 
-このプロジェクトは [Claude Code](https://claude.ai/code) による AI 支援開発に対応しています。
-Claude Code の設定（プロジェクト設定・スキル・サブエージェント・Hooks）については [.claude/README.md](.claude/README.md) を参照してください。
+[Claude Code](https://claude.ai/code) と [seabat-skills](https://github.com/seabat/seabat-skills) プラグインを使い、次の2つの作業を AI に任せられます。
+スキル・エージェントの説明は seabat-skills の [docs/skills-and-agents.md](https://github.com/seabat/seabat-skills/blob/main/docs/skills-and-agents.md) を、ramen-note での導入・設定は [.claude/README.md](.claude/README.md) を参照してください。
 
-### feature-workflow スキルによるエージェント開発
+| ユースケース | 何をするか | コマンドの例 |
+|---|---|---|
+| 機能の開発（新規・改善） | 要件を渡すと、設計・実装・レビュー・テストをエージェントが進める。人は設計と結果を承認する | `/seabat-skills:feature-workflow 店舗名の前後の空白を除いて保存する`（小さな修正は `--quick`） |
+| リリース（Git Flow の release ブランチへ） | バージョンを上げ、ストア向けリリースノートを作り、release ブランチへの PR を作る。PR が `release` にマージされると、GitHub Actions が Android は Google Play の内部テストトラックへ、iOS は TestFlight の内部テストへバイナリをアップロードする（製品版への公開は手動。[docs/release-automation.md](docs/release-automation.md)） | `/seabat-skills:create-pr-to-release` |
 
-[seabat-skills](https://github.com/seabat/seabat-skills) プラグインの `feature-workflow` スキルを `/seabat-skills:feature-workflow <要件>` の形で実行すると、進行役の `feature-workflow` が次のサブエージェント（同プラグイン）を順に動かし、設計・実装・レビュー・テストの各工程をエージェントが担当します。人が判断するのは、設計と結果の2回の承認だけです。
-
-| エージェント | 役割 |
-|-------------|------|
-| `seabat-skills:feature-designer` | 要件から、受け入れ条件を中心とした設計書（軽量モードでは作業メモ）を作る |
-| `seabat-skills:feature-implementer` | 設計書に沿って実装する |
-| `seabat-skills:code-reviewer` | 設計との照合・プロジェクトのルール・コードの正しさの観点でレビューする |
-| `seabat-skills:tester` | 単体テスト・受け入れテスト・リグレッションテストを行う（端末でのテストは Android / iOS を並列に実行） |
-| `seabat-skills:doc-updater` | 承認されたルール・スキルの更新の反映と、README の更新を行う |
-
-```
-/seabat-skills:feature-workflow エリアを登録するときに名前の前後の空白を除いて保存する
-/seabat-skills:feature-workflow --quick 店舗詳細画面の誤字を直す    # 小さな修正向け（設計書を作らない軽量モード）
-```
-
-同名のスキルがなければ `/feature-workflow` でも起動します。プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
-エージェント・スキルの詳細は seabat-skills の [docs/skills-and-agents.md](https://github.com/seabat/seabat-skills/blob/main/docs/skills-and-agents.md) を、ramen-note での導入・設定は [.claude/README.md](.claude/README.md) を参照してください。
+プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
 
 ## セットアップ
 
