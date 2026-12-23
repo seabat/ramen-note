@@ -1,7 +1,6 @@
 # commit メッセージ規約
 
-ramen-note の commit メッセージの形式。`seabat-skills:commit-changes`・`seabat-skills:increment-app-version` などの
-commit を作るスキルはこのファイルを commit ルールとして読み、ここにない事項だけをリポジトリの前例に合わせる。
+ramen-note の commit メッセージの形式。commit を作るスキル（commit・アプリバージョンの更新など）はこのファイルを commit ルールとして読み、ここにない事項だけをリポジトリの前例に合わせる。
 
 ## 形式
 
@@ -12,7 +11,7 @@ commit を作るスキルはこのファイルを commit ルールとして読�
 
 ## 例外: バージョン更新 commit
 
-アプリバージョンの更新（`seabat-skills:increment-app-version`）の commit は、次の形にする。
+アプリバージョンの更新の commit は、次の形にする。
 
 - 件名1行だけの `バージョンを X.Y.Z (N) に更新`（例: `バージョンを 1.4.1 (24) に更新`）
 - **type を付けない。本文・トレーラーも付けない**
@@ -24,7 +23,7 @@ commit を作るスキルはこのファイルを commit ルールとして読�
 
 ---
 
-## 判定基準（check-project-rule-compliance）
+## 判定基準
 
-**チェック対象ファイル**: なし（check-project-rule-compliance の判定対象外）。commit メッセージは差分に現れないため、
-レビューでは扱わない。メッセージは `seabat-skills:commit-changes` 等がこのルールに従って作る。
+**チェック対象ファイル**: なし（ルール検査の対象外）。commit メッセージは差分に現れないため、
+レビューでは扱わない。メッセージは commit を作るスキルがこのルールに従って作る。

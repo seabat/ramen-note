@@ -16,9 +16,9 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 | `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。起動手順（端末の決定 → ビルド・インストール → アプリ起動。標準は `Pixel_9` AVD、`ANDROID_SERIAL` で端末を固定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
 | `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
 
-### check-project-rule-compliance の判定基準
+### ルールの判定基準
 
-各ルールファイルの末尾に「判定基準（check-project-rule-compliance）」節があり、チェック対象ファイルと ID 付きのチェック項目（必須 = FAIL / 推奨 = WARN）を定義しています。`seabat-skills:check-project-rule-compliance`（seabat-skills プラグイン）は差分がチェック対象ファイルに当たるルールだけを判定します。
+各ルールファイルの末尾に「## 判定基準」節があり、チェック対象ファイルと ID 付きのチェック項目（必須 = FAIL / 推奨 = WARN）を定義しています。ルール検査（下記のプラグインのスキル）は差分がチェック対象ファイルに当たるルールだけを判定します。
 
 | ルール | ID | 主な確認内容 |
 |-------|----|------------|
@@ -81,7 +81,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
   失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
 - **設計の経緯**: [docs/design/feature-workflow-agents.md](../docs/design/feature-workflow-agents.md)
 - UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、
-  実装時の指針になり、`seabat-skills:check-project-rule-compliance` で判定されます
+  実装時の指針になり、ルール検査で判定されます
 
 ## Hooks
 

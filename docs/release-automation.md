@@ -45,7 +45,7 @@ Android と iOS は同じ `release` への `push` で動く。片方が成功し
    - **番号を変えずにマージし直す**: 成功済みの側の失敗は「番号が使用済み」によるもので、ストアには何も起きないため無視してよい。
      iOS が成功済みの側なら、ビルドの前のチェック（`TestFlight に同じ番号が既にある…`）で止まるので費用もかからない。
      Android が成功済みの側なら、ビルドの後に Play の API で拒否される（`version code … already been used`）
-   - **番号を上げてマージし直す**（`seabat-skills:increment-app-version`）: 両方とも新しい番号で上がる。成功済みの側も
+   - **番号を上げてマージし直す**（バージョン更新スキル）: 両方とも新しい番号で上がる。成功済みの側も
      もう一度配信されるが、失敗のログを残したくない・直した内容を両方に入れたいときはこちら
 
 どちらの場合も、もう一方の失敗が「番号が使用済み」以外の理由でないことをログで確かめる。
@@ -53,7 +53,7 @@ Android と iOS は同じ `release` への `push` で動く。片方が成功し
 ### バージョン
 
 Android の `versionName` / `versionCode`（`androidApp/build.gradle.kts`）と iOS の `MARKETING_VERSION` /
-`CURRENT_PROJECT_VERSION`（`project.pbxproj`）は、`seabat-skills:increment-app-version` で同じ値に上げる。
+`CURRENT_PROJECT_VERSION`（`project.pbxproj`）は、バージョン更新スキルで同じ値に上げる。
 iOS の lane は両者が一致しないとビルドの前に止まる（リリースノートのファイル名を共有するため）。
 
 ### リリースノート
@@ -126,11 +126,11 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
 |---|---|---|
 | アップロード先 | 内部テストトラックに「完了」で上げる | Play 経由のビルド（Play App Signing で再署名されたもの）を製品版の前に実機で確認できる。App Check のリプレイ保護の障害（`.claude/rules/ai-implementation.md`）のように、ストア配布のビルドでしか出ない問題がある。公開の最終判断は人が行う |
 | きっかけ | `release` への `push` のみ。Ruleset で直接 push を禁止 | ワークフローが単純になり、ビルド対象が `release` の先頭コミットと一致する。手動実行は誤ったブランチからのアップロード（versionCode を消費し取り消せない）を防ぐため置かない |
-| versionCode | `seabat-skills:increment-app-version` で上げた値をそのまま使う | Android と iOS の番号を揃えたまま、リポジトリと Play の値を一致させる。上げ忘れは Play API のエラーで止まる |
+| versionCode | バージョン更新スキルで上げた値をそのまま使う | Android と iOS の番号を揃えたまま、リポジトリと Play の値を一致させる。上げ忘れは Play API のエラーで止まる |
 | リリースノート | `metadata/release-notes/` を唯一の置き場所とし、lane で変換する | iOS と同じファイルを使い続けられる。fastlane の `supply` はノートがなくても上げてしまうため、lane で「なければ失敗」にする |
 | 掲載情報・画像 | 上げない（`skip_upload_metadata` / `skip_upload_images` / `skip_upload_screenshots`） | Play Console で手入力している掲載情報を上書きしないため。`supply` の既定は「上げる」なので注意 |
 | マッピング | 何もしない | AAB にマッピングが含まれるため Play 側は自動で読める。Crashlytics へはビルド時に Crashlytics の Gradle プラグインが送る |
-| 確認 | ビルドのみ（テスト・lint は行わない） | テストと lint はマージ前（pre-commit・`/feature-workflow`）で担保している |
+| 確認 | ビルドのみ（テスト・lint は行わない） | テストと lint はマージ前（pre-commit と開発フローのテスト）で担保している |
 | API キー | Secrets から `local.properties` を作る | `.claude/rules/secrets.md` の `local.properties` → `generateBuildSecrets` の流れを変えないため。`generateBuildSecrets` はキーがなくても空文字で成功してしまうので、ワークフロー側で空を検出する（どの Secret が足りないかを Gradle より先に示すため） |
 | API キーの空チェック（Gradle） | リリースビルドの前に `:sharedLogic:verifyApiKeys` でキーの有無を確かめ、空なら失敗させる。Android は `preReleaseBuild`、iOS は Xcode の `Release` 構成の `embedAndSignAppleFrameworkForXcode` から呼ぶ | 手元のリリースビルド（Android Studio の署名付きビルド・Xcode の Archive）でも、キーが空のアプリを作れないようにするため。clone し直して `local.properties` からキーが消えたまま気づかなかった事例がある。デバッグビルドとテストはキーなしで動くよう、リリースだけを止める |
 | Action の固定 | 第三者（`ruby/setup-ruby`）はコミット SHA、GitHub 公式はタグ | 同じジョブで Secrets を使うため、タグの付け替えによる改ざんを防ぐ |
@@ -198,7 +198,7 @@ Ruleset は共通の「きっかけと Ruleset」を参照。
 共通の「初回の動かし方の共通事項」のとおり、マージした瞬間に走る。マージ前に次を済ませておくこと。
 
 1. 上の「初回だけ必要な設定」をすべて行う
-2. versionCode を Play で未使用の値に上げる（`seabat-skills:increment-app-version`）
+2. versionCode を Play で未使用の値に上げる（バージョン更新スキル）
 3. その versionName のノート `metadata/release-notes/<versionName>.md` を置く
 
 初回の実行後に確認すること。
@@ -389,7 +389,7 @@ Ruleset は共通の「きっかけと Ruleset」を参照。
 リリースノートと一緒）で `release` へマージする。マージ前に次を済ませておくこと。
 
 1. 上の「初回だけ必要な設定」をすべて行う
-2. iOS と Android のバージョンを、App Store Connect・Play で未使用の同じ値に上げる（`seabat-skills:increment-app-version`）
+2. iOS と Android のバージョンを、App Store Connect・Play で未使用の同じ値に上げる（バージョン更新スキル）
 3. その versionName のノート `metadata/release-notes/<versionName>.md` を置く
 
 初回の実行後に確認すること。

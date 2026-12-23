@@ -135,7 +135,7 @@ fi
 # 2.1.0: README 更新の seabat-skills:update-readme（プロファイルの「README」節）と、工程 9 で README を更新する doc-updater を前提にするため
 # 2.3.0: リリース準備の create-pr-to-release スキル（ramen-note の release-prep を移行）を前提にするため
 # 2.4.0: ルール検査スキルの改名（review-rules → check-project-rule-compliance。判定基準節の見出しも変わる）を前提にするため
-# 2.5.0: リグレッションテストの verify-regression スキル（ramen-note の regression-test-runner を移行）を前提にするため
+# 2.5.0: リグレッションテストの verify-regression スキル（ramen-note の regression-test-runner を移行）と、ルールの判定基準節の見出し「## 判定基準」を前提にするため
 REQUIRED_PLUGIN_VERSION=2.5.0
 
 # version_ge A B: 版 A が B 以上なら真（"1.4.0" 形式。先頭の "v" / "V" は取り除いてから比較する。

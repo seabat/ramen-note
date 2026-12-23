@@ -79,34 +79,23 @@ ramen-note/
 - **commit メッセージ規約** → `.claude/rules/commit.md`
   （形式・type・バージョン更新の例外・トレーラー）
 
-各ルールファイル末尾の「判定基準（check-project-rule-compliance）」節に、チェック対象ファイルと
-チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。`seabat-skills:check-project-rule-compliance` スキル（seabat-skills プラグイン）はこの節を読んで
+各ルールファイル末尾の「## 判定基準」節に、チェック対象ファイルと
+チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。ルール検査（pre-commit・レビュー）はこの節を読んで
 判定するため、ルールを追加する際は同じ形式の節を設けること。
 
-## 開発エージェント（/feature-workflow）
-エージェント・汎用スキルは seabat-skills プラグインにある（直すときは seabat-skills リポジトリで行い、ramen-note の
-`.claude/skills/`・`.claude/agents/` には置かない）。ramen-note 固有の値はプロファイル `.claude/feature-workflow.md`、
-設計は `docs/design/feature-workflow-agents.md`。
+## 開発フロー
+開発フローのエージェント・汎用スキルはプラグインにある（直すときはプラグイン側で行い、`.claude/skills/`・`.claude/agents/` には
+置かない。どのプラグインかは `.claude/README.md`）。ramen-note 固有の値はプロファイル `.claude/feature-workflow.md`。
 
 ## スキルの設計方針
 `.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの
 検出・検算・巻き戻しで担保し、想定外では理由を示して止まる。取り消しにくい操作（書き換え・commit）は実行前の確認を
-手順に置く。詳細は seabat-skills リポジトリの `CLAUDE.md`「スキルの設計方針（ハーネス設計）」を参照。
+手順に置く。
 
-## 自動起動するスキル
-- **`.claude/feature-workflow.md` の「README 更新のきっかけ」節のパスのファイルを変更したら** → `seabat-skills:update-readme` スキルで README を最新化（PostToolUse Hook でも該当時にリマインダが出る）。
-  `/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため、各担当は呼ばない
-
-## Hooks
-自動動作の詳細は @.claude/settings.json を参照。
-PostToolUse: Edit/Write 後に変更ファイルを判定し、README 更新を促すリマインダを注入する。
-
-git の pre-commit フック（`.githooks/pre-commit`）が commit 時に ktlint 整形 → `seabat-skills:check-project-rule-compliance` を
-自動実行し、整形差分や FAIL があれば commit をブロックする（Claude Code の Hooks とは別物）。
-seabat-skills プラグインが前提で、レビューが判定を返さなかったときにプラグインの状態を調べ、未導入・無効なら導入手順を、古い版（`.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` 未満、または `seabat-skills:check-project-rule-compliance` がない）なら更新手順を表示して commit を中止する（導入・更新コマンドは README の「Git Hooks の設定」）。
-`seabat-skills:check-project-rule-compliance` は `.claude/rules/` 配下の全ルール（`regression-patterns.md` を含む）を、
-各ルールの判定基準節に従って差分の追加・変更行に対して判定する。
-詳細は README の「Git Hooks の設定」を参照。
+## pre-commit フック
+commit 時に `.githooks/pre-commit` が ktlint 整形とルール検査を実行し、整形差分・FAIL・
+プラグインの未導入や版の不足があれば commit を中止する。中止されたら出力に従って直す（`--no-verify` で飛ばさない）。
+仕組みと導入・更新の手順は README の「Git Hooks の設定」。
 
 ## 注意事項
 - Room の KSP 生成タスクと Compose Resource 生成タスクに依存関係がある（build.gradle.kts 参照）

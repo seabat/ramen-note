@@ -14,7 +14,7 @@
 
 ---
 
-## 判定基準（check-project-rule-compliance）
+## 判定基準
 
 **チェック対象ファイル**: `*Screen.kt`、および `@Preview` を含む `*.kt`
 
