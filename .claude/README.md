@@ -9,12 +9,8 @@ ramen-note の [Claude Code](https://claude.ai/code) 向け設定（プロジェ
 
 ## スキル（Skills）
 
-Claude Code のカスタムスキルを `.claude/skills/` に定義しています。
-
-| スキル                       | 説明                                                                                                                                         |
-|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。起動手順（端末の決定 → ビルド・インストール → アプリ起動。標準は `Pixel_9` AVD、`ANDROID_SERIAL` で端末を固定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
-| `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
+ramen-note 固有のスキルはありません（`.claude/skills/` はありません）。使うスキルはすべて下記の「seabat-skills プラグイン」のものです。
+端末操作（`seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app`）が読む ramen-note の操作レシピは、同節の「端末操作」を参照してください。
 
 ### ルールの判定基準
 
@@ -79,6 +75,8 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
   `.claude/feature-workflow.md` にまとめており、プラグインのスキル・エージェントはここから読みます
 - **リグレッションテスト**: `seabat-skills:verify-regression` が使うテストケース集は `.claude/testing/regression-test-cases.md`、
   失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
+- **端末操作**: `seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app` が読む操作レシピ（起動手順・画面遷移マップ・機能別の確認手順）は
+  `.claude/testing/ui-operator/android.md`・`ios.md` です。場所と標準端末はプロファイルの「プラットフォーム」節にあります
 - **設計の経緯**: [docs/design/feature-workflow-agents.md](../docs/design/feature-workflow-agents.md)
 - UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、
   実装時の指針になり、ルール検査で判定されます
