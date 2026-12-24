@@ -95,7 +95,7 @@ ramen-note/
 ## pre-commit フック
 commit 時に `.githooks/pre-commit` が ktlint 整形とルール検査を実行し、整形差分・FAIL・
 プラグインの未導入や版の不足があれば commit を中止する。中止されたら出力に従って直す（`--no-verify` で飛ばさない）。
-仕組みと導入・更新の手順は README の「Git Hooks の設定」。
+仕組みは `.claude/README.md` の「pre-commit フック」、有効化とプラグインの導入は README の「セットアップ」。
 
 ## 注意事項
 - Room の KSP 生成タスクと Compose Resource 生成タスクに依存関係がある（build.gradle.kts 参照）

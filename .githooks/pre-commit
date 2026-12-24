@@ -129,7 +129,7 @@ fi
 # 原因（未導入・無効 / 古い版 / 一覧の取得失敗）を判定し、導入・更新手順を示す
 # （原因が「判定マーカーが出力されなかった」としか分からない状態を避けるため）。
 # 必要な版の値はここが唯一の出どころ（README 等のドキュメントはこの変数を参照させ、値を転記しない）。
-# 導入・更新コマンドの案内文は README.md の「Git Hooks の設定」と揃える
+# 導入コマンドの案内文は seabat-skills の README の「インストール」と揃える
 # 1.5.0: increment-app-version スキルと、commit-changes の commit ルール（.claude/rules/commit.md）の読み取りを前提にするため
 # 2.0.0: スキル名の変更（rules-reviewer → review-rules など）と、プロファイルの .claude/feature-workflow.md への移動を前提にするため
 # 2.1.0: README 更新の seabat-skills:update-readme（プロファイルの「README」節）と、工程 9 で README を更新する doc-updater を前提にするため

@@ -70,7 +70,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 [docs/skills-and-agents.md](https://github.com/seabat/seabat-skills/blob/main/docs/skills-and-agents.md) を参照してください。
 
 - **導入**: pre-commit のルール検査もこのプラグインを使うため、**開発するマシンごとに**インストールしてください。
-  導入・更新のコマンドは README の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください
+  導入の手順は README の [seabat-skills プラグインの導入](../README.md#seabat-skills-プラグインの導入) を参照してください
 - **必要な版**: `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION`（pre-commit は、レビューが判定を返さず、
   プラグインが古い版だった場合に中止します）
 - **有効化**: `.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています
@@ -94,6 +94,18 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 | `Edit` / `Write` 後      | プロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
-これとは別に、`git commit` 実行時には git 標準の pre-commit フックが ktlint 整形と
-`seabat-skills:check-project-rule-compliance` レビューを行います（Claude Code を介さない commit にも効く。seabat-skills プラグインの導入が前提。ルール検査が必要な commit（ドキュメント・画像以外を含み、`FEATURE_WORKFLOW_SKIP_RULES_REVIEW` なし）で、レビューが判定を返さず、プラグインが未導入・無効・古い場合に commit を中止する）。
-詳細は「セットアップ」の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください。
+### pre-commit フック
+
+`git commit` のたびに `.githooks/pre-commit` が動きます（Claude Code を介さない commit にも効く。有効化は README の
+[Git Hooks の設定](../README.md#git-hooks-の設定)）。
+
+| 順 | 処理 | 中止する場合 |
+|---|---|---|
+| 1 | ステージに `*.kt` があれば `ktlintFormat` で整形する | 整形の差分が出た（そのファイルだけを再ステージして中止。ステージしていない変更は含めない） |
+| 2 | ステージにドキュメント・画像（`*.md` / `*.png` 等）以外があれば、`claude -p "/seabat-skills:check-project-rule-compliance --staged"` でルール検査を1回行う。`.claude/rules/` の全ルール（`regression-patterns.md` を含む）の「判定基準」節に従い、追加・変更行を判定する | 必須項目の FAIL。検査が判定を返さなかった（安全側に倒す） |
+
+- 検査が判定を返さなかったときは、原因（プラグインが未導入・無効 / `REQUIRED_PLUGIN_VERSION` より古い・ルール検査のスキルがない）を調べて、導入・更新のコマンドを表示する。
+  必要な版の値は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` だけに書く
+- 開発フローのエージェントが作る commit は、`FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` で 2 を省く（小さな commit を多数作るため、
+  トークンを節約する。同じ検査は開発フローのレビュー担当がブランチの差分全体に対して必ず行う）
+- 緊急時にフック全体を飛ばすときは `git commit --no-verify`
