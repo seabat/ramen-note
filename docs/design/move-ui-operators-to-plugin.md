@@ -478,3 +478,16 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 <!-- user-report:proposal -->
 なし
 <!-- /user-report -->
+
+### 受け入れテスト（ローカル・android・ios）
+
+<!-- user-report:test -->
+なし
+<!-- /user-report -->
+
+<!-- user-report:proposal -->
+### 提案-1 AT-16 の手順の例を、ルール検査が走る変更に直す
+- 対象: /Users/ryouta/Dev/KMP/ramen-note/docs/design/move-ui-operators-to-plugin.md の「10. 受け入れテスト」節、AT-16 の手順
+- 変更内容: 一時ディレクトリの複製で commit する小さな変更の例を、「設計書へ 1 行」から「`.md` 以外のファイル（例: 新しい `.txt` を 1 つ足す）」に変える
+- 理由: `.githooks/pre-commit` は `.md` だけの差分ではルール検査を省く（`SKIP_PATTERN`）。例のとおり設計書へ 1 行足す commit では、検査が判定を返すことを確かめられない。今回は `.txt` を足して `RULES_REVIEW_RESULT: PASS` を確認した。反映するのは進行役
+<!-- /user-report -->
