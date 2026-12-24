@@ -1,7 +1,7 @@
 # feature-workflow プロジェクトプロファイル（ramen-note）
 
 seabat-skills プラグインの `seabat-skills:feature-workflow` と開発エージェント・汎用スキル（write-design-doc / gather-project-context /
-verify-build / write-unit-tests / verify-acceptance / update-rules / review-rules / update-readme。いずれも `seabat-skills:` 付き）が読む、
+verify-build / write-unit-tests / verify-acceptance / verify-regression / update-rules / check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -28,7 +28,7 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 - Git Flow の feature ブランチのみを扱う（hotfix・release は対象外）
 - ブランチの作成は `seabat-skills:create-feature-branch` スキル（seabat-skills プラグイン）が行う。このスキルは本ファイルを読まず、
   `git config gitflow.branch.develop` / `gitflow.prefix.feature`、なければ既定値 `develop` / `feature/` を使う。
-  上の表の値は `seabat-skills:review-rules`・regression-test-runner が差分の基準に使うため、スキル側の値と一致させること
+  上の表の値は `seabat-skills:check-project-rule-compliance`・`seabat-skills:verify-regression` が差分の基準に使うため、スキル側の値と一致させること
 - 機能名（`feature/` の後ろ）は、スキルが要件から作る（動詞始まりの kebab-case、2〜5単語、最大 40 文字）
 
 ## 設計書
@@ -81,7 +81,7 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 
 - 端末の起動・ビルド・インストール・アプリ起動は、各操作スキルの「起動手順」に従う
 - テストで登録するデータの接頭辞: `[test]`（終了時にこの接頭辞のデータのみ削除する。既存データには触れない）
-- 失敗時スクリーンショットの保存先: `.claude/skills/regression-test-runner/screenshots/`
+- 失敗時スクリーンショットの保存先: `.claude/testing/screenshots/`（リグレッションテストと受け入れテストの証跡。git の管理対象外）
 
 ### 環境起因とみなす事象（差し戻さない）
 
@@ -91,6 +91,32 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 - SPM のパッケージ解決失敗など、コード変更と無関係なビルド環境の問題（`.claude/rules/dependencies.md` 参照）
 - Unsplash の画像取得が失敗する（応答が `UnsplashPhoto` として解析できない `Illegal input: Fields [id, urls, user] are required ...`、
   レート制限・API キー等。2026-11-30 に iOS で発生）。空白なしの名前など、変更と無関係な条件でも同じ失敗が出ることで切り分ける
+
+## リグレッション
+
+「リグレッションテスト」の行は `seabat-skills:feature-workflow` が読み、工程 7 を行うかを決める（行がなければ行わない）。
+ほかの行は `seabat-skills:verify-regression` が読む。
+
+| 項目 | 値 |
+|---|---|
+| リグレッションテスト | する |
+| テストケース集 | `.claude/testing/regression-test-cases.md` |
+| 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下の `*Screen.kt`（画面一覧）、`.claude/skills/android-ui-operator/recipe.md`・`.claude/skills/ios-ui-operator/recipe.md`（画面遷移マップ・機能別の詳細） |
+| 再発防止チェック | `.claude/rules/regression-patterns.md` の各 `CHECK-N`（「チェック対象ファイル」に差分が当たれば専用ケースを加える） |
+
+### 影響範囲の求め方
+
+| 変更ファイル | 影響範囲の求め方 |
+|---|---|
+| `*Screen.kt` | その画面 |
+| ViewModel | それを使う画面 |
+| UseCase・Repository・DataSource | 呼び出し元を Grep でたどり、最終的に使う画面すべて |
+| 共通コンポーネント（`ui/components/`・`ui/screens/componens/`） | それを使う画面すべて |
+| Entity・Dao・マイグレーション | そのデータを登録・表示・編集・削除する全ケース |
+| ナビゲーション定義・DI モジュール | 画面遷移を含むケース全般 |
+| 依存バージョン（`libs.versions.toml` 等）・ビルド設定 | 全件を推奨（選定理由にその旨を書く） |
+| `iosApp/`・`androidApp/`・`ui/theme/`・`composeResources/`・expect/actual（`androidMain`/`iosMain`）など、上のどれにも当たらないアプリのコード | 全件を推奨（選定理由に「当たる行なし」と書く） |
+| テストコード・ドキュメントのみ | 対象なし |
 
 ## commit
 
@@ -123,12 +149,12 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 | README | 管轄するセクション | 情報源 |
 |---|---|---|
 | `README.md` | 「技術スタック」「開発環境」「AI 支援開発」 | `gradle/libs.versions.toml`・`androidApp/build.gradle.kts`（バージョン・SDK）、`gradle/wrapper/gradle-wrapper.properties`（Gradle の版）、`gradle.properties`（AGP の新 DSL）、`.claude/feature-workflow.md`・セッションに読み込まれた seabat-skills のスキル（ユースケースのコマンド） |
-| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「review-rules の判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（review-rules）」節、`.claude/feature-workflow.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
+| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「ルールの判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（check-project-rule-compliance）」節、`.claude/feature-workflow.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
 
 - 管轄外（手動管理。変更しない）: `README.md` の「概要」「スクリーンショット」「ダウンロード」「主な機能」「プロジェクト構造」「セットアップ」「ライセンス」「参考リンク」、
   `.claude/README.md` の「スキル（Skills）」の小節「UI 操作系スキルの前提条件」
 - スキル表は `/skill-name` 形式で書く（プラグインのものは `seabat-skills:<name>`）。説明は `SKILL.md` 冒頭の目的・動作から1〜2文で要約する
-- スキル表の直後に、チェック項目を持つスキル（review-rules）のチェック項目の表と追記方法の説明を続ける
+- スキル表の直後に、チェック項目を持つスキル（check-project-rule-compliance）のチェック項目の表と追記方法の説明を続ける
 - Hooks 表は「タイミング | 処理」の形で、`settings.json` の `hooks` のコマンドを人が読める日本語の説明にする
 - プラグインのスキル・エージェントの説明は seabat-skills リポジトリの `docs/skills-and-agents.md` に書き、ramen-note の README には書かない。
   `.claude/README.md` の「seabat-skills プラグイン」節には、導入・必要な版・有効化・プロファイルなど ramen-note 固有の情報だけを書く。
@@ -146,7 +172,7 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 
 - 「README」節の情報源のうち、リポジトリ内のファイルを並べたもの。反映する提案がなく、差分がどれにも当たらなければ、
   `seabat-skills:feature-workflow` は工程 9 で README を更新しない
-- `.claude/` 全体にしないのは、リグレッションテストの記録（`.claude/skills/regression-test-runner/test-case.md`）など、
+- `.claude/` 全体にしないのは、リグレッションテストの記録（`.claude/testing/regression-test-cases.md`）など、
   README に関係しない更新が毎回当たって判定の意味がなくなるため。`SKILL.md` は `/` を含まないため、各スキルの同名ファイルに一致する
 - 情報源を増やしたら、ここにも加える
 
@@ -154,8 +180,8 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 
 | 役割 | スキル | 備考 |
 |---|---|---|
-| ルール検査 | `seabat-skills:review-rules` | `--base <起点ブランチ>` を渡せる |
-| リグレッション | `regression-test-runner` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory --no-record`（`--no-record` は記録しない指定。記録値を返す） |
+| ルール検査 | `seabat-skills:check-project-rule-compliance` | `--base <起点ブランチ>` を渡せる |
+| リグレッション | `seabat-skills:verify-regression` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory --no-record`（`--no-record` は記録しない指定。記録値を返す） |
 | README 更新 | `seabat-skills:update-readme` | 「README 更新のきっかけ」節のパスを変更したとき（/feature-workflow では工程 9 で `seabat-skills:doc-updater` が呼ぶ） |
 | PR 作成 | `seabat-skills:create-pr` | ユーザーの確認後のみ |
 
@@ -163,6 +189,6 @@ verify-build / write-unit-tests / verify-acceptance / update-rules / review-rule
 
 | 区分 | 対象 |
 |---|---|
-| 直接更新してよい | `.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/skills/regression-test-runner/test-case.md` |
+| 直接更新してよい | `.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/testing/regression-test-cases.md` |
 | 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`（ramen-note に残る固有スキル）、本ファイル |
 | プラグイン（seabat-skills）のスキル・エージェント | ramen-note からは反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する |

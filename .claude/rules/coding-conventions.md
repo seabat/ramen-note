@@ -20,7 +20,7 @@
 
 ---
 
-## 判定基準（review-rules）
+## 判定基準
 
 **チェック対象ファイル**: `*ViewModel.kt` / `*ViewModelContract.kt` / `Mock*ViewModel.kt` / `*UseCase.kt` /
 `*UseCaseContract.kt` / `*Repository.kt` / `*RepositoryContract.kt` / `*DataSource*.kt` / `*.common.kt` /

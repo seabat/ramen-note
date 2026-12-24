@@ -15,11 +15,10 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 |-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。起動手順（端末の決定 → ビルド・インストール → アプリ起動。標準は `Pixel_9` AVD、`ANDROID_SERIAL` で端末を固定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
 | `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
-| `/regression-test-runner`   | ramen-note のリグレッションテスト（既存機能のデグレ確認）を Android・iOS のエミュレータ/シミュレータ上で実際に操作して実行する。`test-case.md` のテストケースを現在のコードと照合して追加・更新（棚卸し）し、結果（PASS/FAIL/環境起因/SKIP）を記録する。差分から影響しうるケースだけを選ぶ選定モード（`--affected --base <起点>`）と、棚卸しを省いて指定ケースを実行するモード（`<platform> <No.> --skip-inventory`。`--no-record` で記録せず記録値を返す）を持ち、開発フローの `seabat-skills:tester` からも呼ばれる |
 
-### review-rules の判定基準
+### ルールの判定基準
 
-各ルールファイルの末尾に「判定基準（review-rules）」節があり、チェック対象ファイルと ID 付きのチェック項目（必須 = FAIL / 推奨 = WARN）を定義しています。`seabat-skills:review-rules`（seabat-skills プラグイン）は差分がチェック対象ファイルに当たるルールだけを判定します。
+各ルールファイルの末尾に「## 判定基準」節があり、チェック対象ファイルと ID 付きのチェック項目（必須 = FAIL / 推奨 = WARN）を定義しています。ルール検査（下記のプラグインのスキル）は差分がチェック対象ファイルに当たるルールだけを判定します。
 
 | ルール | ID | 主な確認内容 |
 |-------|----|------------|
@@ -65,22 +64,24 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 
 ## seabat-skills プラグイン
 
-`/feature-workflow` 一式（進行役・開発エージェント・汎用スキル）、ルール検査の `review-rules`、リリース準備の
+`/feature-workflow` 一式（進行役・開発エージェント・汎用スキル）、ルール検査の `check-project-rule-compliance`、リリース準備の
 `create-pr-to-release` などは [seabat-skills](https://github.com/seabat/seabat-skills) プラグインにあります
 （名前は `seabat-skills:<name>`）。各スキル・エージェントの説明とテストの種類は、seabat-skills の
 [docs/skills-and-agents.md](https://github.com/seabat/seabat-skills/blob/main/docs/skills-and-agents.md) を参照してください。
 
 - **導入**: pre-commit のルール検査もこのプラグインを使うため、**開発するマシンごとに**インストールしてください。
-  導入・更新のコマンドは README の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください
+  導入の手順は README の [seabat-skills プラグインの導入](../README.md#seabat-skills-プラグインの導入) を参照してください
 - **必要な版**: `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION`（pre-commit は、レビューが判定を返さず、
   プラグインが古い版だった場合に中止します）
 - **有効化**: `.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています
   （インストールは上記のとおり各マシンで必要です）
 - **ramen-note 固有の値**: コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベルは、プロファイル
   `.claude/feature-workflow.md` にまとめており、プラグインのスキル・エージェントはここから読みます
+- **リグレッションテスト**: `seabat-skills:verify-regression` が使うテストケース集は `.claude/testing/regression-test-cases.md`、
+  失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
 - **設計の経緯**: [docs/design/feature-workflow-agents.md](../docs/design/feature-workflow-agents.md)
 - UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、
-  実装時の指針になり、`seabat-skills:review-rules` で判定されます
+  実装時の指針になり、ルール検査で判定されます
 
 ## Hooks
 
@@ -93,6 +94,18 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 | `Edit` / `Write` 後      | プロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
-これとは別に、`git commit` 実行時には git 標準の pre-commit フックが ktlint 整形と
-`seabat-skills:review-rules` レビューを行います（Claude Code を介さない commit にも効く。seabat-skills プラグインの導入が前提。ルール検査が必要な commit（ドキュメント・画像以外を含み、`FEATURE_WORKFLOW_SKIP_RULES_REVIEW` なし）で、レビューが判定を返さず、プラグインが未導入・無効・古い場合に commit を中止する）。
-詳細は「セットアップ」の [Git Hooks の設定](../README.md#git-hooks-の設定) を参照してください。
+### pre-commit フック
+
+`git commit` のたびに `.githooks/pre-commit` が動きます（Claude Code を介さない commit にも効く。有効化は README の
+[Git Hooks の設定](../README.md#git-hooks-の設定)）。
+
+| 順 | 処理 | 中止する場合 |
+|---|---|---|
+| 1 | ステージに `*.kt` があれば `ktlintFormat` で整形する | 整形の差分が出た（そのファイルだけを再ステージして中止。ステージしていない変更は含めない） |
+| 2 | ステージにドキュメント・画像（`*.md` / `*.png` 等）以外があれば、`claude -p "/seabat-skills:check-project-rule-compliance --staged"` でルール検査を1回行う。`.claude/rules/` の全ルール（`regression-patterns.md` を含む）の「判定基準」節に従い、追加・変更行を判定する | 必須項目の FAIL。検査が判定を返さなかった（安全側に倒す） |
+
+- 検査が判定を返さなかったときは、原因（プラグインが未導入・無効 / `REQUIRED_PLUGIN_VERSION` より古い・ルール検査のスキルがない）を調べて、導入・更新のコマンドを表示する。
+  必要な版の値は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` だけに書く
+- 開発フローのエージェントが作る commit は、`FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` で 2 を省く（小さな commit を多数作るため、
+  トークンを節約する。同じ検査は開発フローのレビュー担当がブランチの差分全体に対して必ず行う）
+- 緊急時にフック全体を飛ばすときは `git commit --no-verify`

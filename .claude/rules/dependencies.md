@@ -159,7 +159,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
 
 ---
 
-## 判定基準（review-rules）
+## 判定基準
 
 **チェック対象ファイル**: `gradle/libs.versions.toml`、`gradle/wrapper/gradle-wrapper.properties`、`gradle.properties`
 

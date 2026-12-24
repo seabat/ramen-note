@@ -88,15 +88,13 @@ ramen-note/
 
 ## AI 支援開発
 
-[Claude Code](https://claude.ai/code) と [seabat-skills](https://github.com/seabat/seabat-skills) プラグインを使い、次の2つの作業を AI に任せられます。
-スキル・エージェントの説明は seabat-skills の [docs/skills-and-agents.md](https://github.com/seabat/seabat-skills/blob/main/docs/skills-and-agents.md) を、ramen-note での導入・設定は [.claude/README.md](.claude/README.md) を参照してください。
+ramen-note は、[Claude Code](https://claude.ai/code) のプラグイン **[seabat-skills](https://github.com/seabat/seabat-skills)** を使って開発しています。
+次の2つの作業を、seabat-skills のエージェントとスキルに任せられます（commit 時のルール検査も seabat-skills のスキルが行います）。
 
 | ユースケース | 何をするか | コマンドの例 |
 |---|---|---|
 | 機能の開発（新規・改善） | 要件を渡すと、設計・実装・レビュー・テストをエージェントが進める。人は設計と結果を承認する | `/seabat-skills:feature-workflow 店舗名の前後の空白を除いて保存する`（小さな修正は `--quick`） |
 | リリース（Git Flow の release ブランチへ） | バージョンを上げ、ストア向けリリースノートを作り、release ブランチへの PR を作る。PR が `release` にマージされると、GitHub Actions が Android は Google Play の内部テストトラックへ、iOS は TestFlight の内部テストへバイナリをアップロードする（製品版への公開は手動。[docs/release-automation.md](docs/release-automation.md)） | `/seabat-skills:create-pr-to-release` |
-
-プラグインの導入コマンドは「[Git Hooks の設定](#git-hooks-の設定)」を参照してください。
 
 ## セットアップ
 
@@ -106,39 +104,21 @@ ramen-note/
 - Android Studio または IntelliJ IDEA
 - Xcode (iOS ビルドの場合)
 
+### seabat-skills プラグインの導入
+
+AI 支援開発と、commit 時のルール検査（「[Git Hooks の設定](#git-hooks-の設定)」）に [seabat-skills](https://github.com/seabat/seabat-skills) を使います。
+開発するマシンごとに、seabat-skills の README の「[インストール](https://github.com/seabat/seabat-skills#インストール)」に従って導入してください。
+
 ### Git Hooks の設定
 
-**クローン後に一度だけ以下を実行して有効化してください**（事前に Claude Code CLI の `claude` コマンドと `jq` が PATH に通っていること、
-および [seabat-skills](https://github.com/seabat/seabat-skills) プラグインが導入・有効化されていることが必要です）。
+クローン後に一度だけ実行してください（`claude` コマンド・`jq` と、seabat-skills の導入が前提です）。
 
 ```bash
 git config core.hooksPath .githooks
-
-# seabat-skills プラグインの導入（ルール検査の review-rules スキルがプラグインにあるため。マシンごとに1回）
-claude plugin marketplace add seabat/seabat-skills
-claude plugin install seabat-skills@seabat
 ```
 
-プラグインが未導入・無効のマシンでは、ルール検査の対象になる commit（ドキュメント・画像以外を含むもの）が、
-導入手順を表示して中止されます。
-必要なプラグインの版は `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` です（pre-commit は、レビューが判定を返さず、プラグインが古い版だった場合に中止します）。更新は次で行います。
-
-```bash
-# seabat-skills プラグインの更新
-claude plugin marketplace update seabat
-claude plugin update seabat-skills@seabat
-```
-
-導入済みの版と有効化の状態は `claude plugin list` で確認できます。
-
-**仕組み**: `git commit` のたびに `.githooks/pre-commit` が自動実行され、ktlint 整形と
-seabat-skills プラグインの `seabat-skills:review-rules` によるルール準拠レビューを行います。ステージに `*.kt` が含まれる場合はまず整形し、
-ステージ済みのファイルに差分が出れば、そのファイルだけを再ステージした上で commit を中止します（差分がなければそのままレビューへ進みます。ステージしていない別の変更は commit に含めません）。
-続いて、ステージにドキュメント・画像（`*.md` / `*.png` 等）以外のファイルが含まれる場合に、現在ログイン中の
-セッションで `claude -p "/seabat-skills:review-rules --staged"` を1回実行します。`review-rules` は `.claude/rules/`
-配下の全ルール（過去のデグレ再発防止チェック `regression-patterns.md` を含む）を、各ルールの「判定基準」節に
-従って差分の追加・変更行に対して判定し、必須項目の FAIL があれば commit を中止します（レビュー自体が
-実行できなかった場合も安全側に倒して中止）。なお `/feature-workflow` の開発エージェントが作る commit では、環境変数 `FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1` によりこのルール検査を省きます（本当は commit ごとに検査したいが、小さな commit を多数作るためトークン節約のために省略。同じ検査は `seabat-skills:code-reviewer` がブランチの差分全体に対して必ず行う）。緊急時に全体を飛ばす場合は `git commit --no-verify` を使用してください。
+commit のたびに ktlint 整形とルール検査が動き、問題があれば commit が中止されます。表示に従って直してください。
+仕組みは [.claude/README.md](.claude/README.md#pre-commit-フック) を参照してください。
 
 ### Unsplash API の設定
 
