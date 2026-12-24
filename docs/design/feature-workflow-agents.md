@@ -17,7 +17,7 @@
 
 ### 対象外
 
-- iOS 物理端末でのテスト（操作手順 `recipe.md` が未整備）
+- iOS 物理端末でのテスト（操作レシピ `.claude/testing/ui-operator/ios.md` に手順が未整備）
 - リグレッションテストの全件実行（`seabat-skills:verify-regression` を手動で使う）
 - Git Flow の hotfix・release ブランチの操作
 
@@ -70,6 +70,8 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     ├── verify-acceptance/        # │
     ├── verify-regression/        # │ リグレッション（役割「リグレッション」。テストケース集はプロファイルの「リグレッション」節）
     ├── update-rules/            # ┘
+    ├── operate-android-app/     # 端末操作（プロファイルの「プラットフォーム」節の操作スキル。起動手順・画面遷移は操作レシピから読む）
+    ├── operate-ios-app/         #
     ├── update-readme/           # README 更新（プロファイルの役割「README 更新」。管轄はプロファイルの「README」節）
     ├── check-project-rule-compliance/  # ルール検査（プロファイルの役割「ルール検査」）
     ├── create-feature-branch/         # feature ブランチの命名・作成
@@ -78,10 +80,8 @@ seabat-skills プラグイン（plugins/seabat-skills/）
 
 ramen-note（.claude/）
 ├── feature-workflow.md                 # プロジェクトプロファイル（固有値）
-├── skills/
-│   ├── android-ui-operator/    # 端末操作（プロファイルの「プラットフォーム」節）
-│   └── ios-ui-operator/        #
-├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）
+├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）・
+│                               # 操作レシピ（ui-operator/android.md・ios.md。プロファイルの「プラットフォーム」節の「操作レシピ」列）
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
 ```
 
@@ -337,7 +337,7 @@ ramen-note（.claude/）
 
 | 種類 | 対象 | 扱い |
 |---|---|---|
-| 操作手順・テストケース | 端末操作の `recipe.md`、リグレッションの `.claude/testing/regression-test-cases.md` | tester が直接更新 |
+| 操作手順・テストケース | 操作レシピ（`.claude/testing/ui-operator/android.md`・`ios.md`）、リグレッションの `.claude/testing/regression-test-cases.md` | tester が直接更新 |
 | デグレ防止チェック | `regression-patterns.md`（差戻しで直したバグが同じ型で再発しうるなら CHECK-N を追加） | 提案 → 承認 |
 | 規約・制約 | `rules/*.md` | 提案 → 承認 |
 | 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`feature-workflow.md` | 提案 → 承認 |
@@ -380,7 +380,7 @@ ramen-note（.claude/）
 |---|---|
 | 軽量モードで、結果の承認の推奨指摘への対応が受け入れ条件を増やすほど範囲を広げることがある（試運転で AC 4件 → 8件） | 推奨対応で受け入れ条件が増える場合に作業メモを更新し、設計判断が要るものを実装前に確認する手順を足すか、通常モードへの切り替えを提案するかを決める |
 | レビュー経路で助言が食い違うことがある（code-reviewer の推奨で外した処理を、pre-commit の check-project-rule-compliance が「参考」で戻すよう勧めた） | check-project-rule-compliance の「参考（ルール外の気付き）」を出さないようにするかを決める |
-| iOS の `open -a Simulator` が失敗する（Maestro 経由の操作は可能） | `open -a "$(xcode-select -p)/Applications/Simulator.app"` 等への修正を ios の `recipe.md` で検討する |
+| iOS の `open -a Simulator` が失敗する（Maestro 経由の操作は可能） | `open -a "$(xcode-select -p)/Applications/Simulator.app"` 等への修正を操作レシピ `.claude/testing/ui-operator/ios.md` で検討する |
 | Unsplash の画像取得が失敗することがある | 原因（API キー・レート制限・API 仕様変更）を別途調査する。現状は環境起因として扱う |
 | Android エミュレータの画面ロックでテストが実施できない | テスト用 AVD の画面ロックを「なし」にする（ユーザー側の設定） |
 | `.claude/rules/` は毎セッション読み込まれ、判定基準節の分だけ文脈が増える | `paths` frontmatter による条件付き読み込みを検討する |
