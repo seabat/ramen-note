@@ -1,7 +1,7 @@
 # feature-workflow プロジェクトプロファイル（ramen-note）
 
 seabat-skills プラグインの `seabat-skills:feature-workflow` と開発エージェント・汎用スキル（write-design-doc / gather-project-context /
-verify-build / write-unit-tests / verify-acceptance / verify-regression / update-rules / check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）が読む、
+verify-build / write-unit-tests / verify-acceptance / verify-regression / operate-android-app / operate-ios-app / update-rules / check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。
 
@@ -74,12 +74,12 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 
 ## プラットフォーム
 
-| プラットフォーム | 標準端末 | 物理端末 | 操作スキル |
-|---|---|---|---|
-| android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `android-ui-operator` |
-| ios | `iPhone 17` シミュレータ | 非対応（`recipe.md` に手順なし） | `ios-ui-operator` |
+| プラットフォーム | 標準端末 | 物理端末 | 操作スキル | 操作レシピ |
+|---|---|---|---|---|
+| android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `seabat-skills:operate-android-app` | `.claude/testing/ui-operator/android.md` |
+| ios | `iPhone 17` シミュレータ | 非対応（操作レシピに手順なし） | `seabat-skills:operate-ios-app` | `.claude/testing/ui-operator/ios.md` |
 
-- 端末の起動・ビルド・インストール・アプリ起動は、各操作スキルの「起動手順」に従う
+- 端末の起動・ビルド・インストール・アプリ起動は、操作レシピの「起動手順」に従う
 - テストで登録するデータの接頭辞: `[test]`（終了時にこの接頭辞のデータのみ削除する。既存データには触れない）
 - 失敗時スクリーンショットの保存先: `.claude/testing/screenshots/`（リグレッションテストと受け入れテストの証跡。git の管理対象外）
 
@@ -101,7 +101,7 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 |---|---|
 | リグレッションテスト | する |
 | テストケース集 | `.claude/testing/regression-test-cases.md` |
-| 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下の `*Screen.kt`（画面一覧）、`.claude/skills/android-ui-operator/recipe.md`・`.claude/skills/ios-ui-operator/recipe.md`（画面遷移マップ・機能別の詳細） |
+| 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下の `*Screen.kt`（画面一覧）、`.claude/testing/ui-operator/android.md`・`ios.md`（操作レシピ。画面遷移マップ・機能別の詳細） |
 | 再発防止チェック | `.claude/rules/regression-patterns.md` の各 `CHECK-N`（「チェック対象ファイル」に差分が当たれば専用ケースを加える） |
 
 ### 影響範囲の求め方
@@ -189,6 +189,6 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / update
 
 | 区分 | 対象 |
 |---|---|
-| 直接更新してよい | `.claude/skills/android-ui-operator/recipe.md`、`.claude/skills/ios-ui-operator/recipe.md`、`.claude/testing/regression-test-cases.md` |
+| 直接更新してよい | `.claude/testing/ui-operator/android.md`、`.claude/testing/ui-operator/ios.md`、`.claude/testing/regression-test-cases.md` |
 | 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`（ramen-note に残る固有スキル）、本ファイル |
 | プラグイン（seabat-skills）のスキル・エージェント | ramen-note からは反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する |

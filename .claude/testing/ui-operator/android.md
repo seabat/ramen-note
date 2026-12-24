@@ -1,6 +1,6 @@
 # ramen-note Android UI 操作レシピ
 
-`SKILL.md` の Android CLI / adb 操作基準を前提に、ramen-note アプリ固有のビルド手順・画面遷移・機能別の動作確認手順をまとめる。
+`seabat-skills:operate-android-app` の操作基準を前提に、ramen-note アプリ固有のビルド手順・画面遷移・機能別の動作確認手順をまとめる。
 
 新しい機能を追加したり既存機能を改修したりした場合は、実際に本レシピの手順で動作確認したうえで、変更点をこのファイルに反映すること。
 

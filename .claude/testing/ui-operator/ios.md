@@ -1,10 +1,10 @@
 # ramen-note iOS UI 操作レシピ
 
-`SKILL.md` の Maestro MCP 操作基準を前提に、ramen-note アプリ固有のビルド手順・画面遷移・機能別の動作確認手順をまとめる。
+`seabat-skills:operate-ios-app` の操作基準を前提に、ramen-note アプリ固有のビルド手順・画面遷移・機能別の動作確認手順をまとめる。
 
 新しい機能を追加したり既存機能を改修したりした場合は、実際に本レシピの手順で動作確認したうえで、変更点をこのファイルに反映すること。
 
-`android-ui-operator/recipe.md`（Android版）と対になる内容。画面構成・ナビゲーションは基本的に共通（sharedUI の Compose Multiplatform コードをそのまま共有しているため）だが、**プラットフォーム固有の差異と Maestro 特有の操作クセ**がいくつかある。これらは必ず押さえること。
+`android.md`（Android版）と対になる内容。画面構成・ナビゲーションは基本的に共通（sharedUI の Compose Multiplatform コードをそのまま共有しているため）だが、**プラットフォーム固有の差異と Maestro 特有の操作クセ**がいくつかある。これらは必ず押さえること。
 
 ## 起動手順（端末の決定 → ビルド → インストール → アプリ起動）
 
@@ -14,14 +14,14 @@
 
 ### 1. 端末を決める
 
-`SKILL.md`「デバイス選択」の手順（起動中デバイスを先に確認する）に従う。
+`seabat-skills:operate-ios-app` の「デバイス選択」の手順（起動中デバイスを先に確認する）に従う。
 
 ```bash
 xcrun simctl list devices booted                # 手順1: 起動中の iOS シミュレータを確認
 # 0台なら以下で標準端末を起動、1台ならそれを使う
 xcrun simctl boot "iPhone 17"                   # 手順4: 対象デバイスを確定してから起動（起動済みならエラーは無視してよい）
 
-# 対象デバイスを確定・起動した後で Simulator.app を開く（順序を守る。詳細は SKILL.md 参照）
+# 対象デバイスを確定・起動した後で Simulator.app を開く（順序を守る。詳細は `seabat-skills:operate-ios-app` の「デバイス選択」参照）
 open -a Simulator
 osascript -e 'tell application "Simulator" to activate' \
   -e 'tell application "System Events" to tell process "Simulator" to perform action "AXRaise" of (first window whose name contains "iPhone 17")'
@@ -90,7 +90,7 @@ xcrun simctl launch "$UDID" dev.seabat.ramennote
 │                         └─ ピンタップ → 店舗詳細 (ShopScreen)
 └─ エリアカード「一覧」ボタン（`ReportListButton`）→ 食レポ一覧 (HistoryScreen、**エリア**フィルタ付き。店舗一覧ではない)
 
-⚠️ Android 版と共通の注意: エリアカードの「一覧」ボタンは AreaShopListScreen（店舗一覧）には遷移しない（`onAreaReportClick` → `goToHistoryWithAreaFiltering`）。店舗一覧を開くにはカード本体（ボタン以外の領域）をタップする。詳細は `android-ui-operator/recipe.md` 参照。
+⚠️ Android 版と共通の注意: エリアカードの「一覧」ボタンは AreaShopListScreen（店舗一覧）には遷移しない（`onAreaReportClick` → `goToHistoryWithAreaFiltering`）。店舗一覧を開くにはカード本体（ボタン以外の領域）をタップする。詳細は `android.md` 参照。
 
 予定 (ScheduleScreen) … 全訪問予定一覧
 └─ カードの 編集/削除 アイコン、食レポアイコンで AddReportScreen へ
@@ -109,7 +109,7 @@ xcrun simctl launch "$UDID" dev.seabat.ramennote
 
 ## Maestro 特有の操作クセ（このアプリで実際にハマった点）
 
-このアプリ（Compose Multiplatform 製、`resource-id`/`id` セレクタが使えない前提は `SKILL.md` 参照）を実際に操作して判明した、Maestro 固有の注意点。
+このアプリ（Compose Multiplatform 製、`resource-id`/`id` セレクタが使えない前提は `android.md` の「重要な前提」参照）を実際に操作して判明した、Maestro 固有の注意点。
 
 1. **同じテキストが複数箇所にある場合、`tapOn: "text"` は意図しない要素に当たることがある**。
    例：AddShop/EditShop 画面はアプリバーのタイトルが「登録」、送信ボタンのラベルも「登録」で完全に同じ文字列。`tapOn: "登録"` は最初に見つかった要素（タイトル）に一致してしまい、ボタンを押せない。`inspect_screen` で対象要素の `b`（bounds）を確認し、**曖昧な場合は `point:` で座標指定するか `index:` で区別する**こと。

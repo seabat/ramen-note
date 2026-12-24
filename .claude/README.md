@@ -37,16 +37,16 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 
 ### UI 操作系スキルの前提条件
 
-`/android-ui-operator` と `/ios-ui-operator` は実機・シミュレータを直接操作して動作確認を行うスキルのため、他のスキルにはない追加のセットアップが必要です（Claude Code 自体はインストール済みの前提）。
+`seabat-skills:operate-android-app` と `seabat-skills:operate-ios-app` は実機・シミュレータを直接操作して動作確認を行うスキルのため、他のスキルにはない追加のセットアップが必要です（Claude Code 自体はインストール済みの前提）。
 
-**`/android-ui-operator`**
+**`seabat-skills:operate-android-app`**
 - Android SDK が導入済みで、Android CLI（`android` コマンド）が PATH に通っていること
 - `adb`（Android SDK platform-tools に含まれる）
 - 操作対象の Android エミュレータ（AVD）または実機が起動し、`adb devices` で認識されていること
 
 `android layout` / `android screen` / `adb shell input` を Bash 経由で直接実行して UI を操作する。
 
-**`/ios-ui-operator`**
+**`seabat-skills:operate-ios-app`**
 - Xcode（Xcode Command Line Tools を含む）
 - [Maestro CLI](https://maestro.dev/)（`brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro`）
 - Maestro MCP サーバーの登録（開発者ごとに1回、このMac上で実行）: `claude mcp add -s user maestro -- maestro mcp`
