@@ -72,7 +72,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 - **有効化**: `.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています
   （インストールは上記のとおり各マシンで必要です）
 - **ramen-note 固有の値**: コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベルは、プロファイル
-  `.claude/feature-workflow.md` にまとめており、プラグインのスキル・エージェントはここから読みます
+  `.claude/seabat-skills-profile.md` にまとめており、プラグインのスキル・エージェントはここから読みます
 - **リグレッションテスト**: `seabat-skills:verify-regression` が使うテストケース集は `.claude/testing/regression-test-cases.md`、
   失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
 - **端末操作**: `seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app` が読む操作レシピ（起動手順・画面遷移マップ・機能別の確認手順）は
@@ -89,7 +89,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 |--------------------------|-----------------------------------------------------------------------------------------------|
 | `Edit` / `Write` 前      | `local.properties`・`google-services.json`・`.env` への変更をブロック |
 | `Bash` 前（危険コマンド）| `push --force`・`reset --hard`・`clean -fd`・`rm -rf /` をブロック                           |
-| `Edit` / `Write` 後      | プロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
+| `Edit` / `Write` 後      | プロファイル（`.claude/seabat-skills-profile.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
 ### pre-commit フック

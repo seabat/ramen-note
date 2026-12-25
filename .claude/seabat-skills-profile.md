@@ -1,9 +1,10 @@
-# feature-workflow プロジェクトプロファイル（ramen-note）
+# seabat-skills プロジェクトプロファイル（ramen-note）
 
-seabat-skills プラグインの `seabat-skills:feature-workflow` と開発エージェント・汎用スキル（write-design-doc / gather-project-context /
-verify-build / write-unit-tests / verify-acceptance / verify-regression / operate-android-app / operate-ios-app / update-rules / check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）が読む、
+seabat-skills プラグインのスキル・エージェント（`seabat-skills:feature-workflow` 一式や、単独で使う verify-regression・operate-android-app 等）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
-書かず、すべてここから読む。
+書かず、すべてここから読む。読むのは開発エージェントと汎用スキル（write-design-doc / gather-project-context / verify-build /
+write-unit-tests / verify-acceptance / verify-regression / operate-android-app / operate-ios-app / update-rules /
+check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）。
 
 - 見出し（`## …`）と表の列名は各スキルが参照するため変更しないこと
 - 項目が存在しない・空欄の場合、その工程は「未実施（プロファイル未定義）」として報告し、フローは止めない
@@ -148,8 +149,8 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / operat
 
 | README | 管轄するセクション | 情報源 |
 |---|---|---|
-| `README.md` | 「技術スタック」「開発環境」「AI 支援開発」 | `gradle/libs.versions.toml`・`androidApp/build.gradle.kts`（バージョン・SDK）、`gradle/wrapper/gradle-wrapper.properties`（Gradle の版）、`gradle.properties`（AGP の新 DSL）、`.claude/feature-workflow.md`・セッションに読み込まれた seabat-skills のスキル（ユースケースのコマンド） |
-| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「ルールの判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（check-project-rule-compliance）」節、`.claude/feature-workflow.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
+| `README.md` | 「技術スタック」「開発環境」「AI 支援開発」 | `gradle/libs.versions.toml`・`androidApp/build.gradle.kts`（バージョン・SDK）、`gradle/wrapper/gradle-wrapper.properties`（Gradle の版）、`gradle.properties`（AGP の新 DSL）、`.claude/seabat-skills-profile.md`・セッションに読み込まれた seabat-skills のスキル（ユースケースのコマンド） |
+| `.claude/README.md` | 「プロジェクト設定（CLAUDE.md）」「スキル（Skills）」（小節「ルールの判定基準」を含む）「サブエージェント（Agents）」「seabat-skills プラグイン」「Hooks」 | `.claude/CLAUDE.md`、`.claude/skills/*/SKILL.md`、`.claude/rules/*.md` の「判定基準（check-project-rule-compliance）」節、`.claude/seabat-skills-profile.md`、`.claude/settings.json` の `hooks`・`enabledPlugins`、`.githooks/pre-commit`（「Hooks」節の git pre-commit の段落と、「seabat-skills プラグイン」節の必要な版） |
 
 - 管轄外（手動管理。変更しない）: `README.md` の「概要」「スクリーンショット」「ダウンロード」「主な機能」「プロジェクト構造」「セットアップ」「ライセンス」「参考リンク」、
   `.claude/README.md` の「スキル（Skills）」の小節「UI 操作系スキルの前提条件」
@@ -168,7 +169,7 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / operat
 
 | 項目 | 値 |
 |---|---|
-| パス | `.claude/CLAUDE.md`、`.claude/rules/`、`SKILL.md`、`.claude/feature-workflow.md`、`.claude/settings.json`、`.githooks/pre-commit`、`gradle/libs.versions.toml`、`gradle/wrapper/gradle-wrapper.properties`、`gradle.properties`、`build.gradle.kts` |
+| パス | `.claude/CLAUDE.md`、`.claude/rules/`、`SKILL.md`、`.claude/seabat-skills-profile.md`、`.claude/settings.json`、`.githooks/pre-commit`、`gradle/libs.versions.toml`、`gradle/wrapper/gradle-wrapper.properties`、`gradle.properties`、`build.gradle.kts` |
 
 - 「README」節の情報源のうち、リポジトリ内のファイルを並べたもの。反映する提案がなく、差分がどれにも当たらなければ、
   `seabat-skills:feature-workflow` は工程 9 で README を更新しない
