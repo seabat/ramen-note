@@ -9,12 +9,8 @@ ramen-note の [Claude Code](https://claude.ai/code) 向け設定（プロジェ
 
 ## スキル（Skills）
 
-Claude Code のカスタムスキルを `.claude/skills/` に定義しています。
-
-| スキル                       | 説明                                                                                                                                         |
-|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| `/android-ui-operator`      | ramen-note の Android アプリを実機・エミュレータで操作し、動作確認や実装後の結合テストを行う。起動手順（端末の決定 → ビルド・インストール → アプリ起動。標準は `Pixel_9` AVD、`ANDROID_SERIAL` で端末を固定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 要素のレイアウト取得・座標特定、タップ・テキスト入力・スワイプ・キーイベント送出を Android CLI と adb 経由で実行する |
-| `/ios-ui-operator`          | ramen-note の iOS アプリをシミュレータ・実機で操作し、動作確認や実装後の結合テストを行う。起動手順（標準は `iPhone 17` シミュレータ、UDID で指定）・画面遷移マップ・機能別の動作確認レシピは `recipe.md` に記載。UI 階層取得・タップ・テキスト入力は Maestro MCP（`maestro mcp`）経由で実行する（詳細は後述） |
+ramen-note 固有のスキルはありません（`.claude/skills/` はありません）。使うスキルはすべて下記の「seabat-skills プラグイン」のものです。
+端末操作（`seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app`）が読む ramen-note の操作レシピは、同節の「端末操作」を参照してください。
 
 ### ルールの判定基準
 
@@ -37,16 +33,16 @@ Claude Code のカスタムスキルを `.claude/skills/` に定義していま�
 
 ### UI 操作系スキルの前提条件
 
-`/android-ui-operator` と `/ios-ui-operator` は実機・シミュレータを直接操作して動作確認を行うスキルのため、他のスキルにはない追加のセットアップが必要です（Claude Code 自体はインストール済みの前提）。
+`seabat-skills:operate-android-app` と `seabat-skills:operate-ios-app` は実機・シミュレータを直接操作して動作確認を行うスキルのため、他のスキルにはない追加のセットアップが必要です（Claude Code 自体はインストール済みの前提）。
 
-**`/android-ui-operator`**
+**`seabat-skills:operate-android-app`**
 - Android SDK が導入済みで、Android CLI（`android` コマンド）が PATH に通っていること
 - `adb`（Android SDK platform-tools に含まれる）
 - 操作対象の Android エミュレータ（AVD）または実機が起動し、`adb devices` で認識されていること
 
 `android layout` / `android screen` / `adb shell input` を Bash 経由で直接実行して UI を操作する。
 
-**`/ios-ui-operator`**
+**`seabat-skills:operate-ios-app`**
 - Xcode（Xcode Command Line Tools を含む）
 - [Maestro CLI](https://maestro.dev/)（`brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro`）
 - Maestro MCP サーバーの登録（開発者ごとに1回、このMac上で実行）: `claude mcp add -s user maestro -- maestro mcp`
@@ -76,9 +72,11 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 - **有効化**: `.claude/settings.json` の `enabledPlugins` で、このプロジェクトでの `seabat-skills@seabat` の有効化を宣言しています
   （インストールは上記のとおり各マシンで必要です）
 - **ramen-note 固有の値**: コマンド・端末・ブランチ規則・役割ごとのスキル・`/code-review` のレベルは、プロファイル
-  `.claude/feature-workflow.md` にまとめており、プラグインのスキル・エージェントはここから読みます
+  `.claude/seabat-skills-profile.md` にまとめており、プラグインのスキル・エージェントはここから読みます
 - **リグレッションテスト**: `seabat-skills:verify-regression` が使うテストケース集は `.claude/testing/regression-test-cases.md`、
   失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
+- **端末操作**: `seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app` が読む操作レシピ（起動手順・画面遷移マップ・機能別の確認手順）は
+  `.claude/operate-app/android.md`・`ios.md` です。場所と標準端末はプロファイルの「プラットフォーム」節にあります
 - **設計の経緯**: [docs/design/feature-workflow-agents.md](../docs/design/feature-workflow-agents.md)
 - UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、
   実装時の指針になり、ルール検査で判定されます
@@ -91,7 +89,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 |--------------------------|-----------------------------------------------------------------------------------------------|
 | `Edit` / `Write` 前      | `local.properties`・`google-services.json`・`.env` への変更をブロック |
 | `Bash` 前（危険コマンド）| `push --force`・`reset --hard`・`clean -fd`・`rm -rf /` をブロック                           |
-| `Edit` / `Write` 後      | プロファイル（`.claude/feature-workflow.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
+| `Edit` / `Write` 後      | プロファイル（`.claude/seabat-skills-profile.md`）の「README 更新のきっかけ」節のパス（`.claude/CLAUDE.md`・`.claude/rules/`・`settings.json`・`gradle.properties`・`build.gradle.kts` など）のファイルを変更したとき、`seabat-skills:update-readme` スキルで README を更新するよう促すリマインダを表示（`/feature-workflow` の中では工程 9 の `seabat-skills:doc-updater` が行うため不要と添える） |
 | 応答完了時（Stop）       | macOS 通知で「応答が必要です」を表示                                                          |
 
 ### pre-commit フック
