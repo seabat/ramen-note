@@ -508,3 +508,27 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 - 変更内容: 一時ディレクトリの複製で commit する小さな変更の例を、「設計書へ 1 行」から「`.md` 以外のファイル（例: 新しい `.txt` を 1 つ足す）」に変える
 - 理由: `.githooks/pre-commit` は `.md` だけの差分ではルール検査を省く（`SKIP_PATTERN`）。例のとおり設計書へ 1 行足す commit では、検査が判定を返すことを確かめられない。今回は `.txt` を足して `RULES_REVIEW_RESULT: PASS` を確認した。反映するのは進行役
 <!-- /user-report -->
+
+### レビュー（プロファイルの改名）
+
+<!-- user-report:review -->
+### R-1 改名前の同じ版のプラグインを pre-commit が通してしまう
+- 区分: 推奨
+- 起きること: 改名に対応する前の 2.6.0（いま push されている seabat-skills のブランチ）を入れている人が、この ramen-note のブランチで commit すると、pre-commit の版の確認を通ってしまいます。その後、受け入れテスト・リグレッションテスト・端末操作などのスキルは、古い名前のプロファイル `.claude/feature-workflow.md` を探しても見つからず、プロファイルがないものとして止まるか、工程を「未実施」にします
+- 原因: プロファイルを改名してもプラグインの版を 2.6.0 のままにしたため（設計 4.6 の決定です）、`.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION=2.6.0` の確認では、改名の前と後を見分けられません。また、seabat-skills の改名の commit 2件がまだ push されていません
+- 直すと: 先に seabat-skills を push し、マージを seabat-skills → ramen-note の順にすれば、マーケットプレイスから入れる人には影響しません。確実に防ぐなら版を 2.6.1 などに上げ、pre-commit の求める版も合わせます（この場合は設計の決定を変えることになります）
+### R-2 単独で使うスキルでは、古い名前のファイルの改名が案内されない
+- 区分: 推奨
+- 起きること: `/feature-workflow` を使わずに verify-regression や operate-android-app などを単独で使うプロジェクトで、プロファイルが古い名前のままでも、スキルは黙ってそれを読みます。改名してくださいという案内は出ません。一方、プラグインの説明書（`docs/skills-and-agents.md`）には「スキルは旧名を読んで続け、改名を促します」と書かれており、実際の動きと合いません
+- 原因: 各スキルの本文には「なければ旧名 `.claude/feature-workflow.md`」とだけ書き、改名を促す手順は feature-workflow の SKILL.md にだけ書いています（設計どおりです）。単独で使うときは、その SKILL.md が読まれません
+- 直すと: 各スキルの1文を「なければ旧名を読み、改名を促す」にそろえると、単独で使うときも案内が出ます。または説明書の記述を実際の動きに合わせて直します
+### R-3 プロファイルの見出しが「feature-workflow のプロファイル」のまま
+- 区分: 推奨
+- 起きること: ファイル名は seabat-skills 用になりましたが、開くと見出しは「# feature-workflow プロジェクトプロファイル」で、ひな形の説明も「feature-workflow 一式のプロファイル」のままです。単独で使うスキルの利用者には、/feature-workflow 専用の設定に見えます
+- 原因: ramen-note の `.claude/seabat-skills-profile.md` の1行目と、seabat-skills の `profile-template.md` の1行目・4行目を変えていないためです（この見出しを読む処理はないので、動作には影響しません）
+- 直すと: 見出しを「# seabat-skills プロジェクトプロファイル」などにすると、改名の目的とそろいます。今回は変えないなら、そのことを設計書 4.6 に書いておきます
+<!-- /user-report -->
+
+<!-- user-report:proposal -->
+なし
+<!-- /user-report -->
