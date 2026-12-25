@@ -34,7 +34,7 @@
 3. **エージェントには「役割・判断基準・入出力形式・どのスキルをいつ呼ぶか」だけを書く。**
    具体的な操作手順はスキルに置く
 4. **汎用 / 固有の分離。** エージェント・`/feature-workflow`・汎用スキルは言語・プラットフォームに依存しない。
-   固有値はプロファイル（`.claude/feature-workflow.md`）、固有の規約はルール（`.claude/rules/`）に置く
+   固有値はプロファイル（`.claude/seabat-skills-profile.md`）、固有の規約はルール（`.claude/rules/`）に置く
 5. **ルールは動的に選ぶ。** エージェントは `gather-project-context` で CLAUDE.md の索引と `rules/` から関連ルールを選ぶ。
    ルールにない事項は一般知識で判断し、**根拠（ルール名 / 一般知識）を明記**する
 6. **スキルは役割で参照する。** プロファイルで「役割 → スキル名」を定義し、実行時に Skill ツールで呼ぶ。
@@ -79,7 +79,7 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     └── create-pr/              # PR 作成（プロファイルの役割「PR 作成」）
 
 ramen-note（.claude/）
-├── feature-workflow.md                 # プロジェクトプロファイル（固有値）
+├── seabat-skills-profile.md            # プロジェクトプロファイル（固有値）
 ├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）・
 │                               # 操作レシピ（ui-operator/android.md・ios.md。プロファイルの「プラットフォーム」節の「操作レシピ」列）
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
@@ -293,7 +293,7 @@ ramen-note（.claude/）
 
 ---
 
-## 8. プロジェクトプロファイル（`.claude/feature-workflow.md`）
+## 8. プロジェクトプロファイル（`.claude/seabat-skills-profile.md`）
 
 エージェント・汎用スキルが読む固有値をまとめたファイル。見出しと表の列名は各スキルが参照するため変えない。
 項目がない工程は「未実施（プロファイル未定義）」として報告し、フローは止めない。
@@ -340,7 +340,7 @@ ramen-note（.claude/）
 | 操作手順・テストケース | 操作レシピ（`.claude/ui-operator/android.md`・`ios.md`）、リグレッションの `.claude/testing/regression-test-cases.md` | tester が直接更新 |
 | デグレ防止チェック | `regression-patterns.md`（差戻しで直したバグが同じ型で再発しうるなら CHECK-N を追加） | 提案 → 承認 |
 | 規約・制約 | `rules/*.md` | 提案 → 承認 |
-| 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`feature-workflow.md` | 提案 → 承認 |
+| 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`seabat-skills-profile.md` | 提案 → 承認 |
 | プラグインのスキル・エージェント | seabat-skills の `skills/`・`agents/` | ramen-note からは反映しない（`update-rules apply` は「プラグイン側で対応が必要」として返す）。seabat-skills リポジトリで別途対応する |
 
 - 設計担当の提案は設計の承認で確認し、承認分は**実装の前に** doc-updater が反映する（実装担当・レビュー担当がそれに従えるようにするため）
