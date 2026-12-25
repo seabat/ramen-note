@@ -76,8 +76,8 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / operat
 
 | プラットフォーム | 標準端末 | 物理端末 | 操作スキル | 操作レシピ |
 |---|---|---|---|---|
-| android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `seabat-skills:operate-android-app` | `.claude/testing/ui-operator/android.md` |
-| ios | `iPhone 17` シミュレータ | 非対応（操作レシピに手順なし） | `seabat-skills:operate-ios-app` | `.claude/testing/ui-operator/ios.md` |
+| android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `seabat-skills:operate-android-app` | `.claude/ui-operator/android.md` |
+| ios | `iPhone 17` シミュレータ | 非対応（操作レシピに手順なし） | `seabat-skills:operate-ios-app` | `.claude/ui-operator/ios.md` |
 
 - 端末の起動・ビルド・インストール・アプリ起動は、操作レシピの「起動手順」に従う
 - テストで登録するデータの接頭辞: `[test]`（終了時にこの接頭辞のデータのみ削除する。既存データには触れない）
@@ -101,7 +101,7 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / operat
 |---|---|
 | リグレッションテスト | する |
 | テストケース集 | `.claude/testing/regression-test-cases.md` |
-| 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下の `*Screen.kt`（画面一覧）、`.claude/testing/ui-operator/android.md`・`ios.md`（操作レシピ。画面遷移マップ・機能別の詳細） |
+| 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/ramennote/ui/screens/` 配下の `*Screen.kt`（画面一覧）、`.claude/ui-operator/android.md`・`ios.md`（操作レシピ。画面遷移マップ・機能別の詳細） |
 | 再発防止チェック | `.claude/rules/regression-patterns.md` の各 `CHECK-N`（「チェック対象ファイル」に差分が当たれば専用ケースを加える） |
 
 ### 影響範囲の求め方
@@ -189,6 +189,6 @@ verify-build / write-unit-tests / verify-acceptance / verify-regression / operat
 
 | 区分 | 対象 |
 |---|---|
-| 直接更新してよい | `.claude/testing/ui-operator/android.md`、`.claude/testing/ui-operator/ios.md`、`.claude/testing/regression-test-cases.md` |
+| 直接更新してよい | `.claude/ui-operator/android.md`、`.claude/ui-operator/ios.md`、`.claude/testing/regression-test-cases.md` |
 | 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`（ramen-note に残る固有スキル）、本ファイル |
 | プラグイン（seabat-skills）のスキル・エージェント | ramen-note からは反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する |

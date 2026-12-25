@@ -76,7 +76,7 @@ ramen-note 固有のサブエージェントはありません（`.claude/agents
 - **リグレッションテスト**: `seabat-skills:verify-regression` が使うテストケース集は `.claude/testing/regression-test-cases.md`、
   失敗時のスクリーンショットは `.claude/testing/screenshots/`（git の管理対象外）です。固有の設定はプロファイルの「リグレッション」節にあります
 - **端末操作**: `seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app` が読む操作レシピ（起動手順・画面遷移マップ・機能別の確認手順）は
-  `.claude/testing/ui-operator/android.md`・`ios.md` です。場所と標準端末はプロファイルの「プラットフォーム」節にあります
+  `.claude/ui-operator/android.md`・`ios.md` です。場所と標準端末はプロファイルの「プラットフォーム」節にあります
 - **設計の経緯**: [docs/design/feature-workflow-agents.md](../docs/design/feature-workflow-agents.md)
 - UI/UX の規約は、旧 `ui-ux-designer` エージェントを廃止して `.claude/rules/ui-ux.md` に移しました。他のルールと同じく、
   実装時の指針になり、ルール検査で判定されます
