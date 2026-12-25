@@ -12,7 +12,7 @@
   seabat-skills の `CLAUDE.md`「このリポジトリに入れないもの」に同じ基準がある）
 
 > 名前・置き場所は 8 の未決事項（未決-1〜4）の**推奨案**で書いている。別案に決まったら、4・5・3 の該当箇所を置き換える。
-> 推奨案: スキル名 `seabat-skills:operate-android-app` / `seabat-skills:operate-ios-app`、レシピ `.claude/ui-operator/android.md` / `ios.md`、
+> 推奨案: スキル名 `seabat-skills:operate-android-app` / `seabat-skills:operate-ios-app`、レシピ `.claude/operate-app/android.md` / `ios.md`、
 > レシピの場所はプロファイル「プラットフォーム」節の新しい列「操作レシピ」で指定する。
 
 ## 2. スコープ / スコープ外
@@ -31,7 +31,7 @@
 
 **ramen-note（起点 `develop`（ce28c6c）→ ブランチ `feature/move-ui-operators-to-plugin`）**
 
-- `recipe.md` 2つを `.claude/ui-operator/android.md`・`ios.md` へ、**内容を変えない commit で** `git mv` する
+- `recipe.md` 2つを `.claude/operate-app/android.md`・`ios.md` へ、**内容を変えない commit で** `git mv` する
 - 次の commit で、レシピ内の旧スキルへの参照（`SKILL.md`・`android-ui-operator/recipe.md`）を新しい名前・パスにする
 - `.claude/skills/android-ui-operator/`・`.claude/skills/ios-ui-operator/` を削除する
 - プロファイル `.claude/seabat-skills-profile.md`（4.6 で `.claude/feature-workflow.md` から改名）の「プラットフォーム」「リグレッション」「更新運用」節と冒頭の列挙を新しい名前・パスにする
@@ -67,9 +67,9 @@
 | AC-6 | [seabat-skills] 各スキルに `recipe-template.md` が同梱され、「起動手順」（端末の決定・ビルドとインストール・アプリ起動）、「画面遷移マップ」、「機能別確認レシピ」の見出しと、各節に書く内容の説明がある | [端末] |
 | AC-7 | [seabat-skills] `profile-template.md` の「プラットフォーム」節の表に「操作レシピ」列があり、「操作スキル」列の例が `seabat-skills:operate-android-app` / `seabat-skills:operate-ios-app`（自前のスキルも可）になっている。「リグレッション」節の「画面と機能の情報源」と「更新運用」の例が「操作レシピ」の呼び名になっている | [端末] |
 | AC-8 | [seabat-skills] `docs/skills-and-agents.md` の表に2スキルの行があり、前提に Android 側は Android CLI（`android` コマンド）と `adb`、iOS 側は Xcode・Maestro CLI・Maestro MCP の登録（サーバー名 `maestro`）が書かれている。plugin.json の version が 2.6.1（4.6）で、plugin.json・marketplace.json の description に Android / iOS アプリの端末操作が載っている | [端末] |
-| AC-9 | [ramen-note] `.claude/skills/android-ui-operator/`・`.claude/skills/ios-ui-operator/` がなく、`.claude/ui-operator/android.md`・`ios.md` があり、旧 `recipe.md` からの違いが旧スキルへの参照の行（Android は冒頭の1行、iOS は 3・7・17・24・93・112 行目相当）だけである | [端末] |
-| AC-10 | [ramen-note] `git log --follow --oneline -- .claude/ui-operator/android.md`（`ios.md` も）に、移動前の commit（3cbbcca・1bc7a7b 等）が表示される | [端末] |
-| AC-11 | [ramen-note] プロファイルの「プラットフォーム」節の表で、`android` 行の操作スキルが `seabat-skills:operate-android-app`・操作レシピが `.claude/ui-operator/android.md`、`ios` 行が `seabat-skills:operate-ios-app`・`.claude/ui-operator/ios.md` になっている。標準端末・物理端末の値は変わらない（`ios` の物理端末の注記はレシピの新しい名前を指す）。「リグレッション」節の画面と機能の情報源と「更新運用」の直接更新してよい対象が新しいレシピのパスになっている | [端末] |
+| AC-9 | [ramen-note] `.claude/skills/android-ui-operator/`・`.claude/skills/ios-ui-operator/` がなく、`.claude/operate-app/android.md`・`ios.md` があり、旧 `recipe.md` からの違いが旧スキルへの参照の行（Android は冒頭の1行、iOS は 3・7・17・24・93・112 行目相当）だけである | [端末] |
+| AC-10 | [ramen-note] `git log --follow --oneline -- .claude/operate-app/android.md`（`ios.md` も）に、移動前の commit（3cbbcca・1bc7a7b 等）が表示される | [端末] |
+| AC-11 | [ramen-note] プロファイルの「プラットフォーム」節の表で、`android` 行の操作スキルが `seabat-skills:operate-android-app`・操作レシピが `.claude/operate-app/android.md`、`ios` 行が `seabat-skills:operate-ios-app`・`.claude/operate-app/ios.md` になっている。標準端末・物理端末の値は変わらない（`ios` の物理端末の注記はレシピの新しい名前を指す）。「リグレッション」節の画面と機能の情報源と「更新運用」の直接更新してよい対象が新しいレシピのパスになっている | [端末] |
 | AC-12 | [ramen-note] `docs/design/` の過去の設計書と本設計書を除き、リポジトリ内（`.git`・ビルド出力を除く）を `android-ui-operator`・`ios-ui-operator`・`ui-operator/recipe.md` で検索すると0件である。`.githooks/pre-commit` の版の履歴コメント（`REQUIRED_PLUGIN_VERSION` の理由の行。AC-15 が移行元の名前を書くよう求め、2.3.0・2.5.0 の行も移行元の旧名を書いている）は記録として検索の対象から除く | [端末] |
 | AC-13 | [ramen-note] `.claude/README.md` のスキル表に `/android-ui-operator`・`/ios-ui-operator` の行がなく、`seabat-skills:update-readme` を実行すると管轄セクションのずれがなく「更新なし」になる。手動管理の小節「UI 操作系スキルの前提条件」は新しいスキル名を指している | [端末] |
 | AC-14 | [ramen-note] Claude Code の新しいセッションで、使えるスキルの一覧に `ui-operator`（レシピの置き場所のディレクトリ）や旧スキル名が現れず、`seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app` が現れる | [端末] |
@@ -162,7 +162,7 @@
 ### 4.3 ramen-note: レシピの移動とプロファイル
 
 **レシピ**
-- `git mv .claude/skills/android-ui-operator/recipe.md .claude/ui-operator/android.md`、`ios-ui-operator/recipe.md` → `ios.md` を、
+- `git mv .claude/skills/android-ui-operator/recipe.md .claude/operate-app/android.md`、`ios-ui-operator/recipe.md` → `ios.md` を、
   **内容を変えない独立した commit** にする（git は改名を内容の類似度で判定するため、内容が同じなら `git log --follow` が確実に移動前の履歴をたどる。前例どおり）
 - 次の commit で旧スキルへの参照だけを直す
 
@@ -182,11 +182,11 @@
 
   | プラットフォーム | 標準端末 | 物理端末 | 操作スキル | 操作レシピ |
   |---|---|---|---|---|
-  | android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `seabat-skills:operate-android-app` | `.claude/ui-operator/android.md` |
-  | ios | `iPhone 17` シミュレータ | 非対応（操作レシピに手順なし） | `seabat-skills:operate-ios-app` | `.claude/ui-operator/ios.md` |
+  | android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `seabat-skills:operate-android-app` | `.claude/operate-app/android.md` |
+  | ios | `iPhone 17` シミュレータ | 非対応（操作レシピに手順なし） | `seabat-skills:operate-ios-app` | `.claude/operate-app/ios.md` |
 
   「端末の起動・…は、各操作スキルの『起動手順』に従う」→「…操作レシピの『起動手順』に従う」
-- 「リグレッション」: 画面と機能の情報源の後半を「`.claude/ui-operator/android.md`・`ios.md`（操作レシピ。画面遷移マップ・機能別の詳細）」にする
+- 「リグレッション」: 画面と機能の情報源の後半を「`.claude/operate-app/android.md`・`ios.md`（操作レシピ。画面遷移マップ・機能別の詳細）」にする
 - 「更新運用」: 直接更新してよい対象のレシピを新しいパスにする。「提案 → 承認が必要」の「`.claude/skills/*/SKILL.md`（ramen-note に残る固有スキル）」は、今後固有スキルを作ったときのために残す
 - 冒頭の「プラグインの … 汎用スキル（… いずれも `seabat-skills:` 付き）が読む」の列挙に operate-android-app / operate-ios-app を加える
 - 「README 更新のきっかけ」「アプリのコード」節は変えない（`.claude/testing/` はどちらにも含めない。レシピの更新で README 更新やアプリのテストが走らないようにするため）
@@ -267,10 +267,10 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | 区分 | ファイル |
 |---|---|
 | 新規 | `docs/design/move-ui-operators-to-plugin.md`（本書） |
-| 移動 | `.claude/skills/android-ui-operator/recipe.md` → `.claude/ui-operator/android.md`、`.claude/skills/ios-ui-operator/recipe.md` → `.claude/ui-operator/ios.md` |
+| 移動 | `.claude/skills/android-ui-operator/recipe.md` → `.claude/operate-app/android.md`、`.claude/skills/ios-ui-operator/recipe.md` → `.claude/operate-app/ios.md` |
 | 削除 | `.claude/skills/android-ui-operator/SKILL.md`、`.claude/skills/ios-ui-operator/SKILL.md` |
 | 移動 | `.claude/feature-workflow.md` → `.claude/seabat-skills-profile.md`（4.6） |
-| 変更 | `.claude/seabat-skills-profile.md`、`.claude/testing/regression-test-cases.md`（52 行目。4.6 で 3 行目も）、`docs/design/feature-workflow-agents.md`、`.claude/README.md`、`.githooks/pre-commit`、`.claude/CLAUDE.md`・`.claude/settings.json`・`.claude/ui-operator/android.md`・`ios.md`（4.6） |
+| 変更 | `.claude/seabat-skills-profile.md`、`.claude/testing/regression-test-cases.md`（52 行目。4.6 で 3 行目も）、`docs/design/feature-workflow-agents.md`、`.claude/README.md`、`.githooks/pre-commit`、`.claude/CLAUDE.md`・`.claude/settings.json`・`.claude/operate-app/android.md`・`ios.md`（4.6） |
 
 ## 6. 適用するルール
 
@@ -319,6 +319,7 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 - 理由: スキルでないものを `.claude/skills/` に置く紛らわしさがなく、前回の移行（テストケース集を `.claude/testing/` に置いた）と揃う。
   どれを選んでもプラグインはプロファイルの「操作レシピ」列から読むため（未決-3 の推奨）、後から場所を変えてもプロファイルの1行の変更で済む
 - **決定（PR 作成後に変更）**: C の `.claude/ui-operator/`。レシピは受け入れテスト・リグレッションテストだけでなく、端末操作スキルを単独で使うときにも読むため、`testing` の下ではなく同じ階層に置く。受け入れテスト（10 節）は B の場所で実施した記録のまま残し、移動後は AC-9・AC-10・AC-11・AC-12 に当たる確認を再実施した
+- **決定（さらに変更）**: `.claude/operate-app/`（`android.md`・`ios.md`）。スキル名が operate-android-app / operate-ios-app になったため、旧スキル名の名残の `ui-operator` をやめ、スキル名との対応が分かる名前にする
 
 ### 未決-2 レシピのファイル名
 
