@@ -79,9 +79,9 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     └── create-pr/              # PR 作成（プロファイルの役割「PR 作成」）
 
 ramen-note（.claude/）
-├── seabat-skills-profile.md            # プロジェクトプロファイル（固有値）
-├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）・
-│                               # 操作レシピ（ui-operator/android.md・ios.md。プロファイルの「プラットフォーム」節の「操作レシピ」列）
+├── seabat-skills-profile.md    # プロジェクトプロファイル（固有値）
+├── ui-operator/                # 操作レシピ（android.md・ios.md。プロファイルの「プラットフォーム」節の「操作レシピ」列）
+├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
 ```
 
