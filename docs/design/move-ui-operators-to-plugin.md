@@ -34,7 +34,7 @@
 - `recipe.md` 2つを `.claude/ui-operator/android.md`・`ios.md` へ、**内容を変えない commit で** `git mv` する
 - 次の commit で、レシピ内の旧スキルへの参照（`SKILL.md`・`android-ui-operator/recipe.md`）を新しい名前・パスにする
 - `.claude/skills/android-ui-operator/`・`.claude/skills/ios-ui-operator/` を削除する
-- プロファイル `.claude/feature-workflow.md` の「プラットフォーム」「リグレッション」「更新運用」節と冒頭の列挙を新しい名前・パスにする
+- プロファイル `.claude/seabat-skills-profile.md`（4.6 で `.claude/feature-workflow.md` から改名）の「プラットフォーム」「リグレッション」「更新運用」節と冒頭の列挙を新しい名前・パスにする
 - 旧スキル名・旧パスを参照している箇所を直す: `.claude/testing/regression-test-cases.md`（52 行目）、
   `docs/design/feature-workflow-agents.md`（現行の設計書。82〜83 行目の構成図、20・340・383 行目）、
   `.claude/README.md` の手動管理の小節「UI 操作系スキルの前提条件」（スキル名だけ）
@@ -100,7 +100,7 @@
 ```
 
 「レシピ」節に書くこと:
-1. プロファイル `.claude/feature-workflow.md` の「プラットフォーム」節の表から、自分のプラットフォームの行（`android` / `ios`）の
+1. プロファイル `.claude/seabat-skills-profile.md`（なければ旧名 `.claude/feature-workflow.md`）の「プラットフォーム」節の表から、自分のプラットフォームの行（`android` / `ios`）の
    「操作レシピ」列のパスを読み、レシピを読む。標準端末・物理端末の可否は同じ行から読む
 2. 端末の決定 → ビルド・インストール → アプリ起動は、レシピの「起動手順」節に従う。呼び出し元から**ビルド・インストール済み**と伝えられたら
    その段階を省く（verify-acceptance / verify-regression の並列実行の約束を明文化する）
@@ -177,7 +177,7 @@
 **旧スキルの削除**: `.claude/skills/android-ui-operator/`・`.claude/skills/ios-ui-operator/`（`SKILL.md`。`recipe.md` は移動済み）。
 `.claude/skills/` は空になり git から消える
 
-**プロファイル `.claude/feature-workflow.md`**
+**プロファイル `.claude/seabat-skills-profile.md`**
 - 「プラットフォーム」: 表に「操作レシピ」列を加える
 
   | プラットフォーム | 標準端末 | 物理端末 | 操作スキル | 操作レシピ |
@@ -229,6 +229,20 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 - ramen-note の commit 5（版 2.6.0）は seabat-skills の commit 4 の後にする。先にすると、clone が 2.5.0 のときに人の commit が pre-commit で止まる
 - 両 PR は seabat-skills を先にマージする（ramen-note の develop が 2.6.0 を求めるため）
 
+### 4.6 プロファイルの改名（PR 作成後に追加）
+
+- 決定: プロファイルを `.claude/feature-workflow.md` から `.claude/seabat-skills-profile.md` に改める。本 PR（seabat-skills#14・ramen-note#114）に含め、
+  プラグインの版は 2.6.0 のままにする
+- 理由: verify-regression・operate-android-app などを /feature-workflow なしで単独で使うプロジェクトでもプロファイルが必要になる。
+  `feature-workflow.md` という名前だと /feature-workflow 専用の設定に見えるため、seabat-skills 用だと分かる名前にする
+- 旧名の扱い（seabat-skills）: 新しい名前を優先して読む。旧名だけがあれば読んで続け、改名を促す。`.claude/dev-flow.md` だけなら
+  新しい名前に移すよう伝えて止める（従来どおり）。詳しい扱いは feature-workflow の SKILL.md と docs/skills-and-agents.md に1回だけ書き、
+  各スキル・エージェントは「なければ旧名 `.claude/feature-workflow.md`」と1文で添える。`detect-*.sh` も新旧を探す
+- ramen-note: `git mv` だけの commit の後、参照（`.claude/CLAUDE.md`・`.claude/README.md`・`.claude/settings.json` の hook・`.githooks/pre-commit`・
+  操作レシピ・テストケース集・`docs/design/feature-workflow-agents.md`・プロファイル自身）を直す。過去の設計書と、本書の 10・11 節
+  （実施時の記録）は直さない
+- 受け入れテスト（10 節）は改名前に行ったもので、改名後の確認は `detect-*.sh` の実行・hook の動作確認・`git grep` で行った
+
 ## 5. 変更予定ファイル
 
 **seabat-skills**
@@ -238,6 +252,7 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | 新規 | `plugins/seabat-skills/skills/operate-android-app/SKILL.md`、`plugins/seabat-skills/skills/operate-android-app/recipe-template.md` |
 | 新規 | `plugins/seabat-skills/skills/operate-ios-app/SKILL.md`、`plugins/seabat-skills/skills/operate-ios-app/recipe-template.md` |
 | 変更 | `plugins/seabat-skills/skills/feature-workflow/profile-template.md`、`docs/skills-and-agents.md`、`plugins/seabat-skills/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` |
+| 変更（4.6） | プロファイルを参照するスキル・エージェント（`plugins/seabat-skills/skills/*/SKILL.md`・`agents/*.md`）、ひな形（`recipe-template.md`・`test-cases-template.md`）、`feature-workflow/scripts/detect-app-change.sh`・`detect-readme-change.sh`、`tests/check-detect-app-change.sh`・`check-detect-readme-change.sh` |
 
 **ramen-note**
 
@@ -246,7 +261,8 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | 新規 | `docs/design/move-ui-operators-to-plugin.md`（本書） |
 | 移動 | `.claude/skills/android-ui-operator/recipe.md` → `.claude/ui-operator/android.md`、`.claude/skills/ios-ui-operator/recipe.md` → `.claude/ui-operator/ios.md` |
 | 削除 | `.claude/skills/android-ui-operator/SKILL.md`、`.claude/skills/ios-ui-operator/SKILL.md` |
-| 変更 | `.claude/feature-workflow.md`、`.claude/testing/regression-test-cases.md`（52 行目のみ）、`docs/design/feature-workflow-agents.md`、`.claude/README.md`、`.githooks/pre-commit` |
+| 移動 | `.claude/feature-workflow.md` → `.claude/seabat-skills-profile.md`（4.6） |
+| 変更 | `.claude/seabat-skills-profile.md`、`.claude/testing/regression-test-cases.md`（52 行目。4.6 で 3 行目も）、`docs/design/feature-workflow-agents.md`、`.claude/README.md`、`.githooks/pre-commit`、`.claude/CLAUDE.md`・`.claude/settings.json`・`.claude/ui-operator/android.md`・`ios.md`（4.6） |
 
 ## 6. 適用するルール
 
