@@ -19,7 +19,7 @@
 
 ### スコープ
 
-**seabat-skills リポジトリ（`main`（369ef51、2.5.0）から → ブランチ `add-operate-app-skills`。版 2.6.0）**
+**seabat-skills リポジトリ（`main`（369ef51、2.5.0）から → ブランチ `add-operate-app-skills`。版 2.6.1（端末操作スキルで 2.6.0、4.6 の改名で 2.6.1））**
 
 - `plugins/seabat-skills/skills/operate-android-app/SKILL.md` を新設する（`android-ui-operator/SKILL.md` から ramen-note 固有の記述を除いたもの）
 - `plugins/seabat-skills/skills/operate-ios-app/SKILL.md` を新設する（`ios-ui-operator/SKILL.md` から同様に除いたもの）
@@ -27,7 +27,7 @@
 - `skills/feature-workflow/profile-template.md` の「プラットフォーム」節に「操作レシピ」列を加え、操作スキルの例を新しいスキルにする。
   「リグレッション」節の「画面と機能の情報源」の例と、「更新運用」の例を「操作レシピ」の呼び名に揃える
 - `docs/skills-and-agents.md` の表に2スキルの行（前提: Android CLI・adb / Xcode・Maestro CLI・Maestro MCP の登録）を加える
-- `plugin.json`（version 2.6.0・description）・`marketplace.json`（description）を更新する
+- `plugin.json`（version 2.6.0。4.6 の改名で 2.6.1・description）・`marketplace.json`（description）を更新する
 
 **ramen-note（起点 `develop`（ce28c6c）→ ブランチ `feature/move-ui-operators-to-plugin`）**
 
@@ -38,7 +38,7 @@
 - 旧スキル名・旧パスを参照している箇所を直す: `.claude/testing/regression-test-cases.md`（52 行目）、
   `docs/design/feature-workflow-agents.md`（現行の設計書。82〜83 行目の構成図、20・340・383 行目）、
   `.claude/README.md` の手動管理の小節「UI 操作系スキルの前提条件」（スキル名だけ）
-- `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` を 2.6.0 に上げ、理由のコメント行を足す
+- `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` を 2.6.1 に上げ（4.6）、2.6.0・2.6.1 の理由のコメント行を足す
 - README 類（`.claude/README.md` のスキル表から2行を削除し、「スキル（Skills）」節の文言を実態に合わせる。実装の段階で `seabat-skills:update-readme` を使って行う。レビュー 1 周目の R-3 で工程 9 から前倒しした）
 
 ### スコープ外
@@ -66,14 +66,14 @@
 | AC-5 | [seabat-skills] 旧 `SKILL.md` の汎用の操作基準が残っている。Android: `layout` / `layout --diff` とトークン節約の規則、スクリーンショットとアノテーションの使い方、`adb shell input` の操作と操作ルール 0〜4。iOS: Maestro MCP の前提と `ToolSearch` での読み込み、デバイス選択の手順1〜5（起動中のシミュレータを先に確かめる・複数ならサブエージェントでは止まって要確認を返す）、対象を決めてから `open -a Simulator` と前面化を行う順序とその理由、`inspect_screen` の省略キーと `text:` セレクタが完全一致の正規表現であること、操作ループと操作ルール 1〜4 | [端末] |
 | AC-6 | [seabat-skills] 各スキルに `recipe-template.md` が同梱され、「起動手順」（端末の決定・ビルドとインストール・アプリ起動）、「画面遷移マップ」、「機能別確認レシピ」の見出しと、各節に書く内容の説明がある | [端末] |
 | AC-7 | [seabat-skills] `profile-template.md` の「プラットフォーム」節の表に「操作レシピ」列があり、「操作スキル」列の例が `seabat-skills:operate-android-app` / `seabat-skills:operate-ios-app`（自前のスキルも可）になっている。「リグレッション」節の「画面と機能の情報源」と「更新運用」の例が「操作レシピ」の呼び名になっている | [端末] |
-| AC-8 | [seabat-skills] `docs/skills-and-agents.md` の表に2スキルの行があり、前提に Android 側は Android CLI（`android` コマンド）と `adb`、iOS 側は Xcode・Maestro CLI・Maestro MCP の登録（サーバー名 `maestro`）が書かれている。plugin.json の version が 2.6.0 で、plugin.json・marketplace.json の description に Android / iOS アプリの端末操作が載っている | [端末] |
+| AC-8 | [seabat-skills] `docs/skills-and-agents.md` の表に2スキルの行があり、前提に Android 側は Android CLI（`android` コマンド）と `adb`、iOS 側は Xcode・Maestro CLI・Maestro MCP の登録（サーバー名 `maestro`）が書かれている。plugin.json の version が 2.6.1（4.6）で、plugin.json・marketplace.json の description に Android / iOS アプリの端末操作が載っている | [端末] |
 | AC-9 | [ramen-note] `.claude/skills/android-ui-operator/`・`.claude/skills/ios-ui-operator/` がなく、`.claude/ui-operator/android.md`・`ios.md` があり、旧 `recipe.md` からの違いが旧スキルへの参照の行（Android は冒頭の1行、iOS は 3・7・17・24・93・112 行目相当）だけである | [端末] |
 | AC-10 | [ramen-note] `git log --follow --oneline -- .claude/ui-operator/android.md`（`ios.md` も）に、移動前の commit（3cbbcca・1bc7a7b 等）が表示される | [端末] |
 | AC-11 | [ramen-note] プロファイルの「プラットフォーム」節の表で、`android` 行の操作スキルが `seabat-skills:operate-android-app`・操作レシピが `.claude/ui-operator/android.md`、`ios` 行が `seabat-skills:operate-ios-app`・`.claude/ui-operator/ios.md` になっている。標準端末・物理端末の値は変わらない（`ios` の物理端末の注記はレシピの新しい名前を指す）。「リグレッション」節の画面と機能の情報源と「更新運用」の直接更新してよい対象が新しいレシピのパスになっている | [端末] |
 | AC-12 | [ramen-note] `docs/design/` の過去の設計書と本設計書を除き、リポジトリ内（`.git`・ビルド出力を除く）を `android-ui-operator`・`ios-ui-operator`・`ui-operator/recipe.md` で検索すると0件である。`.githooks/pre-commit` の版の履歴コメント（`REQUIRED_PLUGIN_VERSION` の理由の行。AC-15 が移行元の名前を書くよう求め、2.3.0・2.5.0 の行も移行元の旧名を書いている）は記録として検索の対象から除く | [端末] |
 | AC-13 | [ramen-note] `.claude/README.md` のスキル表に `/android-ui-operator`・`/ios-ui-operator` の行がなく、`seabat-skills:update-readme` を実行すると管轄セクションのずれがなく「更新なし」になる。手動管理の小節「UI 操作系スキルの前提条件」は新しいスキル名を指している | [端末] |
 | AC-14 | [ramen-note] Claude Code の新しいセッションで、使えるスキルの一覧に `ui-operator`（レシピの置き場所のディレクトリ）や旧スキル名が現れず、`seabat-skills:operate-android-app`・`seabat-skills:operate-ios-app` が現れる | [端末] |
-| AC-15 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.6.0 で、「2.6.0: 端末操作の operate-android-app / operate-ios-app スキル（ramen-note の android-ui-operator / ios-ui-operator を移行）を前提にするため」相当の理由のコメント行がある。seabat-skills の clone が 2.6.0 の状態で ramen-note の commit をすると、pre-commit のルール検査が判定を返す（版の不足で中止されない） | [端末] |
+| AC-15 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.6.1 で、「2.6.0: 端末操作の operate-android-app / operate-ios-app スキル（ramen-note の android-ui-operator / ios-ui-operator を移行）を前提にするため」と「2.6.1: プロファイル名 .claude/seabat-skills-profile.md（旧名の互換あり）を前提にするため」相当の理由のコメント行がある（4.6）。seabat-skills の clone が 2.6.1 の状態で ramen-note の commit をすると、pre-commit のルール検査が判定を返す（版の不足で中止されない） | [端末] |
 | AC-16 | [ramen-note] `/seabat-skills:verify-regression android 27 --skip-inventory --no-record` を実行すると、`seabat-skills:operate-android-app` がレシピ `android.md` の起動手順で `Pixel_9` AVD にアプリを入れて起動し、No.27（設定タブ）を実行して記録値を返す。テストケース集は変わらない | [端末] |
 | AC-17 | [ramen-note] `/seabat-skills:verify-regression ios 27 --skip-inventory --no-record` を実行すると、`seabat-skills:operate-ios-app` がレシピ `ios.md` の起動手順で起動中のシミュレータを確かめ（0台なら `iPhone 17` を起動し）、ビルド・インストール・起動して No.27 を実行し、記録値を返す。テストケース集は変わらない | [端末] |
 
@@ -157,7 +157,7 @@
 **`docs/skills-and-agents.md`**: 「feature-workflow と開発エージェントが使うスキル」の表の `verify-regression` の次に2行を加える（説明・前提は AC-8）。
 「使い方」の例に `/operate-android-app   # Android アプリの画面を操作して動作を確かめる` 程度の1行を加える。README には一覧を書かない（seabat-skills の CLAUDE.md の手順）
 
-**版**: `plugin.json` の version を 2.6.0 にし、description と `marketplace.json` の description に「Android/iOS アプリの端末操作」を加える
+**版**: `plugin.json` の version を 2.6.0 にし（4.6 の改名で 2.6.1 に上げる）、description と `marketplace.json` の description に「Android/iOS アプリの端末操作」を加える
 
 ### 4.3 ramen-note: レシピの移動とプロファイル
 
@@ -197,7 +197,7 @@
   プラグイン側の図があれば operate-android-app / operate-ios-app を加える）、20・340・383 行目の `recipe.md` を新しい名前にする
 - `.claude/README.md` の手動管理の小節「UI 操作系スキルの前提条件」: `/android-ui-operator`・`/ios-ui-operator` を `seabat-skills:operate-android-app`・
   `seabat-skills:operate-ios-app` にする（説明文は変えない。スコープ外参照）。管轄内のスキル表の2行の削除と「スキル（Skills）」節の文言は、実装の段階で update-readme を使って直す（4.4 の commit 6）
-- `.githooks/pre-commit`: `REQUIRED_PLUGIN_VERSION=2.6.0` と理由のコメント行（AC-15。前例: 2.3.0・2.5.0 も「このリポジトリが使うスキルを含む版」として上げている）
+- `.githooks/pre-commit`: `REQUIRED_PLUGIN_VERSION=2.6.1`（4.6）と 2.6.0・2.6.1 の理由のコメント行（AC-15。前例: 2.3.0・2.5.0 も「このリポジトリが使うスキルを含む版」として上げている）
 
 ### 4.4 commit の分け方（目的だけを示す。形式は commit-changes が各リポジトリの規則・前例から決める）
 
@@ -226,18 +226,26 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | 3 | ramen-note の commit 2〜5 | 2.6.0 | 新スキルだけ |
 | 4 | テスト（AC-16・AC-17）。新しいセッションでプラグインを読み直してから行う | 2.6.0 | 新スキル |
 
-- ramen-note の commit 5（版 2.6.0）は seabat-skills の commit 4 の後にする。先にすると、clone が 2.5.0 のときに人の commit が pre-commit で止まる
-- 両 PR は seabat-skills を先にマージする（ramen-note の develop が 2.6.0 を求めるため）
+- ramen-note の commit 5（版 2.6.0）は seabat-skills の commit 4 の後にする。先にすると、clone が 2.5.0 のときにルール検査が判定を返さなかった場合、pre-commit が版の不足を原因として案内して止まる（判定が返れば版は比べられない。4.6）
+- 両 PR は seabat-skills を先にマージする（古い版のスキルは改名後のプロファイルを見つけられないため。pre-commit は古い版の commit を止めない。4.6）
 
 ### 4.6 プロファイルの改名（PR 作成後に追加）
 
 - 決定: プロファイルを `.claude/feature-workflow.md` から `.claude/seabat-skills-profile.md` に改める。本 PR（seabat-skills#14・ramen-note#114）に含め、
-  プラグインの版は 2.6.0 のままにする
+  プラグインの版を 2.6.1 に上げる（`plugin.json` と `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION`。履歴コメントに 2.6.1 の行を足し、2.6.0 の行は端末操作スキルと操作レシピ列の説明に戻す）
+- 版の理由: 当初は 2.6.0 のままにすると決めたが、改名を含む版を、改名前に push された 2.6.0（seabat-skills の 6f7f4eb）と版番号で区別するため、
+  2.6.1 に改めた（利用者が `claude plugin details` 等で自分の版を確かめられる。11 節「レビュー（プロファイルの改名）」の R-1）。
+  `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` は、ルール検査（`claude -p`）が判定を返さなかったときに原因（版が古い）を案内するための値で、
+  古い版の commit を止めるものではない（判定が PASS なら版を比べずに終わり、`.md` だけの commit は検査そのものを省く。11 節「レビュー（プロファイルの改名・確認）」の R-1）
+- 古い版を入れた利用者への対策: PR のマージ順（seabat-skills を先）と、2.6.1 への更新の周知で防ぐ。古い版のままでも、テスト系の
+  スキル（verify-regression・operate-android-app 等）は改名後のプロファイルが見つからず止まる（ファイルは書き換えない）ため、利用者は気づける
+- 採らなかった案: pre-commit でルール検査の前に版を確かめる案は、この PR では採らない（commit のたびにプラグイン一覧を取る分だけ遅くなり、pre-commit の動きが変わるため）
 - 理由: verify-regression・operate-android-app などを /feature-workflow なしで単独で使うプロジェクトでもプロファイルが必要になる。
   `feature-workflow.md` という名前だと /feature-workflow 専用の設定に見えるため、seabat-skills 用だと分かる名前にする
 - 旧名の扱い（seabat-skills）: 新しい名前を優先して読む。旧名だけがあれば読んで続け、改名を促す。`.claude/dev-flow.md` だけなら
   新しい名前に移すよう伝えて止める（従来どおり）。詳しい扱いは feature-workflow の SKILL.md と docs/skills-and-agents.md に1回だけ書き、
-  各スキル・エージェントは「なければ旧名 `.claude/feature-workflow.md`」と1文で添える。`detect-*.sh` も新旧を探す
+  各スキル・エージェントは「なければ旧名 `.claude/feature-workflow.md` を読み、改名を促す」と1文で添える（単独で使うときも改名が案内されるように。11 節の R-2）。
+  プロファイルのひな形と ramen-note のプロファイルの見出しは「seabat-skills プロジェクトプロファイル」にする（11 節の R-3）。`detect-*.sh` も新旧を探す
 - ramen-note: `git mv` だけの commit の後、参照（`.claude/CLAUDE.md`・`.claude/README.md`・`.claude/settings.json` の hook・`.githooks/pre-commit`・
   操作レシピ・テストケース集・`docs/design/feature-workflow-agents.md`・プロファイル自身）を直す。過去の設計書と、本書の 10・11 節
   （実施時の記録）は直さない
@@ -291,7 +299,9 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 - **Maestro MCP のツール読み込み**: プラグインのスキルでも `ToolSearch` で `mcp__maestro__*` を読み込む手順が必要（旧と同じ文を残す）
 - **トリガー**: description から「ramen-note」が消えるため、「ラーメンノートのアプリで確認して」のような依頼での自動起動が弱まりうる。
   feature-workflow 経由はプロファイルの名前指定で呼ぶため影響しない
-- **他の開発マシン**: seabat-skills を 2.6.0 に更新しないと、ramen-note の develop で人が commit すると pre-commit が版不足で止まる（更新手順が表示される）
+- **他の開発マシン**: seabat-skills を 2.6.1 に更新しないと、テスト系のスキル（verify-regression・operate-android-app 等）が改名後のプロファイルを
+  見つけられず止まる（ファイルは書き換えない）。pre-commit は古い版の commit を止めない（版を比べるのはルール検査が判定を返さなかったときだけで、
+  そのときは版の不足と更新手順が表示される。4.6）。マージ順（seabat-skills を先）と更新の周知で防ぐ
 - **アプリの機能**: アプリのコードを変えないため影響なし。プロファイルの「アプリのコード」節に当たらないため、/feature-workflow の単体テスト・
   リグレッションテストは省かれる見込み（AC-16・AC-17 は受け入れテストとして確かめる）
 
