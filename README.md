@@ -94,7 +94,13 @@ ramen-note は、[Claude Code](https://claude.ai/code) のプラグイン **[sea
 | ユースケース | 何をするか | コマンドの例 |
 |---|---|---|
 | 機能の開発（新規・改善） | 要件を渡すと、設計・実装・レビュー・テストをエージェントが進める。人は設計と結果を承認する | `/seabat-skills:feature-workflow 店舗名の前後の空白を除いて保存する`（小さな修正は `--quick`） |
-| リリース（Git Flow の release ブランチへ） | バージョンを上げ、ストア向けリリースノートを作り、release ブランチへの PR を作る。PR が `release` にマージされると、GitHub Actions が Android は Google Play の内部テストトラックへ、iOS は TestFlight の内部テストへバイナリをアップロードする（製品版への公開は手動。[docs/release-automation.md](docs/release-automation.md)） | `/seabat-skills:create-pr-to-release` |
+| リリース（Git Flow の release ブランチへ） | バージョンを上げ、ストア向けリリースノートを作り、`release/x.y.z` への PR を作る。PR がマージされると、GitHub Actions が Android は Google Play の内部テストトラックへ、iOS は TestFlight の内部テストへバイナリをアップロードする（製品版への公開は手動。[docs/release-automation.md](docs/release-automation.md)） | `/seabat-skills:create-pr-to-release` |
+
+## ブランチ戦略
+
+[Git Flow](https://nvie.com/posts/a-successful-git-branching-model/) に従います。
+ストアの内部テストへの配信は、版ごとの release ブランチ `release/x.y.z` への PR のマージで行います
+（流れと手順は [docs/release-automation.md](docs/release-automation.md)）。
 
 ## セットアップ
 
@@ -203,7 +209,7 @@ Windows:
 
 ### ストアへのリリース
 
-`release` ブランチへ PR をマージすると、GitHub Actions が fastlane でリリースビルドを作り、各ストアの内部テストへ配信します。
+`release/x.y.z`（Git Flow の release ブランチ）へ PR をマージすると、GitHub Actions が fastlane でリリースビルドを作り、各ストアの内部テストへ配信します。
 
 - Android: リリース AAB を Google Play の内部テストトラックへアップロードします（製品版への昇格は Play Console で手動）
 - iOS: リリースビルドを App Store Connect へアップロードし、TestFlight の内部テストグループへ配信します（審査への提出は App Store Connect で手動）
