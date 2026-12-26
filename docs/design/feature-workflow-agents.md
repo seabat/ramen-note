@@ -17,7 +17,7 @@
 
 ### 対象外
 
-- iOS 物理端末でのテスト（操作レシピ `.claude/operate-app/ios.md` に手順が未整備）
+- iOS 物理端末でのテスト（操作レシピ `.claude/seabat-skills/operate-ios-app/recipe.md` に手順が未整備）
 - リグレッションテストの全件実行（`seabat-skills:verify-regression` を手動で使う）
 - Git Flow の hotfix・release ブランチの操作
 
@@ -34,7 +34,7 @@
 3. **エージェントには「役割・判断基準・入出力形式・どのスキルをいつ呼ぶか」だけを書く。**
    具体的な操作手順はスキルに置く
 4. **汎用 / 固有の分離。** エージェント・`/feature-workflow`・汎用スキルは言語・プラットフォームに依存しない。
-   固有値はプロファイル（`.claude/seabat-skills-profile.md`）、固有の規約はルール（`.claude/rules/`）に置く
+   固有値はプロファイル（`.claude/seabat-skills/profile.md`）、固有の規約はルール（`.claude/rules/`）に置く
 5. **ルールは動的に選ぶ。** エージェントは `gather-project-context` で CLAUDE.md の索引と `rules/` から関連ルールを選ぶ。
    ルールにない事項は一般知識で判断し、**根拠（ルール名 / 一般知識）を明記**する
 6. **スキルは役割で参照する。** プロファイルで「役割 → スキル名」を定義し、実行時に Skill ツールで呼ぶ。
@@ -79,9 +79,12 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     └── create-pr/              # PR 作成（プロファイルの役割「PR 作成」）
 
 ramen-note（.claude/）
-├── seabat-skills-profile.md    # プロジェクトプロファイル（固有値）
-├── operate-app/                # 操作レシピ（android.md・ios.md。プロファイルの「プラットフォーム」節の「操作レシピ」列）
-├── testing/                    # リグレッションのテストケース集（regression-test-cases.md）・証跡（screenshots/。git 管理外）
+├── seabat-skills/              # seabat-skills の設定（1つのスキルだけが使うものはスキル名のフォルダ、共有は直下）
+│   ├── profile.md              # プロジェクトプロファイル（固有値）
+│   ├── screenshots/            # 失敗時の証跡（リグレッション・受け入れ。git 管理外）
+│   ├── operate-android-app/recipe.md  # 操作レシピ（プロファイルの「プラットフォーム」節の「操作レシピ」列）
+│   ├── operate-ios-app/recipe.md      # 同上（iOS）
+│   └── verify-regression/test-cases.md  # リグレッションのテストケース集
 └── rules/                      # 固有の規約。各ファイル末尾に判定基準節を持つ
 ```
 
@@ -293,7 +296,7 @@ ramen-note（.claude/）
 
 ---
 
-## 8. プロジェクトプロファイル（`.claude/seabat-skills-profile.md`）
+## 8. プロジェクトプロファイル（`.claude/seabat-skills/profile.md`）
 
 エージェント・汎用スキルが読む固有値をまとめたファイル。見出しと表の列名は各スキルが参照するため変えない。
 項目がない工程は「未実施（プロファイル未定義）」として報告し、フローは止めない。
@@ -337,10 +340,10 @@ ramen-note（.claude/）
 
 | 種類 | 対象 | 扱い |
 |---|---|---|
-| 操作手順・テストケース | 操作レシピ（`.claude/operate-app/android.md`・`ios.md`）、リグレッションの `.claude/testing/regression-test-cases.md` | tester が直接更新 |
+| 操作手順・テストケース | 操作レシピ（`.claude/seabat-skills/operate-android-app/recipe.md`・`.claude/seabat-skills/operate-ios-app/recipe.md`）、リグレッションの `.claude/seabat-skills/verify-regression/test-cases.md` | tester が直接更新 |
 | デグレ防止チェック | `regression-patterns.md`（差戻しで直したバグが同じ型で再発しうるなら CHECK-N を追加） | 提案 → 承認 |
 | 規約・制約 | `rules/*.md` | 提案 → 承認 |
-| 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`seabat-skills-profile.md` | 提案 → 承認 |
+| 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`.claude/seabat-skills/profile.md` | 提案 → 承認 |
 | プラグインのスキル・エージェント | seabat-skills の `skills/`・`agents/` | ramen-note からは反映しない（`update-rules apply` は「プラグイン側で対応が必要」として返す）。seabat-skills リポジトリで別途対応する |
 
 - 設計担当の提案は設計の承認で確認し、承認分は**実装の前に** doc-updater が反映する（実装担当・レビュー担当がそれに従えるようにするため）
@@ -380,7 +383,7 @@ ramen-note（.claude/）
 |---|---|
 | 軽量モードで、結果の承認の推奨指摘への対応が受け入れ条件を増やすほど範囲を広げることがある（試運転で AC 4件 → 8件） | 推奨対応で受け入れ条件が増える場合に作業メモを更新し、設計判断が要るものを実装前に確認する手順を足すか、通常モードへの切り替えを提案するかを決める |
 | レビュー経路で助言が食い違うことがある（code-reviewer の推奨で外した処理を、pre-commit の check-project-rule-compliance が「参考」で戻すよう勧めた） | check-project-rule-compliance の「参考（ルール外の気付き）」を出さないようにするかを決める |
-| iOS の `open -a Simulator` が失敗する（Maestro 経由の操作は可能） | `open -a "$(xcode-select -p)/Applications/Simulator.app"` 等への修正を操作レシピ `.claude/operate-app/ios.md` で検討する |
+| iOS の `open -a Simulator` が失敗する（Maestro 経由の操作は可能） | `open -a "$(xcode-select -p)/Applications/Simulator.app"` 等への修正を操作レシピ `.claude/seabat-skills/operate-ios-app/recipe.md` で検討する |
 | Unsplash の画像取得が失敗することがある | 原因（API キー・レート制限・API 仕様変更）を別途調査する。現状は環境起因として扱う |
 | Android エミュレータの画面ロックでテストが実施できない | テスト用 AVD の画面ロックを「なし」にする（ユーザー側の設定） |
 | `.claude/rules/` は毎セッション読み込まれ、判定基準節の分だけ文脈が増える | `paths` frontmatter による条件付き読み込みを検討する |
