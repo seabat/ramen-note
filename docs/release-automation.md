@@ -31,8 +31,7 @@ develop ──① 作成（develop の先頭を指す release/1.5.0）──► 
   ② 準備: 作業ブランチで版を上げ・ノートを置く → PR をマージ ─►│→ 配信（Play 内部テスト / TestFlight 内部テスト）
   ③ 修正（必要なときだけ）: 修正 + ビルド番号 +1 → PR をマージ ►│→ 配信（新しい番号）
                                                              │
-  ④ 終了: PR release/1.5.0 → main をマージ → GitHub の Release 1.5.0 を作る
-          PR release/1.5.0 → develop をマージ → release/1.5.0 を削除
+  ④ 終了: PR release/1.5.0 → main・develop をマージ → GitHub の Release 1.5.0 を作る → release/1.5.0 を削除
   ⑤ 公開: Play Console で製品版へ昇格 / App Store Connect で審査へ提出（手動）
 ```
 
@@ -40,9 +39,14 @@ develop ──① 作成（develop の先頭を指す release/1.5.0）──► 
 
 #### ① release/x.y.z を作る
 
+Claude Code で `/seabat-skills:start-release-branch 1.5.0` を実行する（版を省くと、前回の Release のマイナー +1 を案として示す）。
+`develop` の先頭を指す `release/1.5.0` を、確認のうえ origin に作る。同名のブランチ・タグがある版や、前回より新しくない版では止まる。
+
+スキルを使わない場合は、次のコマンドで作る（GitHub の画面で作ってもよい）。
+
 ```bash
 git fetch origin
-git push origin origin/develop:refs/heads/release/1.5.0   # develop の先頭を指すブランチを作る（GitHub の画面で作ってもよい）
+git push origin origin/develop:refs/heads/release/1.5.0   # develop の先頭を指すブランチを作る
 ```
 
 ⚠️ **ブランチを作った push では配信されない。** ワークフローのジョブ `upload` は、ブランチを作った push
@@ -86,17 +90,24 @@ iOS はビルドの前に `TestFlight に同じ番号が既にある、または
 
 #### ④ 終了（main・develop へのマージ、タグ、ブランチの削除）
 
-```bash
-# main へ（マージしてもリリースのワークフローは動かない）
-gh pr create --base main --head release/1.5.0 --title "1.5.0 をリリース"
-# マージ後、main の先頭に Release（タグ）を作る。次回の create-pr-to-release は
-# gh release list の最新を前回の版として差分を取るため、付け忘れるとノートの差分の起点がずれる
-git fetch origin
-gh release create 1.5.0 --target main --title 1.5.0 --generate-notes
+Claude Code で `/seabat-skills:finish-release-branch` を2回実行する。どこまで進んだかはスキルが判定するため、同じコマンドでよい。
 
-# develop へ（版の更新・ノート・修正を develop に戻す）
+1. 1回目: `release/1.5.0` から `main`・`develop` への PR を作って止まる。**PR のマージは人が行う**（`main` を先に）
+   - `main` へマージしても、リリースのワークフローは動かない
+2. 2回目（マージ後）: `main` へのマージ commit に Release `1.5.0`（名前はタグと同じ、本文は自動生成。前回の Release と同じ形）を作り、
+   `release/1.5.0` を消す（削除の push でもワークフローは動かない）。それぞれ実行前に確認する
+
+⚠️ Release（タグ）を付け忘れないこと。次回の `create-pr-to-release` は `gh release list` の最新を前回の版として差分を取るため、
+付け忘れるとリリースノートの差分の起点がずれる。
+
+スキルを使わない場合は、次のコマンドで行う。
+
+```bash
+gh pr create --base main --head release/1.5.0 --title "1.5.0 をリリース"
 gh pr create --base develop --head release/1.5.0 --title "1.5.0 の変更を develop に戻す"
-# マージ後、release/1.5.0 を消す（削除の push でもワークフローは動かない）
+# 両方のマージ後
+git fetch origin
+gh release create 1.5.0 --target <main へのマージ commit> --title 1.5.0 --generate-notes
 git push origin --delete release/1.5.0
 ```
 
