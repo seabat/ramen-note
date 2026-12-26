@@ -105,7 +105,7 @@ fi
 #
 # 人が手で行う commit には seabat-skills:code-reviewer が入らないため、この環境変数を付けずに commit すれば
 # 従来どおりここでルール検査を実行する（ktlint の整形はどちらの場合も実行する）。
-# 環境変数名はプロファイル .claude/seabat-skills-profile.md の「commit」節で定義し、/feature-workflow の各担当が
+# 環境変数名はプロファイル .claude/seabat-skills/profile.md の「commit」節で定義し、/feature-workflow の各担当が
 # seabat-skills:commit-changes に --env で渡して付与する。
 if [ "${FEATURE_WORKFLOW_SKIP_RULES_REVIEW:-}" = "1" ]; then
   echo "pre-commit: /feature-workflow の commit のため、ルール検査を省略します（seabat-skills:code-reviewer がブランチ全体を検査します）。"
@@ -138,7 +138,8 @@ fi
 # 2.5.0: リグレッションテストの verify-regression スキル（ramen-note の regression-test-runner を移行）と、ルールの判定基準節の見出し「## 判定基準」を前提にするため
 # 2.6.0: 端末操作の operate-android-app / operate-ios-app スキル（ramen-note の android-ui-operator / ios-ui-operator を移行）と、プロファイルの「操作レシピ」列を前提にするため
 # 2.6.1: プロファイル名 .claude/seabat-skills-profile.md（旧名の互換あり）を前提にするため
-REQUIRED_PLUGIN_VERSION=2.6.1
+# 2.7.0: プロファイルと設定の置き場所 .claude/seabat-skills/（旧パスの互換あり）を前提にするため
+REQUIRED_PLUGIN_VERSION=2.7.0
 
 # version_ge A B: 版 A が B 以上なら真（"1.4.0" 形式。先頭の "v" / "V" は取り除いてから比較する。
 # "-" より前の "." 区切りの各部は先頭の数字だけを数値として比較し、数字で始まらない部分は 0 とみなす）。
