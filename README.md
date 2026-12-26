@@ -94,7 +94,7 @@ ramen-note は、[Claude Code](https://claude.ai/code) のプラグイン **[sea
 | ユースケース | 何をするか | コマンドの例 |
 |---|---|---|
 | 機能の開発（新規・改善） | 要件を渡すと、設計・実装・レビュー・テストをエージェントが進める。人は設計と結果を承認する | `/seabat-skills:feature-workflow 店舗名の前後の空白を除いて保存する`（小さな修正は `--quick`） |
-| リリース（Git Flow の release ブランチへ） | バージョンを上げ、ストア向けリリースノートを作り、`release/x.y.z` への PR を作る。PR がマージされると、GitHub Actions が Android は Google Play の内部テストトラックへ、iOS は TestFlight の内部テストへバイナリをアップロードする（製品版への公開は手動。[docs/release-automation.md](docs/release-automation.md)） | `/seabat-skills:create-pr-to-release` |
+| リリース | ① `develop` の先頭から `release/x.y.z` を作る ② バージョンを上げ、ストア向けリリースノートを作り、`release/x.y.z` への PR を作る。PR がマージされると、GitHub Actions が Android は Google Play の内部テストトラックへ、iOS は TestFlight の内部テストへバイナリをアップロードする ③ リリース後、`main`・`develop` への PR を作り、マージ後にもう一度呼ぶとタグ（GitHub Release）を付けて `release/x.y.z` を消す（PR のマージと製品版への公開は手動。[docs/release-automation.md](docs/release-automation.md)） | ① `/seabat-skills:start-release-branch 1.5.0` ② `/seabat-skills:create-pr-to-release` ③ `/seabat-skills:finish-release-branch` |
 
 ## ブランチ戦略
 
