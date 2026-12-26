@@ -259,10 +259,61 @@ develop ──① 作成（develop の先頭を指す release/1.5.0 を作る）
 
 ## 10. 受け入れテスト
 
-未実施
+変更は設定ファイル・ワークフロー・ドキュメントだけで端末のアプリは動かさない。単体テストは省いた（アプリのコードの変更がない）。
+`[単体]` の受け入れ条件はない。ケースは受け入れ条件の時期（3.1〜3.3）ごとに表を分ける。結果列は実行まで空（`未実施`）。
 
-| ID | 対応する AC | 結果 | 備考 |
-|---|---|---|---|
+- **10.1（AC-1〜9）**: このブランチで実行する。
+- **10.2（AC-10〜13）**: GitHub の設定を変えた後・最初の `release/x.y.z` を作る前に実行する。設定の変更は進行役が利用者の承認を得て行う
+  （未決-3）。テスト担当は書き込み系の `gh api` を実行しない。手順は「読み取りの確認」と「進行役が承認を得て行う書き込み操作」に分けて書く。
+- **10.3（AC-14〜18）**: 今回は実行対象外。次の実際のリリースで確認する（前例: `docs/design/add-ios-testflight-upload.md` の AT-17〜22）。
+
+以下のコマンドはリポジトリのルートで実行する。`<F>` は `.github/workflows/android-release.yml` と `.github/workflows/ios-release.yml` のそれぞれ。
+
+### 10.1 このブランチで確認する（AC-1〜9）
+
+| No. | AC | 確かめ方 | 対象 | 目的 | 手順 | 期待 | android | ios | ローカル |
+|---|---|---|---|---|---|---|---|---|---|
+| AT-1 | AC-1 | コマンド | ローカル | 2つのワークフローのきっかけと「作成では動かない」条件が正しく、YAML として読める | 1) `<F>` ごとに `ruby -ryaml -e 'y=YAML.load_file(ARGV[0]); o=y.fetch(true){y["on"]}; abort("NG") unless o.keys==["push"] && o["push"].keys==["branches"] && o["push"]["branches"]==["release/**"] && y["jobs"]["upload"]["if"].to_s.include?("!github.event.created"); puts "OK"' <F>` を実行 2) `which actionlint` があれば `actionlint <F>` も実行 | 1) 2ファイルとも `OK`（終了コード 0）。`on` のキーは `push` だけ（`workflow_dispatch` なし）で、`branches` は `release/**` だけ 2) actionlint があれば警告なし（なければ省略） | 対象外 | 対象外 | 未実施 |
+| AT-2 | AC-2 | コマンド | ローカル | 差分がきっかけ・`if`・`concurrency.group`・コメントだけで、ほかの設定が変わらない | 1) `git diff develop...HEAD -U0 -- .github/workflows/android-release.yml .github/workflows/ios-release.yml` を実行し、変更行を読む 2) 変えてはいけない設定の行が差分にないことを `grep -n -E -e '^[+-] *(environment\|timeout-minutes\|runs-on\|permissions\|cancel-in-progress\|with\|env\|run):' -e '^[+-] *- (name\|uses):' <(git diff develop...HEAD -U0 -- .github/workflows/android-release.yml .github/workflows/ios-release.yml)` で確かめる（`\|` は `|` に読み替えて実行する） 3) 同じ差分に `concurrency` の `group:` が `android-release-${{ github.event.created }}` / `ios-release-${{ github.event.created }}` になっていることを確かめる | 1) 変更行は `on.push.branches`・ジョブ `upload` の `if`・`concurrency.group`・コメントだけ 2) ヒットなし（終了コード 1）。`cancel-in-progress: false`・`timeout-minutes`・`environment`・`runs-on`・`permissions`・`steps` は無変更 3) 両ファイルとも期待どおりの `group` | 対象外 | 対象外 | 未実施 |
+| AT-3 | AC-3 | コマンド | ローカル | ワークフローのコメントが新しい運用を説明し、単独の `release` ブランチ前提の記述が残っていない | 1) `grep -n -E -e 'release ブランチ' -e '`release`' -e 'release (へ\|に)' -e 'release だけ' <F>`（`\|` は `\|` を `|` に読み替える）で単独の `release` を前提にした記述を探す 2) `grep -n -e 'release/x.y.z' -e '作' <F>` で新しい運用の説明を探す | 1) ヒットがあれば、すべて `release/x.y.z`（Git Flow の release ブランチ）を指す文脈で、単独の `release` ブランチを指す行がない 2) `release/x.y.z` への PR のマージで動くことと、ブランチを作った push では動かない理由（作成時は版を上げていない・番号の重複で失敗し費用だけかかる）、Secrets が `release/*` だけが使える Environment にあることがコメントにある（2ファイルとも） | 対象外 | 対象外 | 未実施 |
+| AT-4 | AC-4 | コマンド | ローカル | 手順書にリリースの流れが手順とコマンドの例付きで書かれている | `docs/release-automation.md` に次の語句があることを `grep -c` で確かめ、該当箇所を読む: `git push origin origin/develop:refs/heads/release/`（作成）、`create-pr-to-release`（版の更新・ノートの PR）、`increment-app-version`（修正時のビルド番号）、`gh release create`（タグ。先頭の `v` なしの `x.y.z`）、`main` と `develop` への PR、ブランチの削除（`git push origin --delete release/` または GitHub の画面での削除）、ストアでの公開が手動であること | 語句がすべて1件以上ヒットし、該当箇所が AC-4 の流れ（作成 → 作業ブランチから版の更新・ノートの PR → マージで配信 → 修正は PR ごとにビルド番号を上げる → `main` への PR・タグ → `develop` への PR → `release/x.y.z` の削除 → 公開は手動）の順で、コマンドの例付きで書かれている | 対象外 | 対象外 | 未実施 |
+| AT-5 | AC-5 | コマンド | ローカル | 手順書に2つの注意（作成の push では配信されない・ビルド番号を上げる）が書かれている | `docs/release-automation.md` で `grep -n -e '作った' -e 'created' -e 'versionCode' -e 'CURRENT_PROJECT_VERSION' -e 'already been used' -e 'TestFlight に同じ番号'` を実行し、該当箇所を読む | ①ブランチを作った push では配信されず、作成の push に commit を含めても配信されないため版の更新は作成後の PR で入れる、と書かれている ②`release/x.y.z` へ修正を入れるたびにビルド番号（Android の `versionCode` / iOS の `CURRENT_PROJECT_VERSION`）を上げること、上げ方、上げ忘れたときの症状（Android は `version code … already been used`、iOS は `TestFlight に同じ番号が既にある…`）と対処が書かれている | 対象外 | 対象外 | 未実施 |
+| AT-6 | AC-6 | コマンド | ローカル | 手順書に GitHub の設定と移行手順があり、単独の `release` ブランチ前提の記述が移行手順以外に残っていない | 1) `docs/release-automation.md` で `grep -n -e 'Ruleset' -e 'Deployment branches' -e 'release/\*' -e 'release/\*\*/\*'` を実行し、該当箇所を読む 2) `grep -n -E -e '`release`' -e 'release (へ\|に)' docs/release-automation.md`（`\|` は `\|` を `|` に読み替える）を実行し、ヒットした行の位置を読む | 1) Ruleset の対象と規則、Environment 2つの Deployment branches を `release/*` にすること、古い `release` ブランチの移行手順（削除）が書かれている 2) ヒットした行は、すべて移行手順の中で古い `release` ブランチを指す箇所だけ | 対象外 | 対象外 | 未実施 |
+| AT-7 | AC-7 | コマンド | ローカル | README の「ブランチ戦略」章の位置・リンク・内容が正しい | 1) `grep -n '^## ' README.md` で章の並びを見る 2) `grep -n 'https://nvie.com/posts/a-successful-git-branching-model/' README.md` 3) 「## ブランチ戦略」から次の `## ` までを読む | 1) 「## AI 支援開発」・「## ブランチ戦略」・「## セットアップ」がこの順で連続している 2) 1件以上ヒット 3) リンクはあるが、`main`・`develop`・`feature/*` 等のブランチごとの説明（箇条書き・表）がない | 対象外 | 対象外 | 未実施 |
+| AT-8 | AC-8 | コマンド | ローカル | README のリリースの記述が新しい運用になり、相対リンクがすべて実在する | 1) README の「AI 支援開発」表のリリースの行と「ストアへのリリース」節を読む 2) `ruby -e 'bad=0; ARGV.each do \|f\| File.read(f).scan(/\]\(([^)#:]+)(?:#[^)]*)?\)/).flatten.each do \|l\| p=File.join(File.dirname(f),l); (puts "NG #{f}: #{l}"; bad+=1) unless File.exist?(p) end end; exit(bad==0 ? 0 : 1)' README.md docs/release-automation.md`（`\|` は `\|` を `|` に読み替える。ブロックの引数の縦線） | 1) 両方が「`release/x.y.z` への PR のマージで配信される」と述べ、単独の `release` ブランチを指していない 2) `NG` の出力なし（終了コード 0） | 対象外 | 対象外 | 未実施 |
+| AT-9 | AC-9 | コマンド | ローカル | 関係のないファイルを変えていない | 次のコマンドを実行する: `git diff --name-only develop...HEAD -- sharedLogic sharedUI androidApp iosApp gradle build.gradle.kts settings.gradle.kts gradle.properties .editorconfig fastlane .github/actions docs/design` | 出力に、アプリのコードのパス・`fastlane/`・`.github/actions/` のファイルがない。`docs/design/` は `docs/design/switch-to-versioned-release-branches.md` だけ | 対象外 | 対象外 | 未実施 |
+
+### 10.2 GitHub の設定を変えた後に確認する（AC-10〜13。実行は進行役が設定を変えた後）
+
+実行の前提: 進行役が利用者の承認を得て、4.3 の GitHub の設定（Environment・Ruleset・古い `release` ブランチの削除）を変えてある。
+テスト担当は書き込み系の `gh api` を実行しない（`GET` と `git ls-remote` のみ）。
+
+| No. | AC | 確かめ方 | 対象 | 目的 | 手順 | 期待 | android | ios | ローカル |
+|---|---|---|---|---|---|---|---|---|---|
+| AT-10 | AC-10 | コマンド | ローカル | 【10.2】2つの Environment の許可するブランチが `release/*` だけ | 読み取りの確認: `google-play`・`app-store-connect` のそれぞれで `gh api repos/{owner}/{repo}/environments/<名前>/deployment-branch-policies --jq '.branch_policies[] \| {name, type}'`（`\|` は `\|` を `|` に読み替える）を実行 | 両方とも結果が `{"name":"release/*","type":"branch"}` の1件だけで、`release` を含まない | 対象外 | 対象外 | 未実施（10.2: 設定変更後） |
+| AT-11 | AC-11 | コマンド | ローカル | 【10.2】`release/x.y.z` 用の Ruleset が決めた規則で、`develop`・`main` の規則が変わっていない | 読み取りの確認: 1) `gh api repos/{owner}/{repo}/rulesets` で一覧を取り、`release/x.y.z` 用（例 `release-branches`）と既存の `main-develop-release`（id 28930312）の id を得る 2) 各 id で `gh api repos/{owner}/{repo}/rulesets/<id>` を取り、`conditions.ref_name.include`・`rules[].type`・`rules[].parameters`・`bypass_actors`・`enforcement` を読む | `release/x.y.z` 用: 対象 `refs/heads/release/**/*`、規則は PR 必須（承認 1・コードオーナーのレビュー）と force push 禁止（`non_fast_forward`）、`deletion` の規則はない、Admin の迂回は `pull_request` のみ、`enforcement` は `active`。`main-develop-release`: 対象が `develop`・`main` だけ（`release` を含まない）で、規則（PR 必須・承認 1・コードオーナー・削除禁止・force push 禁止）と Admin の迂回（PR のみ）は変更前（設計書 4.3 の記述）と同じ | 対象外 | 対象外 | 未実施（10.2: 設定変更後） |
+| AT-12 | AC-12 | コマンド | ローカル | 【10.2】同じ規則のもとでブランチを作れ、PR を経ない commit は拒否され、後始末まで終わっている | 【読み取りの確認（進行役が書き込みを終えた後にテスト担当が実行）】1) `gh api repos/{owner}/{repo}/rulesets` に一時的な Ruleset（`ruleset-check/**/*` 対象）が残っていない 2) `git ls-remote --heads origin 'ruleset-check/*'` の出力が空 3) 進行役が控えた記録（作成の push の結果、拒否された push のメッセージ）を読む。【進行役が承認を得て行う書き込み操作（テスト担当は実行しない）】a) AC-11 と同じ規則の一時的な Ruleset を `refs/heads/ruleset-check/**/*` 対象で `gh api -X POST repos/{owner}/{repo}/rulesets` で作る b) `git push origin origin/develop:refs/heads/ruleset-check/x` でブランチを作る（既存の commit を指す。作れるはず） c) そのブランチに PR を経ない空 commit を足して push する（拒否されるはず） d) ブランチ `ruleset-check/x` を `git push origin --delete ruleset-check/x` で、一時的な Ruleset を `gh api -X DELETE repos/{owner}/{repo}/rulesets/<id>` で消す。b) が拒否された場合は設計書 8 節の未決-2 の「作れなかったとき」に従い、利用者に判断を求める | 読み取りの確認 1)2) 一時的なブランチと Ruleset が残っていない 3) b) の作成は成功し、c) の push は規則違反で拒否された（記録がある）。b) が拒否された場合は FAIL ではなく「要確認」として利用者の判断を求める | 対象外 | 対象外 | 未実施（10.2: 設定変更後。書き込みは進行役） |
+| AT-13 | AC-13 | コマンド | ローカル | 【10.2】古い `release` ブランチがなく、`main` の先頭が変わっていない | 読み取りの確認: 1) `git ls-remote --heads origin release` 2) `git ls-remote origin refs/heads/main` を実行し、進行役が設定変更の前に控えた `main` の先頭の commit と比べる | 1) 出力が空（`origin` に `release` がない） 2) `main` の先頭が控えた commit と一致する | 対象外 | 対象外 | 未実施（10.2: 設定変更後） |
+
+### 10.3 次の実際のリリースで確認する（AC-14〜18。今回は実行対象外）
+
+| No. | AC | 確かめ方 | 対象 | 目的 | 手順 | 期待 | android | ios | ローカル |
+|---|---|---|---|---|---|---|---|---|---|
+| AT-14 | AC-14 | 端末 | 次のリリースで確認 | 【10.3】`release/x.y.z` を作っただけでは配信されない | 次のリリースで `develop` の先頭から `git push origin origin/develop:refs/heads/release/x.y.z` で作り、Actions の「Android リリース」「iOS リリース」の実行と、Play Console・App Store Connect のビルド一覧を見る | 実行は作られるがジョブ `upload` が `skipped` になり、Play Console・App Store Connect に新しいビルドが上がらない（番号を消費しない）。ブランチを作ったとき、待機中だった配信の実行が取り消されない | 対象外 | 対象外 | 次のリリースで確認 |
+| AT-15 | AC-15 | 端末 | 次のリリースで確認 | 準備の PR のマージで配信される | `release/x.y.z` から作業ブランチを切り、`/seabat-skills:create-pr-to-release`（マージ先に `release/x.y.z`）で版の更新とリリースノートの PR を出してマージし、Actions と Play の内部テスト・TestFlight を見る | 2つのワークフローが成功し、その番号のビルドが Play の内部テストトラックと TestFlight の内部テストグループ `Seabat` に届く | 対象外 | 対象外 | 次のリリースで確認 |
+| AT-16 | AC-16 | 端末 | 次のリリースで確認 | 修正の配信と、ビルド番号の上げ忘れの失敗 | （修正が出たとき）修正とビルド番号だけを上げた変更（`/seabat-skills:increment-app-version x.y.z`）の PR を `release/x.y.z` へマージする。上げ忘れの失敗は、意図して確かめず、起きたときに症状を照合する | 新しい番号で両方に配信される。上げ忘れたときは Android が `version code … already been used`、iOS がビルド前の `TestFlight に同じ番号が既にある…` で失敗し、ストアの状態は変わらない | 対象外 | 対象外 | 次のリリースで確認 |
+| AT-17 | AC-17 | 端末 | 次のリリースで確認 | `main`・`develop` へのマージとタグ | `release/x.y.z` から `main` への PR をマージし、`gh release create x.y.z --target main` でタグを付け、`release/x.y.z` から `develop` への PR をマージして、Actions と `develop` の中身を見る | `main` へのマージでリリースのワークフローは動かない。`main` の先頭に `x.y.z`（先頭に `v` なし）の Release が付き、`develop` に版の更新とリリースノートが入る | 対象外 | 対象外 | 次のリリースで確認 |
+| AT-18 | AC-18 | 端末 | 次のリリースで確認 | 終了後に `release/x.y.z` を削除でき、削除でワークフローが動かない | `main`・`develop` へのマージ後に `git push origin --delete release/x.y.z` で削除し、Actions の実行一覧を見る | 削除できる。削除の push で「Android リリース」「iOS リリース」の実行が作られない（作られてもジョブ `upload` が動かない）。備考の対処を参照 | 対象外 | 対象外 | 次のリリースで確認 |
+
+**備考**
+
+- AT-18（AC-18）: ブランチの削除の push でワークフローが起動しない、という判断は GitHub の文書で確かめきれていない（2周目のレビューからの申し送り）。
+  期待は「実行が作られない」だが、**もし削除でワークフローが動いた場合**（実行が作られる、またはジョブが動いて失敗する）は、
+  2つのワークフローの `if` に `github.event.deleted` を足して `${{ !github.event.created && !github.event.deleted }}` にし、
+  `concurrency.group` にも `github.event.deleted` を含める（例 `android-release-${{ github.event.created }}-${{ github.event.deleted }}`）。
+  グループを分けるのは、削除の push が配信の待機中の実行を取り消さないようにするため（作成の push と同じ理由。4.2）。
+- AT-12（AC-12）: 書き込み（一時的な Ruleset・ブランチの作成と削除）は進行役が利用者の承認を得て行う。テスト担当は書き込み後の状態を読み取りで確かめる。
+- AT-1〜9 のコマンドの `\|` は、Markdown の表の中で縦線を書くための記法。実行するときは `|` に読み替える。
 
 ## 11. 承認の材料
 
