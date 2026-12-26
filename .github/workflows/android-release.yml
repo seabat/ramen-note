@@ -1,25 +1,31 @@
-# release ブランチへのマージで、リリース AAB を Google Play の内部テストトラックへアップロードする。
+# Git Flow の release ブランチ（release/x.y.z）への PR のマージで、リリース AAB を Google Play の内部テストトラックへ
+# アップロードする。release/x.y.z を作っただけの push では動かない（下の upload の if）。
 # 製品版への昇格は Play Console で手動で行う。
 # 設計の理由と初回設定（Secrets・Environment・Ruleset 等）は docs/release-automation.md を参照
 name: Android リリース（Play 内部テスト）
 
 on:
   push:
-    # release への直接 push は Ruleset で禁止し、PR のマージだけがここに来るようにしている
-    branches: [release]
+    # release/x.y.z への直接 push は Ruleset で禁止し、PR のマージ（とブランチの作成）だけがここに来るようにしている
+    branches: ['release/**']
 
 permissions:
   contents: read
 
-# 続けてマージしたときは順番待ちにする（途中で止めると Play 側に編集が残りうるため）
+# 続けてマージしたときは順番待ちにする（途中で止めると Play 側に編集が残りうるため）。
+# GitHub は1つのグループに待機中を1件しか持たず、新しい実行が来ると古い待機中を取り消す。ブランチを作った push
+# （ジョブはスキップ）が配信の待機中を押し出さないよう、グループ名に作成かどうかを含めて別グループにする
 concurrency:
-  group: android-release
+  group: android-release-${{ github.event.created }}
   cancel-in-progress: false
 
 jobs:
   upload:
+    # ブランチを作った push（created が真）では動かさない。作成時はまだ版を上げておらず、動くと
+    # 「番号が使用済み」で失敗してランナーの時間だけ使うため。版の更新は作成後の PR で入れ、そのマージで配信する
+    if: ${{ !github.event.created }}
     runs-on: ubuntu-latest
-    # Secrets は release ブランチだけが使える Environment に置く
+    # Secrets は release/* だけが使える Environment に置く
     environment: google-play
     timeout-minutes: 60
     steps:
