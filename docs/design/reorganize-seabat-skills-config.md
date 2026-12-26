@@ -94,7 +94,7 @@ seabat-skills の設定**ではない**もの（移さない）:
 | AC-14 | [ramen-note] 新しいスクリーンショットの保存先に置いたファイルが git の管理対象外になる（`git check-ignore` が一致を返す） | [端末] |
 | AC-15 | [ramen-note] Claude Code で、プロファイルの「README 更新のきっかけ」のパスに当たるファイルを編集すると、README 更新の案内が出る | [端末] |
 | AC-16 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 3.0.0（未決-5 の決定）で、その版を求める理由のコメント行（旧パスのプロファイルを読まないこと）がある | [端末] |
-| AC-17 | [ramen-note] リポジトリ内（過去の作業記録の設計書、本書の 11 節、`.githooks/pre-commit` の版の履歴コメントを除く）に、旧パス（`.claude/seabat-skills-profile.md`・`.claude/operate-app/`・`.claude/testing/`）への参照が残っていない | [端末] |
+| AC-17 | [ramen-note] リポジトリ内（過去の作業記録の設計書、本書（移行の説明として旧パスを書くため全体）、`.githooks/pre-commit` の版の履歴コメントを除く）に、旧パス（`.claude/seabat-skills-profile.md`・`.claude/operate-app/`・`.claude/testing/`）への参照が残っていない | [端末] |
 | AC-18 | [ramen-note] `.claude/README.md` の「seabat-skills プラグイン」「Hooks」節が新しいパスを示している | [端末] |
 | AC-19 | [seabat-skills] エージェント（例: tester）は、`.claude/seabat-skills/profile.md` がなく旧パス `.claude/seabat-skills-profile.md` だけがあるリポジトリで、作業を始めずに止まり定型の案内を返す。旧パスのファイルとプラグインの `SKILL.md`（キャッシュの古い版を含む）を読まず、feature-workflow を起動しない | [端末] |
 | AC-20 | [seabat-skills] スキル（例: gather-project-context・feature-workflow）は、`.claude/seabat-skills/profile.md` がないとき（旧パスだけある／どこにもない）、止まって定型の案内を出し、旧パスのファイルを読まない。「プロファイルなし」として進まない。feature-workflow は加えてプロファイルのテンプレートの場所を示す | [端末] |
@@ -699,3 +699,8 @@ AC-1〜AC-20 はすべて [端末]（実行環境での確認）。アプリの�
 - 設計（第3版）: 承認
 - 未決-5 版番号: 3.0.0
 - 未決-6 操作スキルで起動中のアプリを触るだけのとき: 止めない（今の動きのまま）
+
+### 結果の承認
+
+- AC-17 の除外を「本書（全体）」に直す: 承認
+- commit 列の確定: 承認
