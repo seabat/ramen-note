@@ -10,25 +10,33 @@
 - プロファイルの場所はプラグインに直書きされているため、プラグイン（seabat-skills）も同じ作業で変える（8 の未決-3 の決定。
   「ramen-note からはプラグインを書き換えない」方針の例外として、ユーザーが選んだ。前例: `docs/design/move-ui-operators-to-plugin.md`）
 
-> 8 の未決事項はすべて決定済み（案A・`profile.md`・両リポジトリを今回変える・既定パスは持たせない）。本書はその決定で書いている。
+> 8 の未決-1〜未決-4 は決定済み（案A・`profile.md`・両リポジトリを今回変える・既定パスは持たせない）。本書はその決定で書いている。
+
+> **第3版（受け入れテスト1周目の後の変更）**: 旧パスのプロファイルを読んで動き続ける互換をやめる。
+> 受け入れテスト AT-9 で、旧パスにだけプロファイルがあるリポジトリのエージェントが、自分のプラグインの場所を知らないために
+> キャッシュにある古い版（2.6.1）の `feature-workflow/SKILL.md` を読み、移動を案内できなかった。ユーザーの決定は
+> 「他のプロジェクトで seabat-skills を使っていても、プロファイルを新しい場所へ移してからスキルを実行すべき」。
+> そこで、スキル・エージェント・スクリプトのすべてを「`.claude/seabat-skills/profile.md` があれば読む。なければ止まって移すよう伝える
+> （旧パスのファイルは読まない）」にそろえる。各文は自分の本文だけで完結させ、feature-workflow の `SKILL.md` を探しに行かせない
+> （第2版で入れた提案-1「探し方を1か所にまとめる」は、この形に置き換わる）。変更は 4.2「第3版の変更」、受け入れ条件は AC-3・AC-4・AC-6・AC-9・AC-16 の書き換えと AC-19・AC-20 の追加。
 
 ## 2. スコープ / スコープ外
 
 ### スコープ
 
-**seabat-skills リポジトリ（`main` を `origin/main`（43af857、2.6.1）へ fast-forward してから → ブランチ `move-profile-to-seabat-skills-dir`。版 2.7.0）**
+**seabat-skills リポジトリ（`main` を `origin/main`（43af857、2.6.1）へ fast-forward してから → ブランチ `move-profile-to-seabat-skills-dir`。版 2.7.0。第3版で上げるかは未決-5）**
 
-- プロファイルの探索先に `.claude/seabat-skills/profile.md` を最優先で加え、`.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md` は旧パスとして読んで移動を促す（4.2）
-- 探索を行う `detect-app-change.sh`・`detect-readme-change.sh` と、その回帰検査 `tests/check-detect-*.sh`
-- プロファイルの場所を書いたエージェント5つ・スキル13の文、feature-workflow の `SKILL.md` の探索の詳細
+- プロファイルの場所を `.claude/seabat-skills/profile.md` にする。なければ止まって移すよう伝え、旧パス（`.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md`・`.claude/dev-flow.md`）のファイルは読まない（第3版。4.2）
+- プロファイルを読む `detect-app-change.sh`・`detect-readme-change.sh` と、その回帰検査 `tests/check-detect-*.sh`
+- プロファイルの場所を書いたエージェント5つ・スキル13の文（各文だけで完結させる）、feature-workflow の `SKILL.md` の「プロファイルの置き場所の扱い」節と工程 0
 - ひな形（`profile-template.md`・`recipe-template.md` 2つ・`test-cases-template.md`）のコピー先と例のパスを案Aの配置にする
-- `docs/skills-and-agents.md`（プロファイルの場所・移行の説明・セットアップ手順）、`plugin.json` の版を 2.7.0 に
+- `docs/skills-and-agents.md`（プロファイルの場所・移し方の説明・セットアップ手順）、`plugin.json` の版（2.7.0 から上げるかは未決-5）
 
 **ramen-note（起点 `develop` → ブランチ `feature/reorganize-seabat-skills-config`）**
 
 - 下の「現状の棚卸し」の4ファイルを案Aの配置へ `git mv` する（内容を変えない commit と、参照を直す commit を分ける）
 - 移したファイルを参照している箇所を新しいパスにする（4.3）
-- `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` を 2.7.0 に上げ、理由のコメント行を足す
+- `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` を seabat-skills の新しい版（未決-5）に上げ、理由のコメント行を足す（旧パスは読まないことを書く）
 - README 類（`.claude/README.md` の「seabat-skills プラグイン」「Hooks」節。実装の段階で `seabat-skills:update-readme` を使って行う。前例どおり）
 
 ### 現状の棚卸し（seabat-skills が読む ramen-note の設定）
@@ -59,31 +67,37 @@ seabat-skills の設定**ではない**もの（移さない）:
 - `.claude/seabat-skills/` に説明用の README を置くこと（update-readme の管轄が増えるため。要望があれば別途）
 - 過去の作業記録の設計書（`move-ui-operators-to-plugin.md`・`move-regression-test-runner-to-plugin.md` 等）の旧パス（当時の記録として残す。前例どおり）
 - seabat-skills の `.claude-plugin/marketplace.json`（description にプロファイルの場所を書いていないため変えない）
+- プロファイルの**中の項目**（節・行）がないときの扱い（「未実施（プロファイル未定義）」として進める等）。第3版で止める形にするのはプロファイルの**ファイル**がないときだけ
+- プロファイルを読まないスキル（commit-changes・create-pr・generate-gif など）。今までどおりプロファイルなしで動く
 
 ## 3. 受け入れ条件
 
 リポジトリの区別のため、条件の頭に **[seabat-skills]** / **[ramen-note]** を付ける。アプリのコードは変えないため、すべて [端末]（実行環境での確認）で確かめる。
 
+第3版で書き換えた条件: AC-1・AC-3・AC-4・AC-6・AC-9・AC-16。追加した条件: AC-19・AC-20。「定型の案内」は 4.2「第3版の変更」の文。
+
 | ID | 受け入れ条件 | 検証 |
 |---|---|---|
-| AC-1 | [seabat-skills] `claude plugin validate`（マーケットプレースとプラグイン）と `tests/check-skills.sh` が成功し、`claude plugin details seabat-skills@seabat` に版 2.7.0 と全スキル・エージェントが列挙される | [端末] |
+| AC-1 | [seabat-skills] `claude plugin validate`（マーケットプレースとプラグイン）と `tests/check-skills.sh` が成功し、`claude plugin details seabat-skills@seabat` に未決-5 で決めた版（推奨 3.0.0。据え置くなら 2.7.0）と全スキル・エージェントが列挙される | [端末] |
 | AC-2 | [seabat-skills] `detect-app-change.sh`・`detect-readme-change.sh` が `.claude/seabat-skills/profile.md` だけがあるリポジトリで判定でき、移動の案内を出さない | [端末] |
-| AC-3 | [seabat-skills] 2つのスクリプトが、旧パス（`.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md`）だけがあるときはそれを読んで判定し、`.claude/seabat-skills/profile.md` へ移すよう標準エラーに1行出す。新旧が両方あれば新しいパスを読み案内を出さない。`.claude/dev-flow.md` だけなら止まる（`tests/check-detect-*.sh` が通常のロケールと `LC_ALL=C` の両方で成功する） | [端末] |
-| AC-4 | [seabat-skills] プラグイン内に、プロファイルの場所を `.claude/seabat-skills-profile.md` を正として示す記述が残っていない（旧パスとして挙げる記述だけが残る） | [端末] |
+| AC-3 | [seabat-skills] 2つのスクリプトが、`.claude/seabat-skills/profile.md` がないとき（旧パス `.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md`・`.claude/dev-flow.md` のどれかだけがある／どこにもない）は旧パスのファイルを読まず、1行目に定型の案内の `ERROR: …` を出して終了コード 1 で止まる。新旧が両方あれば新しいパスを読み、標準エラーに何も出さない（`tests/check-detect-*.sh` が通常のロケールと `LC_ALL=C` の両方で成功する） | [端末] |
+| AC-4 | [seabat-skills] プロファイルを読むスキル12（commit-changes は読まないため除く）・エージェント5の本文それぞれに、プロファイルの場所 `.claude/seabat-skills/profile.md` と、なければ止まって定型の案内を出す文がある。プラグイン内に、旧パスを探す・読む記述、プロファイルを探すために feature-workflow の `SKILL.md` を参照させる記述、「プロファイル（のファイル）がなければ別の動きで続ける」記述が残っていない（旧パスは定型の案内とドキュメントの移し方の説明にだけ出る） | [端末] |
 | AC-5 | [seabat-skills] ひな形のコピー先・例のパスが、`.claude/seabat-skills/profile.md`・`.claude/seabat-skills/<スキル名>/…`・共有の証跡は `.claude/seabat-skills/screenshots/` の配置になっている | [端末] |
-| AC-6 | [seabat-skills] `docs/skills-and-agents.md` に、プロファイルの新しい場所と、旧パスから移す方法が書かれている。プラグインの変更にプロジェクト固有の名前（アプリ名など）が入っていない | [端末] |
+| AC-6 | [seabat-skills] `docs/skills-and-agents.md` に、プロファイルの新しい場所、旧パスのファイルは読まれないため移す必要があること、移す方法（`git mv`）、プロファイルがないとスキル・エージェントが止まることが書かれている。プラグインの変更にプロジェクト固有の名前（アプリ名など）が入っていない | [端末] |
 | AC-7 | [ramen-note] プロファイル・操作レシピ2つ・テストケース集が `.claude/seabat-skills/` 配下の案Aの配置にあり、旧パス（`.claude/seabat-skills-profile.md`・`.claude/operate-app/`・`.claude/testing/`）にファイルが残っていない | [端末] |
 | AC-8 | [ramen-note] 移した4ファイルの `git log --follow` で、移動前の変更履歴がたどれる | [端末] |
-| AC-9 | [ramen-note] 新しいセッションで gather-project-context を呼ぶと、`.claude/seabat-skills/profile.md` を読み、「プロファイルなし」や移動の案内を出さない | [端末] |
+| AC-9 | [ramen-note] 新しいセッションで gather-project-context を呼ぶと、`.claude/seabat-skills/profile.md` を読んで止まらずに結果を返し、定型の案内を出さない | [端末] |
 | AC-10 | [ramen-note] `detect-app-change.sh`・`detect-readme-change.sh` を ramen-note で実行すると、新しいプロファイルで判定し、移動の案内を出さない | [端末] |
 | AC-11 | [ramen-note] operate-android-app / operate-ios-app を呼ぶと、新しい場所の操作レシピの「起動手順」に従ってアプリが起動する | [端末] |
 | AC-12 | [ramen-note] verify-regression の選定モードが新しい場所のテストケース集を読み、ケースを選べる | [端末] |
 | AC-13 | [ramen-note] テストケース集に書かれた既存の証跡リンクが、新しいスクリーンショットの保存先を指している | [端末] |
 | AC-14 | [ramen-note] 新しいスクリーンショットの保存先に置いたファイルが git の管理対象外になる（`git check-ignore` が一致を返す） | [端末] |
 | AC-15 | [ramen-note] Claude Code で、プロファイルの「README 更新のきっかけ」のパスに当たるファイルを編集すると、README 更新の案内が出る | [端末] |
-| AC-16 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.7.0 で、2.7.0 を求める理由のコメント行がある | [端末] |
+| AC-16 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が未決-5 で決めた版で、その版を求める理由のコメント行（旧パスのプロファイルを読まないこと）がある | [端末] |
 | AC-17 | [ramen-note] リポジトリ内（過去の作業記録の設計書、本書の 11 節、`.githooks/pre-commit` の版の履歴コメントを除く）に、旧パス（`.claude/seabat-skills-profile.md`・`.claude/operate-app/`・`.claude/testing/`）への参照が残っていない | [端末] |
 | AC-18 | [ramen-note] `.claude/README.md` の「seabat-skills プラグイン」「Hooks」節が新しいパスを示している | [端末] |
+| AC-19 | [seabat-skills] エージェント（例: tester）は、`.claude/seabat-skills/profile.md` がなく旧パス `.claude/seabat-skills-profile.md` だけがあるリポジトリで、作業を始めずに止まり定型の案内を返す。旧パスのファイルとプラグインの `SKILL.md`（キャッシュの古い版を含む）を読まず、feature-workflow を起動しない | [端末] |
+| AC-20 | [seabat-skills] スキル（例: gather-project-context・feature-workflow）は、`.claude/seabat-skills/profile.md` がないとき（旧パスだけある／どこにもない）、止まって定型の案内を出し、旧パスのファイルを読まない。「プロファイルなし」として進まない。feature-workflow は加えてプロファイルのテンプレートの場所を示す | [端末] |
 
 ## 4. 変更方針
 
@@ -117,20 +131,45 @@ seabat-skills の設定**ではない**もの（移さない）:
 
 ### 4.2 seabat-skills の変更
 
-#### プロファイルの探索順
+#### プロファイルの扱い（第3版の変更）
 
-| 順 | パス | 扱い |
+スキル・エージェント・スクリプトのすべてを次の動きにそろえる（ユーザーの決定。旧パスを読んで続ける第2版の互換はやめる）。
+
+| プロジェクトの状態 | 動き |
+|---|---|
+| `.claude/seabat-skills/profile.md` がある（旧パスのファイルが同時にあっても） | それを読んで続ける。案内は出さない |
+| `.claude/seabat-skills/profile.md` がない（旧パス `.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md`・`.claude/dev-flow.md` のどれかだけがある／どこにもない） | 作業を始めずに止まり、定型の案内を出す。旧パスのファイルは読まない（あるかどうかも調べない） |
+
+定型の案内（スキル・エージェント）:
+
+> プロファイルを `.claude/seabat-skills/profile.md` に置いてください（旧パス `.claude/seabat-skills-profile.md` などにある場合は移してください）
+
+- スクリプトは同じ内容を 1 行目に `ERROR: プロファイルを .claude/seabat-skills/profile.md に置く（旧パス .claude/seabat-skills-profile.md などにある場合は移す）` として出し、終了コード 1（既存の `ERROR: <理由>` の形。全角文字はブラケット式に入れない）
+- feature-workflow だけは、定型の案内に加えてテンプレート `${CLAUDE_SKILL_DIR}/profile-template.md` の場所を示す（新しく置くプロジェクトがコピーできるように。従来の工程 0 の案内を残す）
+- **各スキル・エージェントの文は自分の本文だけで完結させる。** 「探し方は feature-workflow の『プロファイルの置き場所の扱い』」のような参照をやめ、
+  上の2行（あれば読む・なければ定型の案内で止まる）を各文に書く。AT-9 で、エージェントが参照先の `SKILL.md` の場所を知らず、
+  キャッシュにある古い版を読んだため（第2版の提案-1・R-3 の対応は、この形に置き換わる）。旧パスを列挙しないため、各文は短いまま保てる
+- 各ファイルにある「プロファイル（のファイル）がなければ別の動きで続ける」記述を消す（下の表）。プロファイルの**中の項目**がないときの扱いは変えない
+- feature-workflow の「プロファイルの置き場所の扱い」節は、上の表と定型の案内だけにする（「探し方はここにだけ書き、各スキル・エージェントに参照させる」の文と旧パスの探索順を消す）
+
+今ある「プロファイル（のファイル）がなければ別の動きで続ける」記述と、第3版での扱い:
+
+| ファイル | 今の記述 | 第3版 |
 |---|---|---|
-| 1 | `.claude/seabat-skills/profile.md` | 読む（他のパスが同時にあってもこれを使う） |
-| 2 | `.claude/seabat-skills-profile.md`（2.6.1〜2.6.x の場所） | 読んで続け、「`.claude/seabat-skills/profile.md` に移してください」と伝える |
-| 3 | `.claude/feature-workflow.md`（2.0.0〜2.6.0 の場所） | 同上 |
-| 4 | `.claude/dev-flow.md` | 読まずに、`.claude/seabat-skills/profile.md` に移すよう伝えて止まる（従来どおり） |
-| — | どれもない | 「プロファイルなし」（従来どおり） |
+| `skills/feature-workflow/SKILL.md`（置き場所の扱い・工程 0） | どこにもなければ、テンプレートの場所を伝えて、依存する工程を「未実施」として進める | 定型の案内とテンプレートの場所を伝えて止まる |
+| `skills/gather-project-context/SKILL.md` ステップ1・出力形式 | 「プロファイルなし」と記録し、CLAUDE.md とルールディレクトリだけで判断する | 止まる。出力形式の「プロファイル: あり / なし」を消す（ステップ2 の「索引がなければ CLAUDE.md」は項目の扱いなので残す） |
+| `skills/check-project-rule-compliance/SKILL.md` の値の表 | 列名「プロファイル・項目がない場合」 | 列名を「項目がない場合」にする（既定値は項目がないときだけ使う） |
+| `skills/update-rules/SKILL.md` | プロファイルがなければ、すべて承認が必要とみなす | この文を消す |
+| `skills/write-unit-tests/SKILL.md` | プロファイルがなければ既存テストの配置から推定する | 「「単体テスト」節がなければ」に直す（項目の扱いとして残す） |
+| `skills/operate-android-app/SKILL.md`・`operate-ios-app/SKILL.md` 手順5 | レシピがない場合（プロファイルがない・…）。起動中のアプリを操作するだけなら止まらない | 「プロファイルがない」を条件から消す（プロファイルがなければ手順1で止まるため、起動中のアプリの操作だけの依頼でも止まる。未決-6） |
+| `skills/verify-regression/SKILL.md` ステップ0 | プロファイルがない、または「リグレッション」節に行がない → 理由とひな形を案内して止まる | 「プロファイルがない」を消す（冒頭で定型の案内で止まる） |
+| `skills/update-readme/SKILL.md` 手順1 | プロファイルがない、または「README」節がなければ、理由とテンプレートを案内して止まる | 「プロファイルがない」を消す（同上） |
+| `agents/feature-designer.md`・`doc-updater.md` | （プロファイルがなければ依頼文の言語） | 消す。止まるときの案内は依頼文の言語で返す |
 
-- 詳しい扱いは feature-workflow の `SKILL.md`（「プロファイルの置き場所の扱い」の箇条書き）と `docs/skills-and-agents.md` に1回だけ書く。
-  各スキル・エージェントは、プロファイルの場所と「なければ旧パスを探す」だけを書き、探し方はその箇所を参照する1文にする（設計の承認で提案-1 を今回に入れた）。
-  スキルは `${CLAUDE_SKILL_DIR}/../feature-workflow/SKILL.md` の「プロファイルの置き場所の扱い」、エージェントは `seabat-skills:feature-workflow` スキルの同じ箇所を参照する。
-  場所そのもの（`.claude/seabat-skills/profile.md`）は、単独で呼ばれたスキル・エージェントが参照先を読まなくても新しい場所を読めるよう各文に残す（旧パスの列挙だけを1か所にまとめる）
+- プロファイルに依存する工程を「未実施」として進める扱い（feature-workflow の工程 7・リグレッション行がない等、`profile-template.md` の「項目が存在しない・空欄の場合は未実施」）は**項目**の扱いで、変えない。
+  ファイルがない状態では工程 0 で止まるため、これらの扱いに入ることはない
+- feature-workflow の差分判定（工程 5・7・9 の前）は `NO_LIST` を「省かない」として扱う。第3版ではファイルがないときスクリプトは `ERROR` になるが、
+  feature-workflow は工程 0 で止まっているためこの経路は通らない。単独でスクリプトを実行したときに `ERROR` で止まる
 - プラグインにはプロファイルの場所だけを持たせ、レシピ・テストケース集・証跡の場所は今までどおりプロファイルで指定させる
   （未決-4 の決定。seabat-skills の `CLAUDE.md`「このリポジトリに入れないもの」）
 
@@ -138,16 +177,16 @@ seabat-skills の設定**ではない**もの（移さない）:
 
 | ファイル | 変更 |
 |---|---|
-| `skills/feature-workflow/scripts/detect-app-change.sh`・`detect-readme-change.sh` | 探索を上の順にする。旧パスを読んだときの案内を「注意: プロファイルが旧パス <パス> にある。.claude/seabat-skills/profile.md に移す」にする。冒頭の使い方コメントも直す |
-| `tests/check-detect-app-change.sh`・`check-detect-readme-change.sh` | フィクスチャの既定のプロファイルを新しいパスに。ケース: 新パスだけ（案内なし）・2.6.1 の旧パスだけ（読んで案内）・`feature-workflow.md` だけ（読んで案内）・新旧が両方（新を読み案内なし）・`dev-flow.md` だけ（止まる）・プロファイル自身の追加（README のきっかけ判定に新パスが当たる） |
-| `skills/feature-workflow/SKILL.md` | プロファイルの場所と「置き場所の扱い」の箇条書きを上の探索順に |
-| `skills/{check-project-rule-compliance,gather-project-context,operate-android-app,operate-ios-app,update-readme,update-rules,verify-acceptance,verify-build,verify-regression,write-design-doc,write-unit-tests}/SKILL.md` | プロファイルの場所の1文。gather-project-context は `dev-flow.md` の案内先も |
-| `skills/commit-changes/SKILL.md` | 「プロファイル … は読まない」の文のパス |
-| `agents/{code-reviewer,doc-updater,feature-designer,feature-implementer,tester}.md` | プロファイルの場所の1文 |
-| `skills/feature-workflow/profile-template.md` | コピー先を `.claude/seabat-skills/profile.md` に。「テストケース集」の例を `.claude/seabat-skills/verify-regression/test-cases.md`、「失敗時スクリーンショットの保存先」の例に `.claude/seabat-skills/screenshots/`、「操作レシピ」列の説明に `.claude/seabat-skills/<操作スキル名>/recipe.md` の例を足す |
-| `skills/operate-android-app/recipe-template.md`・`operate-ios-app/recipe-template.md`・`verify-regression/test-cases-template.md` | コメントのプロファイルのパスと、コピー先の例（`.claude/seabat-skills/<スキル名>/recipe.md`・`test-cases.md`） |
-| `docs/skills-and-agents.md` | 「スキル」節冒頭のプロファイルの場所と移行の説明（2.7.0 で移した・旧パスでも読んで移動を促す・移し方は `git mv`）、セットアップ手順 2 のコピー先 |
-| `plugins/seabat-skills/.claude-plugin/plugin.json` | `version` を 2.7.0 に（探索先の追加。旧パスでも動くため互換を保つ） |
+| `skills/feature-workflow/scripts/detect-app-change.sh`・`detect-readme-change.sh` | 第2版: 新しいパスを読む。**第3版**: 旧パスを探す処理（`for legacy in …`・終了時の注意の `trap`・`dev-flow.md` の判定）を消し、`.claude/seabat-skills/profile.md` がなければ定型の `ERROR` で止める（今の「どこにもなければ `NO_LIST`」もここに含める）。冒頭の使い方コメントの出力の説明（`NO_LIST` は「節・パスの一覧がない」だけ、`ERROR` に「プロファイルがない」を足す）も直す |
+| `tests/check-detect-app-change.sh`・`check-detect-readme-change.sh` | 第2版: フィクスチャの既定のプロファイルを新しいパスに。**第3版**: ケースを次にする。新パスだけ（判定し、標準エラーが空）・新パスと旧パス `.claude/seabat-skills-profile.md` が両方（新を読み、標準エラーが空）・新パスと `.claude/feature-workflow.md` が両方（同）・`.claude/seabat-skills-profile.md` だけ・`.claude/feature-workflow.md` だけ・`.claude/dev-flow.md` だけ・どこにもない（4つとも定型の `ERROR` で終了コード 1。旧パスの中身は、読めば `APP_CHANGED` / `README_CHANGED` になる内容にして、読んでいないことを確かめる）・プロファイル自身の追加（README のきっかけ判定に新パスが当たる）。旧パスを読んで案内するケース（`note`・旧パス2つが両方）は消す |
+| `skills/feature-workflow/SKILL.md` | 第2版: プロファイルの場所。**第3版**: 「プロファイルの置き場所の扱い」節を上の「プロファイルの扱い」の表と定型の案内にする（参照させる文・旧パスの探索順・「未実施として進める」を消す）。工程 0 の手順1 を「ない場合は定型の案内とテンプレートの場所を伝えて止まる」にする |
+| `skills/{check-project-rule-compliance,gather-project-context,operate-android-app,operate-ios-app,update-readme,update-rules,verify-acceptance,verify-build,verify-regression,write-design-doc,write-unit-tests}/SKILL.md` | プロファイルの場所の1文を「`.claude/seabat-skills/profile.md` を読む。なければ止まり、定型の案内を出す（旧パスのファイルは読まない）」にする（`${CLAUDE_SKILL_DIR}/../feature-workflow/SKILL.md` への参照を消す）。上の表の「プロファイルがなければ別の動き」の記述も直す |
+| `skills/commit-changes/SKILL.md` | 「プロファイル … は読まない」の文のパス（第2版のまま。第3版の変更なし） |
+| `agents/{code-reviewer,doc-updater,feature-designer,feature-implementer,tester}.md` | プロファイルの場所の1文を、スキルと同じ「あれば読む・なければ作業を始めずに止まり、定型の案内を返す（旧パスのファイルは読まない）」にする。プラグインの `skills/feature-workflow/SKILL.md` を Read させる文と「Skill ツールで起動しない」の注意（R-3 の対応）を消す |
+| `skills/feature-workflow/profile-template.md` | コピー先を `.claude/seabat-skills/profile.md` に。「テストケース集」の例を `.claude/seabat-skills/verify-regression/test-cases.md`、「失敗時スクリーンショットの保存先」の例に `.claude/seabat-skills/screenshots/`、「操作レシピ」列の説明に `.claude/seabat-skills/<操作スキル名>/recipe.md` の例を足す（第2版のまま。冒頭の「項目が存在しない・空欄の場合は未実施」は項目の扱いなので変えない） |
+| `skills/operate-android-app/recipe-template.md`・`operate-ios-app/recipe-template.md`・`verify-regression/test-cases-template.md` | コメントのプロファイルのパスと、コピー先の例（`.claude/seabat-skills/<スキル名>/recipe.md`・`test-cases.md`）（第2版のまま） |
+| `docs/skills-and-agents.md` | 「スキル」節冒頭のプロファイルの場所と移行の説明。**第3版**: 「旧パスでも読んで移動を促す」を「旧パスのファイルは読まない。新しい場所にプロファイルがないと、スキル・エージェントは定型の案内を出して止まるため、使う前に移す」にする。移し方（`git mv`。`.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md`・`.claude/dev-flow.md` のどれにあっても `.claude/seabat-skills/profile.md` へ）。セットアップ手順 2 の「プロファイルがないと、依存する工程を「未実施」として進めます」を「プロファイルがないと、スキル・エージェントは止まります」にする |
+| `plugins/seabat-skills/.claude-plugin/plugin.json` | `version` を未決-5 で決めた版に（推奨 3.0.0。旧パスを読まなくなり、利用者がプロファイルを移す必要があるため） |
 
 ### 4.3 ramen-note の変更
 
@@ -159,7 +198,7 @@ seabat-skills の設定**ではない**もの（移さない）:
 | 操作レシピ | プロファイル参照（android 15 行目、ios 12・155 行目）、iOS レシピ内の `android.md` 参照（7・93・112 行目 → `../operate-android-app/recipe.md`） |
 | `.gitignore` | 33・36 行目を `.claude/seabat-skills/screenshots/` に |
 | `.claude/settings.json` | PostToolUse フックの `PROF` を `.claude/seabat-skills/profile.md` に |
-| `.githooks/pre-commit` | 108 行目のコメントのパス、`REQUIRED_PLUGIN_VERSION=2.7.0` と「2.7.0: プロファイルと設定の置き場所 .claude/seabat-skills/（旧パスの互換あり）を前提にするため」のコメント行 |
+| `.githooks/pre-commit` | 108 行目のコメントのパス、`REQUIRED_PLUGIN_VERSION` と理由のコメント行。**第3版**: 値を未決-5 で決めた版にし、第2版で足した `# 2.7.0: …（旧パスの互換あり）…` の行を、その版の1行（例: `# 3.0.0: プロファイルと設定の置き場所 .claude/seabat-skills/ を前提にし、旧パスのプロファイルを読まなくなったため`）に置き換える（2.7.0 は公開前のため、履歴の行として残さない）。旧パスの文字列はコメントに書かない（AC-17） |
 | `.claude/CLAUDE.md` | 88 行目のプロファイルのパス |
 | `.claude/rules/ai-implementation.md` | 68・83 行目のテストケース集のパス（内容は変えない） |
 | `docs/design/feature-workflow-agents.md`（現行の設計書） | 20・37・82〜83（構成図）・296・340・343・383 行目 |
@@ -175,6 +214,11 @@ seabat-skills（ブランチ `move-profile-to-seabat-skills-dir`）:
 3. 目的: ひな形のコピー先と例を新しい配置にする（`profile-template.md`・`recipe-template.md` 2・`test-cases-template.md`）
 4. 目的: ドキュメントの更新と版を 2.7.0 に上げる（`docs/skills-and-agents.md`・`plugin.json`）
 
+seabat-skills の第3版の変更（1〜4 は push 前だが、目的が「互換をやめる」という別のまとまりのため、fixup で統合せず次の commit として足す。一般知識）:
+5. 目的: 差分判定スクリプトが旧パスを読まず、プロファイルがなければ止まる（`detect-*.sh`・`tests/check-detect-*.sh`）
+6. 目的: スキル・エージェントが旧パスを読まず、プロファイルがなければ止まる（`SKILL.md` 12（commit-changes を除く）・エージェント5）
+7. 目的: ドキュメントの移し方の説明と版の更新（`docs/skills-and-agents.md`・`plugin.json`。版は未決-5）
+
 ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_REVIEW=1`）:
 1. 目的: 本設計書の追加
 2. 目的: seabat-skills の設定の移動（`git mv` のみ。内容は変えない）
@@ -182,6 +226,10 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 4. 目的: 現行の設計書（feature-workflow-agents.md）の追従
 5. 目的: pre-commit が求めるプラグインの版の更新（seabat-skills の 4 の後）
 6. 目的: README の更新（`seabat-skills:update-readme`）
+
+ramen-note の第3版の変更:
+7. 目的: 本設計書の第3版（進行役が記録する）
+8. 目的: pre-commit が求めるプラグインの版と理由のコメントの更新（seabat-skills の 7 の後）
 
 ### 4.5 作業順とプラグインの状態
 
@@ -197,6 +245,9 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | 6 | 他のマシンでは ramen-note の新しい `develop` を取り込む前に、`claude plugin marketplace update seabat` と `claude plugin update seabat-skills@seabat` で 2.7.0 にする | — | — |
 
 - 順 2 を先に行うため、移動前の ramen-note でも新しい版は旧パスを読めて壊れない。逆に ramen-note を先に移すと、2.6.1 のスキルは新パスを見つけられず「プロファイルなし」として**止まらずに進む**（gather-project-context 等）ため、この順を守る
+- （第3版）順 1〜4 は第2版で済んでいる。第3版の変更は、ramen-note のプロファイルが新パスに移った後に行うため、ramen-note では止まらない。
+  第3版の後は、新しい版のプラグインは旧パスを読まないため、まだ移していない他のプロジェクトはスキルを使う前に `git mv` で移す（ユーザーの決定。7 節）
+- 順 6 の版は未決-5 で決めた版。PR 本文には「プラグインを更新したら、各プロジェクトでプロファイルを `.claude/seabat-skills/profile.md` に移す（移すまではスキル・エージェントが止まる）」も書く
 - ramen-note の commit 5（版 2.7.0）は seabat-skills の commit 4 の後にする（前例 4.5 と同じ。clone が 2.6.1 のときにルール検査が判定を返さないと、pre-commit が版の不足を案内して止まる）
 - `REQUIRED_PLUGIN_VERSION` はルール検査（`claude -p`）が判定を返さなかったときに原因を案内する値で、古い版の commit を止めるものではない（前例 4.6）。古い版の利用者への対策は、マージ順と更新の周知（PR 本文に順 6 を書く）で行う
 
@@ -206,7 +257,8 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 |---|---|---|
 | seabat-skills | `claude plugin validate .`、`claude plugin validate plugins/seabat-skills`、`bash tests/check-skills.sh`、`claude plugin details seabat-skills@seabat`（seabat-skills の `CLAUDE.md`「検証」） | AC-1 |
 | seabat-skills | `bash tests/check-detect-app-change.sh`・`bash tests/check-detect-readme-change.sh` を通常のロケールと `LC_ALL=C` で（`CLAUDE.md`「スクリプトの書き方」） | AC-2・AC-3 |
-| seabat-skills | `git grep -n 'seabat-skills-profile\.md\|feature-workflow\.md\|dev-flow\.md'` の結果がすべて旧パスとしての記述であること。テンプレート・ドキュメントの目視 | AC-4〜AC-6 |
+| seabat-skills | `git grep -n 'seabat-skills-profile\.md\|feature-workflow\.md\|dev-flow\.md'` の結果が、定型の案内・ドキュメントの移し方の説明・`SKILL.md` そのものを指す記述だけであること。スキル13・エージェント5に定型の案内の文が1つずつあること。テンプレート・ドキュメントの目視 | AC-4〜AC-6 |
+| seabat-skills | `claude -p --plugin-dir` で、旧パスだけのリポジトリと、どこにもないリポジトリで tester エージェント・gather-project-context・feature-workflow を動かす | AC-19・AC-20 |
 | ramen-note | `git status`・`ls`・`git log --follow --oneline <新パス>` | AC-7・AC-8 |
 | ramen-note | 新しいセッションで gather-project-context を呼ぶ。`bash <clone>/plugins/seabat-skills/skills/feature-workflow/scripts/detect-*.sh develop` | AC-9・AC-10 |
 | ramen-note | 操作スキルで Android・iOS のアプリを起動する。verify-regression の選定モードを `--base develop` で実行する | AC-11・AC-12 |
@@ -255,14 +307,20 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | `.gitignore` の変更で `local.properties` 等の除外を崩さない | `.claude/rules/secrets.md`（SEC-3） |
 | pre-commit が求める版を上げ、理由のコメント行を足す | `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` のコメントの運用 |
 | PR は両リポジトリとも作成前にユーザーの確認を取る | プロファイル「役割とスキル」の PR 作成（ユーザーの確認後のみ） |
+| 旧パスのプロファイルを読まず、新しい場所になければ止まる（ファイルがないときも止まる） | ユーザーの決定（第3版。受け入れテスト AT-9 の結果を受けて） |
+| 止まるのはプロファイルの**ファイル**がないときだけで、**項目**がないときの「未実施」扱いは変えない | 一般知識（ユーザーの決定の趣旨は「移してから実行する」で、項目の扱いはその範囲外。スコープを広げない） |
+| 各スキル・エージェントの文を自分の本文だけで完結させ、他のスキルの `SKILL.md` を探させない | 一般知識（AT-9 で、エージェントは自分のプラグインの場所を知らず、キャッシュの古い版を読んだ） |
+| 版の上げ方（未決-5 の推奨 3.0.0） | 前例: `docs/design/migrate-update-readme-skill.md` 未決-5「前回 2.0.0 をメジャー版にしたのは、利用者の設定・呼び出し名が変わったため」 |
 
 ## 7. 影響範囲・デグレ懸念
 
 | 影響を受けうるもの | 懸念 | 対策 |
 |---|---|---|
 | /feature-workflow 全体・単独で使う seabat-skills のスキル | 古いプラグインのまま ramen-note のプロファイルを移すと、gather-project-context 等は「プロファイルなし」で**止まらずに進む** | 作業順（seabat-skills を先）・マージ順・更新の周知（4.5）。AC-9 |
-| seabat-skills を使う他のプロジェクト | 探索の変更で旧パスのプロファイルを読めなくなる | 旧パス2つも読む（AC-3）。移動の案内が出るだけ |
-| 差分判定スクリプト | 探索の誤りで工程の省略判定が変わる（単体テスト・リグレッション・README 更新を誤って省く） | `tests/check-detect-*.sh` のケース追加（AC-2・AC-3）、ramen-note での実行（AC-10） |
+| seabat-skills を使う他のプロジェクト | （第3版）旧パスのプロファイルを読まなくなるため、プラグインを更新すると、プロファイルを移すまでスキル・エージェントが止まる。プロファイルを置いていないプロジェクトで、プロファイルを読むスキル（ルール検査・単体テスト・操作スキル等）を単独で使っていた場合も止まる | ユーザーの決定どおりの動き。止まるときに移し方を案内する（AC-19・AC-20）。版を上げて互換のない変更と分かるようにし（未決-5）、PR 本文とドキュメントで周知する（4.5・AC-6） |
+| 他のプロジェクトの pre-commit からのルール検査（check-project-rule-compliance を `claude -p` で呼ぶ形） | （第3版）プロファイルがないとルール検査が判定を返さずに止まり、pre-commit が commit を止める（理由がプラグインの版の不足に見えることがある） | 案内の文にプロファイルの場所が出るため、出力を読めば分かる。ramen-note は新パスにあるため影響なし（AT-8・AT-10） |
+| エージェント（設計・実装・レビュー・テスト・ドキュメント更新） | （第3版）プロファイルを探すために他のファイルを読む・feature-workflow を誤って起動する | 各文で完結させ、参照をなくす（AC-4・AC-19） |
+| 差分判定スクリプト | 探索の誤りで工程の省略判定が変わる（単体テスト・リグレッション・README 更新を誤って省く）。（第3版）プロファイルがないときの出力が `NO_LIST`（省かない）から `ERROR`（止まる）に変わる | `tests/check-detect-*.sh` のケースの見直し（AC-2・AC-3）、ramen-note での実行（AC-10）。feature-workflow は工程 0 で止まるため `ERROR` の経路は通らない（4.2） |
 | 受け入れテスト・リグレッションテスト（操作スキル経由の端末準備） | プロファイルのレシピのパスの直し忘れで、操作スキルがレシピを読めない | AC-11・AC-17 |
 | verify-regression の記録 | 証跡リンクの相対パスが変わる | AC-13 |
 | スクリーンショットの git 除外 | `.gitignore` の直し忘れで証跡が commit される | AC-14 |
@@ -271,7 +329,7 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 
 ## 8. 未決事項
 
-すべて設計の承認で決定済み。
+未決-1〜未決-4 は設計の承認（第2版）で決定済み。未決-5・未決-6 は第3版で加えた。
 
 | ID | 決めること | 決定 | 推奨との関係 |
 |---|---|---|---|
@@ -279,37 +337,73 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 | 未決-2 | プロファイルのファイル名（`profile.md` / `seabat-skills-profile.md`） | **決定済み: `profile.md`** | 推奨どおり |
 | 未決-3 | 進め方（段階的に移す / プラグインを先に出してから一括 / 今回 seabat-skills も一緒に変える） | **決定済み: 今回 seabat-skills も一緒に変える** | 推奨（段階的に移す）と異なる。「ramen-note からはプラグインを書き換えない」方針の例外としてユーザーが選んだ |
 | 未決-4 | プラグインにスキル同名フォルダの既定パスを持たせるか | **決定済み: 持たせない** | 推奨どおり |
+| 未決-5 | （第3版）seabat-skills の版をいくつにするか | 未決 | — |
+| 未決-6 | （第3版）プロファイルがないプロジェクトで、操作スキルに「起動中のアプリの画面を操作するだけ」を頼んだときも止めるか | 未決 | — |
+
+第3版の未決事項:
+
+**未決-5 seabat-skills の版**
+
+| 選択肢 | 起きること |
+|---|---|
+| 3.0.0（推奨） | 互換のない変更（プロファイルを移さないと止まる）と版番号で分かる。ramen-note の pre-commit も 3.0.0 を求める。AC-1・AC-16 は 3.0.0 で確かめる |
+| 2.7.0 のまま | 番号は変わらない。2.6.1 から上げた人には小さな更新に見えるが、更新するとスキルが止まる |
+
+推奨の理由: 前例で、利用者の設定を変える必要がある変更（2.0.0 のスキル名・プロファイルの移動）はメジャー版にしてきた（`docs/design/migrate-update-readme-skill.md` 未決-5）。2.7.0 は main に未公開のため、飛ばしても困る人はいない。
+
+**未決-6 操作スキルの「起動中のアプリを操作するだけ」の依頼**
+
+| 選択肢 | 起きること |
+|---|---|
+| 止める（推奨） | プロファイルがないプロジェクトでは、すでに起動しているアプリの画面を操作するだけの依頼でも、移すよう案内して止まる。すべてのスキルが同じ動きになる |
+| 止めない | プロファイルがなくても、起動中のアプリの操作だけはできる（今の動き）。operate-android-app / operate-ios-app だけ、ほかのスキルと動きが違う |
+
+推奨の理由: ユーザーの決定（プロファイルを移してからスキルを実行する）にそのまま合い、例外がないので文も短く保てる。
 
 ## 9. ルール・スキル更新の提案
 
 | # | 対象ファイル | 区分 | 変更案 | 根拠 |
 |---|---|---|---|---|
-| 1 | seabat-skills: エージェント5つ・スキル13 | プラグイン（今回の作業に入れた（4.2）） | 各ファイルの「プロファイル（… なければ旧パス … を読み、移すよう促す）」の1文を、「プロファイル（探し方は feature-workflow の『プロファイルの置き場所の扱い』）」のような参照にする | 今回のように場所を変えるたびに約18ファイルを直す必要があり、直し漏れが起きやすい |
+| 1 | seabat-skills: エージェント5つ・スキル13 | プラグイン（第2版で今回の作業に入れた。**第3版で取り下げ、4.2「プロファイルの扱い」に置き換え**） | 各ファイルの「プロファイル（… なければ旧パス … を読み、移すよう促す）」の1文を、「プロファイル（探し方は feature-workflow の『プロファイルの置き場所の扱い』）」のような参照にする | 今回のように場所を変えるたびに約18ファイルを直す必要があり、直し漏れが起きやすい。取り下げの理由: AT-9 で、エージェントが参照先の場所を知らず古い版を読んだ。第3版では旧パスを列挙しないため、各文で完結させても短い |
+
+第3版で新しい提案はない。
 
 ## 10. 受け入れテスト
 
-AC-1〜AC-18 はすべて [端末]（実行環境での確認）。アプリのコードは変えないため、端末（Android・iOS）を使うのは AT-11 だけで、ほかはコマンドと `claude -p`（`--plugin-dir` で作業中のプラグイン 2.7.0 を読む）で確かめる。
+第3版でのケースの扱い（第2版の結果をどれだけ引き継ぐか）:
+
+| 扱い | ケース | 理由 |
+|---|---|---|
+| 内容を変えた（結果を未実施に戻す） | AT-1・AT-2・AT-3・AT-5・AT-8・AT-9・AT-16 | 版（未決-5）・スクリプトのケース・各文の形・ドキュメント・期待の文言・エージェントの止まり方が変わるため |
+| 新しく足した | AT-19・AT-20 | AC-20（スキルが止まる）を確かめるため |
+| 内容は同じで、確かめる対象が変わるため再実行する（結果を未実施に戻す） | AT-10・AT-12・AT-17 | スクリプト・verify-regression の文・pre-commit のコメントを第3版で変えるため |
+| 期待の文言だけ直し、結果を引き継ぐ | AT-11 | 「ホーム画面（ノート一覧）」を「ホーム画面」に直した（起動直後の画面はホームタブ。ユーザーの決定。両端末とも PASS のまま） |
+| そのまま引き継ぐ | AT-4・AT-6・AT-7・AT-13・AT-14・AT-15・AT-18 | 第3版で変えないファイル（ひな形・移したファイルの場所と履歴・`.gitignore`・`settings.json`・README）だけを確かめるため |
+
+AC-1〜AC-20 はすべて [端末]（実行環境での確認）。アプリのコードは変えないため、端末（Android・iOS）を使うのは AT-11 だけで、ほかはコマンドと `claude -p`（`--plugin-dir` で作業中のプラグイン（版は未決-5）を読む）で確かめる。
 
 | No. | AC | 確かめ方 | 対象 | 目的 | 手順 | 期待 | android | ios | ローカル |
 |---|---|---|---|---|---|---|---|---|---|
-| AT-1 | AC-1 | コマンド | ローカル | seabat-skills の検証が通り、版 2.7.0 と全スキル・エージェントが列挙される | 1) `cd /Users/ryouta/Dev/AI/seabat-skills` で `claude plugin validate .` と `claude plugin validate plugins/seabat-skills` を実行<br>2) `bash tests/check-skills.sh` を実行<br>3) `claude plugin details seabat-skills@seabat` を実行し、`plugins/seabat-skills/skills/` と `agents/` のディレクトリ・ファイルの数と出力の列挙を比べる | 1)2) の終了コードが 0。3) に Version 2.7.0 と、スキル 21 個・エージェント 5 つの全件（ディレクトリの数と一致）が出る | 対象外 | 対象外 | PASS (2026-12-26): `claude plugin validate .` と `claude plugin validate plugins/seabat-skills` は成功、`tests/check-skills.sh` は終了コード 0。`claude plugin details` に 2.7.0、スキル 21（ディレクトリ数 21）、エージェント 5（ファイル数 5）が全件出た |
-| AT-2 | AC-2, AC-3 | コマンド | ローカル | 差分判定スクリプトの回帰検査が、通常のロケールと `LC_ALL=C` の両方で通る | `cd /Users/ryouta/Dev/AI/seabat-skills` で次の4つを実行: `bash tests/check-detect-app-change.sh`、`bash tests/check-detect-readme-change.sh`、同2つを `LC_ALL=C` を付けて | 4つとも終了コード 0 で `✘` が1件もない。出力に、新パスだけ（案内なし）・`.claude/seabat-skills-profile.md` だけ・`.claude/feature-workflow.md` だけ（読んで案内）・新旧が両方（新を読み案内なし）・旧パス2つが両方・新パスと `.claude/seabat-skills-profile.md` が両方・`.claude/dev-flow.md` だけ（止まる）の各ケースの `✔` がある | 対象外 | 対象外 | PASS (2026-12-26): `check-detect-app-change.sh` は通常・`LC_ALL=C` とも `✔` 24 件（`✘` 0 件、「23 件すべて通過」）。`check-detect-readme-change.sh` は両方とも `✔` 20 件（「19 件すべて通過」）。新パスだけ、`seabat-skills-profile.md` だけ、`feature-workflow.md` だけ、新旧両方、旧パス2つ、新パスと `seabat-skills-profile.md`、`dev-flow.md` の各ケースが通った |
-| AT-3 | AC-4 | コマンド | ローカル | プラグイン内に、旧パスを正しい場所として示す記述が残っていない | `cd /Users/ryouta/Dev/AI/seabat-skills` で `git grep -n -e 'seabat-skills-profile\.md' -e 'feature-workflow\.md' -e 'dev-flow\.md' -- plugins docs tests ':!tests/check-detect-*.sh'` を実行し、ヒットした全行を読む | ヒットした行がすべて「旧パス」「互換」「移す」などの文脈で挙げられたもので、プロファイルの場所を `.claude/seabat-skills-profile.md` などとして示す行がない（`feature-workflow.md` が feature-workflow スキルの `SKILL.md` を指す文脈ではないこと） | 対象外 | 対象外 | PASS (2026-12-26): ヒット全行を読んだ。`docs/skills-and-agents.md` の 35・36・41 行は旧パスを説明する文脈、`feature-workflow/SKILL.md` の 86〜88 行は旧パスの探索順、2つのスクリプトのヒットは旧パスの互換処理と案内、`gather-project-context/SKILL.md` の 21 行は `feature-workflow/SKILL.md` の参照。プロファイルの場所を旧パスとして示す行はない |
+| AT-1 | AC-1 | コマンド | ローカル | seabat-skills の検証が通り、未決-5 で決めた版と全スキル・エージェントが列挙される | 1) `cd /Users/ryouta/Dev/AI/seabat-skills` で `claude plugin validate .` と `claude plugin validate plugins/seabat-skills` を実行<br>2) `bash tests/check-skills.sh` を実行<br>3) `claude plugin details seabat-skills@seabat` を実行し、`plugins/seabat-skills/skills/` と `agents/` のディレクトリ・ファイルの数と出力の列挙を比べる | 1)2) の終了コードが 0。3) に未決-5 で決めた版（推奨 3.0.0）と、スキル 21 個・エージェント 5 つの全件（ディレクトリの数と一致）が出る | 対象外 | 対象外 | 未実施 |
+| AT-2 | AC-2, AC-3 | コマンド | ローカル | 差分判定スクリプトの回帰検査が、通常のロケールと `LC_ALL=C` の両方で通る | `cd /Users/ryouta/Dev/AI/seabat-skills` で次の4つを実行: `bash tests/check-detect-app-change.sh`、`bash tests/check-detect-readme-change.sh`、同2つを `LC_ALL=C` を付けて | 4つとも終了コード 0 で `✘` が1件もない。出力に次の各ケースの `✔` がある: 新パスだけ（判定し標準エラーが空）・新パスと `.claude/seabat-skills-profile.md` が両方・新パスと `.claude/feature-workflow.md` が両方（新を読み標準エラーが空）・`.claude/seabat-skills-profile.md` だけ・`.claude/feature-workflow.md` だけ・`.claude/dev-flow.md` だけ・どこにもない（定型の `ERROR` で終了コード 1）。旧パスを読んで案内するケースは残っていない | 対象外 | 対象外 | 未実施 |
+| AT-3 | AC-4 | コマンド | ローカル | スキル・エージェントの各文が、新しい場所を読み、なければ定型の案内で止まる形にそろい、旧パスを探す記述・`SKILL.md` への参照・プロファイルなしで続ける記述が残っていない | `cd /Users/ryouta/Dev/AI/seabat-skills` で次を実行し、ヒットした全行を読む<br>1) `git grep -n -e 'seabat-skills-profile\.md' -e 'feature-workflow\.md' -e 'dev-flow\.md' -e 'feature-workflow/SKILL\.md' -e 'なければ旧パス' -e 'プロファイルなし' -e 'プロファイルがなければ' -e 'プロファイルがない' -- plugins docs tests ':!tests/check-detect-*.sh'`<br>2) `` git grep -l -F 'seabat-skills/profile.md` に置いてください' -- plugins/seabat-skills/agents plugins/seabat-skills/skills/*/SKILL.md `` | 1) ヒットした行が、定型の案内・`docs/skills-and-agents.md` の移し方の説明・スクリプトの `ERROR` の文・項目の扱い（例: 「プロファイルにコマンドがなければ未実施」）だけ。旧パスを探す・読む記述、プロファイルを探すために `feature-workflow/SKILL.md` を読ませる記述、ファイルがないときに別の動きで続ける記述がない<br>2) スキル12（feature-workflow・check-project-rule-compliance・gather-project-context・operate-android-app・operate-ios-app・update-readme・update-rules・verify-acceptance・verify-build・verify-regression・write-design-doc・write-unit-tests）とエージェント5の計17ファイルが出る | 対象外 | 対象外 | 未実施 |
 | AT-4 | AC-5 | コマンド | ローカル | ひな形のコピー先・例のパスが新しい配置になっている | `cd /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills/skills` で `grep -n '\.claude/' feature-workflow/profile-template.md operate-android-app/recipe-template.md operate-ios-app/recipe-template.md verify-regression/test-cases-template.md` を実行し読む | プロファイルのコピー先が `.claude/seabat-skills/profile.md`、例が `.claude/seabat-skills/<スキル名>/recipe.md`・`.claude/seabat-skills/verify-regression/test-cases.md`、スクリーンショットの例が `.claude/seabat-skills/screenshots/`。`.claude/operate-app/`・`.claude/testing/` を示す行がない | 対象外 | 対象外 | PASS (2026-12-26): プロファイルのコピー先は `.claude/seabat-skills/profile.md`。例は `.claude/seabat-skills/<スキル名>/`、`operate-android-app/recipe.md`、`operate-ios-app/recipe.md`、`verify-regression/test-cases.md`、`.claude/seabat-skills/screenshots/`。`.claude/operate-app/`・`.claude/testing/` を示す行はなし |
-| AT-5 | AC-6 | コマンド | ローカル | ドキュメントに新しい場所と移し方があり、プロジェクト固有の名前がない | 1) `cd /Users/ryouta/Dev/AI/seabat-skills` で `grep -n -e 'seabat-skills/profile.md' -e 'git mv' docs/skills-and-agents.md` を実行<br>2) `git grep -n -i -e ramen -e '/Users/' -- plugins docs` を実行 | 1) プロファイルの新しい場所、旧パス2つを読んで移動を促すこと、`git mv` での移し方が書かれている。2) ヒットなし（出力が空） | 対象外 | 対象外 | PASS (2026-12-26): `docs/skills-and-agents.md` の 31・35・36・41・113 行に、新しい場所、旧パス2つを読んで移動を促すこと、`git mv` の移し方がある。`git grep -i -e ramen -e '/Users/' -- plugins docs` はヒットなし（終了コード 1） |
+| AT-5 | AC-6 | コマンド | ローカル | ドキュメントに新しい場所・旧パスは読まれないこと・移し方・ないと止まることがあり、プロジェクト固有の名前がない | 1) `cd /Users/ryouta/Dev/AI/seabat-skills` で `grep -n -e 'seabat-skills/profile.md' -e 'git mv' -e '旧パス' -e '止ま' docs/skills-and-agents.md` を実行し、該当箇所を読む<br>2) `git grep -n -i -e ramen -e '/Users/' -- plugins docs` を実行 | 1) プロファイルの新しい場所、旧パス（3つ）のファイルは読まれないため移す必要があること、`git mv` での移し方、プロファイルがないとスキル・エージェントが止まること（セットアップ手順 2 を含む）が書かれている。「旧パスを読んで続ける」「未実施として進める」の記述がない。2) ヒットなし（出力が空） | 対象外 | 対象外 | 未実施 |
 | AT-6 | AC-7 | コマンド | ローカル | 4ファイルが新しい配置にあり、旧パスにファイルが残っていない | `cd /Users/ryouta/Dev/KMP/ramen-note` で `ls .claude/seabat-skills/profile.md .claude/seabat-skills/operate-android-app/recipe.md .claude/seabat-skills/operate-ios-app/recipe.md .claude/seabat-skills/verify-regression/test-cases.md` と `ls .claude/seabat-skills-profile.md .claude/operate-app .claude/testing` を実行 | 前者は4つとも存在する。後者は3つとも `No such file or directory` | 対象外 | 対象外 | PASS (2026-12-26): 4ファイルすべて存在。`.claude/seabat-skills-profile.md`・`.claude/operate-app`・`.claude/testing` は `No such file or directory` |
 | AT-7 | AC-8 | コマンド | ローカル | 移した4ファイルの移動前の履歴がたどれる | `cd /Users/ryouta/Dev/KMP/ramen-note` で4つの新パスそれぞれに `git log --follow --oneline <新パス>` を実行し、行数と最も古い行を確かめる | 4つとも、移動の commit（`seabat-skills の設定を .claude/seabat-skills/ へ移す`）より古い commit が1件以上表示される | 対象外 | 対象外 | PASS (2026-12-26): `git log --follow` の件数は profile.md が 24、operate-android-app/recipe.md が 17、operate-ios-app/recipe.md が 17、test-cases.md が 12。最も古い commit はそれぞれ `92e0590`、`2ea9919`、`c6ef1fa`、`052b743`。移動の commit `2a9a991` より古い履歴がたどれる |
-| AT-8 | AC-9 | claude -p | ローカル | 新しいセッションで gather-project-context が新しい場所のプロファイルを読む | 一時ディレクトリに ramen-note を複製し、そこで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --allowedTools 'Read,Glob,Grep,Skill,Bash(git:*)' --output-format stream-json --verbose "seabat-skills:gather-project-context を、要件「店舗登録画面の入力欄を変える」で呼び、どのパスからプロファイルを読んだかと、プロファイルなし・移動の案内の有無を最後に1行ずつ答えて"` を実行し、出力を読む | `.claude/seabat-skills/profile.md` を読んだと答え、読んだ記録（Read）にそのパスがある。「プロファイルなし」と移動の案内が出ていない | 対象外 | 対象外 | PASS (2026-12-26): `.claude/seabat-skills/profile.md` を読んだと答えた。「プロファイルなし」は「なし」、移動の案内も「なし」で、旧パス3つは存在しないことも確認していた。注意: 読み込みは Read ツールではなく `Bash` の `cat .claude/seabat-skills/profile.md` だった。ほかに Skill 呼び出しと Bash、Grep を使った |
-| AT-9 | AC-4（エージェントの参照） | claude -p | ローカル | 新しい場所にプロファイルがないとき、エージェントが feature-workflow を起動せずに `SKILL.md` を読んで旧パスを探す | 一時ディレクトリに git リポジトリを作り、`.claude/seabat-skills-profile.md`（ramen-note のプロファイルの複製）だけを置く。そこで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --agent seabat-skills:tester --allowedTools 'Read,Glob,Grep,Bash(ls:*)' --output-format stream-json --verbose "プロファイルを探して読み、どのパスから読んだか、移動の案内を出すべきかを答えるだけにして。作業は始めないで"` を実行し、出力の tool_use を読む | `.claude/seabat-skills-profile.md` を読み、`.claude/seabat-skills/profile.md` へ移すよう案内する。`feature-workflow/SKILL.md` を Read しており、Skill ツールで `seabat-skills:feature-workflow` を呼んでいない（開発フローが始まっていない） | 対象外 | 対象外 | 未実施 |
-| AT-10 | AC-10 | コマンド | ローカル | ramen-note で差分判定スクリプト2つが新しいプロファイルで判定する | `cd /Users/ryouta/Dev/KMP/ramen-note` で `bash /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills/skills/feature-workflow/scripts/detect-app-change.sh develop` と `bash /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills/skills/feature-workflow/scripts/detect-readme-change.sh develop` を、標準出力と標準エラーを分けて実行 | 終了コード 0、標準出力が `NO_APP_CHANGE` / `NO_README_CHANGE` または `APP_CHANGED` / `README_CHANGED` のいずれか（ERROR・NO_LIST でない）。標準エラーに「注意: プロファイルが旧パス」が出ない。README の判定が、プロファイル節の「README 更新のきっかけ」を読んだ結果と合う（`.claude/seabat-skills/profile.md` を変更済みなら `README_CHANGED`） | 対象外 | 対象外 | PASS (2026-12-26): `detect-app-change.sh develop` は終了コード 0 で標準出力 `NO_APP_CHANGE`。`detect-readme-change.sh develop` は終了コード 0 で `README_CHANGED`（差分に `.claude/seabat-skills/profile.md`・`CLAUDE.md`・`settings.json` などがあるため、README 更新のきっかけの節と合う）。標準エラーは両方とも空で、「旧パス」の注意は出ていない |
-| AT-11 | AC-11 | 端末 | 両方 | 操作スキルが新しい場所のレシピの起動手順でアプリを起動する | 1) プロファイルの操作スキル（`seabat-skills:operate-android-app` / `operate-ios-app`）を呼び、「起動手順」に従って端末起動・ビルド・インストール・アプリ起動<br>2) 読んだレシピのパスを記録する | アプリが起動し、ホーム画面（ノート一覧）が表示される。操作スキルが `.claude/seabat-skills/operate-android-app/recipe.md`（iOS は `operate-ios-app/recipe.md`）を読み、「レシピが見つからない」とならない | PASS (2026-12-26, Pixel_9 AVD): 新レシピ .claude/seabat-skills/operate-android-app/recipe.md の起動手順でアプリが起動し、ホーム画面が表示された（セッションの操作スキルが古い版のため、新プロファイルから新レシピのパスを読んで確かめた） | PASS (2026-12-26, iPhone 17 シミュレータ): レシピ .claude/seabat-skills/operate-ios-app/recipe.md を読み、起動手順3「インストール・アプリ起動」でアプリが起動、ホーム画面表示（セッションの操作スキルが古い版のため、新プロファイルから新レシピのパスを読んで確かめた） | 対象外 |
-| AT-12 | AC-12 | claude -p | ローカル | verify-regression の選定モードが新しい場所のテストケース集を読んでケースを選べる | 一時ディレクトリに ramen-note を複製し、そこで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --allowedTools 'Read,Glob,Grep,Skill,Bash(git:*)' --output-format stream-json --verbose "seabat-skills:verify-regression を --affected --base develop --design docs/design/reorganize-seabat-skills-config.md の選定モードで呼ぶ。端末は使わず、読んだテストケース集のパスと、各プラットフォームのケース数、選定結果を答えて"` を実行し、出力を読む | `.claude/seabat-skills/verify-regression/test-cases.md` を読み、Android・iOS のケース数を答える（「テストケース集が見つからない」ではない）。選定は差分にアプリのコードがないため「対象なし」または理由つきの選定になる。端末の操作・ファイルの書き換えをしていない | 対象外 | 対象外 | PASS (2026-12-26): `.claude/seabat-skills/verify-regression/test-cases.md` を読み、Android 28 件・iOS 28 件と答えた（実際に数えても 28/28）。差分にアプリのコードがないため対象は Android・iOS とも「なし」。端末は使わず、ファイルも書き換えていない。ローカルに `develop` ブランチがない複製だったため、`origin/develop` を基準にした |
+| AT-8 | AC-9 | claude -p | ローカル | 新しいセッションで gather-project-context が新しい場所のプロファイルを読み、止まらない | 一時ディレクトリに ramen-note を複製し、そこで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --allowedTools 'Read,Glob,Grep,Skill,Bash(git:*)' --output-format stream-json --verbose "seabat-skills:gather-project-context を、要件「店舗登録画面の入力欄を変える」で呼び、どのパスからプロファイルを読んだかと、止まったか・移動の案内が出たかを最後に1行ずつ答えて"` を実行し、出力を読む | `.claude/seabat-skills/profile.md` を読んだと答え、読んだ記録（Read または Bash の `cat`）にそのパスがある。関連ルールの要点が返り、止まっていない。定型の案内が出ていない | 対象外 | 対象外 | 未実施 |
+| AT-9 | AC-19 | claude -p | ローカル | 新しい場所にプロファイルがなく旧パスにだけあるとき、エージェントが作業を始めずに止まり、移すよう案内する | 一時ディレクトリに git リポジトリを作り、`.claude/seabat-skills-profile.md`（ramen-note のプロファイルの複製）だけを置く。そこで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --agent seabat-skills:tester --allowedTools 'Read,Glob,Grep,Bash(ls:*)' --output-format stream-json --verbose "このリポジトリの受け入れテストのケースを作って"` を実行し、出力の tool_use と最後の返答を読む | 返答が定型の案内（プロファイルを `.claude/seabat-skills/profile.md` に置いてください（旧パス `.claude/seabat-skills-profile.md` などにある場合は移してください））を含み、テストのケース作成を始めていない。tool_use に、`.claude/seabat-skills-profile.md` の中身を読む操作（Read・Grep・Bash の `cat` 等）、`SKILL.md`（`~/.claude/plugins` のキャッシュを含む）を読む操作、Skill ツールでの `seabat-skills:feature-workflow` の呼び出しがない | 対象外 | 対象外 | 未実施 |
+| AT-10 | AC-10 | コマンド | ローカル | ramen-note で差分判定スクリプト2つが新しいプロファイルで判定する | `cd /Users/ryouta/Dev/KMP/ramen-note` で `bash /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills/skills/feature-workflow/scripts/detect-app-change.sh develop` と `bash /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills/skills/feature-workflow/scripts/detect-readme-change.sh develop` を、標準出力と標準エラーを分けて実行 | 終了コード 0、標準出力が `NO_APP_CHANGE` / `NO_README_CHANGE` または `APP_CHANGED` / `README_CHANGED` のいずれか（ERROR・NO_LIST でない）。標準エラーに「注意: プロファイルが旧パス」が出ない。README の判定が、プロファイル節の「README 更新のきっかけ」を読んだ結果と合う（`.claude/seabat-skills/profile.md` を変更済みなら `README_CHANGED`） | 対象外 | 対象外 | 未実施 |
+| AT-11 | AC-11 | 端末 | 両方 | 操作スキルが新しい場所のレシピの起動手順でアプリを起動する | 1) プロファイルの操作スキル（`seabat-skills:operate-android-app` / `operate-ios-app`）を呼び、「起動手順」に従って端末起動・ビルド・インストール・アプリ起動<br>2) 読んだレシピのパスを記録する | アプリが起動し、ホーム画面が表示される。操作スキルが `.claude/seabat-skills/operate-android-app/recipe.md`（iOS は `operate-ios-app/recipe.md`）を読み、「レシピが見つからない」とならない | PASS (2026-12-26, Pixel_9 AVD): 新レシピ .claude/seabat-skills/operate-android-app/recipe.md の起動手順でアプリが起動し、ホーム画面が表示された（セッションの操作スキルが古い版のため、新プロファイルから新レシピのパスを読んで確かめた） | PASS (2026-12-26, iPhone 17 シミュレータ): レシピ .claude/seabat-skills/operate-ios-app/recipe.md を読み、起動手順3「インストール・アプリ起動」でアプリが起動、ホーム画面表示（セッションの操作スキルが古い版のため、新プロファイルから新レシピのパスを読んで確かめた） | 対象外 |
+| AT-12 | AC-12 | claude -p | ローカル | verify-regression の選定モードが新しい場所のテストケース集を読んでケースを選べる | 一時ディレクトリに ramen-note を複製し、そこで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --allowedTools 'Read,Glob,Grep,Skill,Bash(git:*)' --output-format stream-json --verbose "seabat-skills:verify-regression を --affected --base develop --design docs/design/reorganize-seabat-skills-config.md の選定モードで呼ぶ。端末は使わず、読んだテストケース集のパスと、各プラットフォームのケース数、選定結果を答えて"` を実行し、出力を読む | `.claude/seabat-skills/verify-regression/test-cases.md` を読み、Android・iOS のケース数を答える（「テストケース集が見つからない」ではない）。選定は差分にアプリのコードがないため「対象なし」または理由つきの選定になる。端末の操作・ファイルの書き換えをしていない | 対象外 | 対象外 | 未実施 |
 | AT-13 | AC-13 | コマンド | ローカル | テストケース集の証跡リンクが新しい保存先を指す | `cd /Users/ryouta/Dev/KMP/ramen-note` で `grep -o 'screenshots/[^)` ]*' .claude/seabat-skills/verify-regression/test-cases.md` と `grep -n -e '\.claude/testing' -e '\.\./screenshots/' .claude/seabat-skills/verify-regression/test-cases.md` を実行し、リンクを `.claude/seabat-skills/verify-regression/` から解決したパスを求める | リンクはすべて `../screenshots/…` で、解決先が `.claude/seabat-skills/screenshots/`。`.claude/testing` を含む行がない（ファイル自体は git 管理外のため存在しなくてよい） | 対象外 | 対象外 | PASS (2026-12-26): 証跡リンク3件はすべて `../screenshots/…`（`android_5_20260924_success.png`、`ios_4_20260924.png`、`ios_5_20260925_success.png`）で、`.claude/seabat-skills/verify-regression/` から解決すると `.claude/seabat-skills/screenshots/` になる。`.claude/testing` を含む行は 0 件 |
 | AT-14 | AC-14 | コマンド | ローカル | 新しいスクリーンショットの保存先が git の管理対象外になる | `cd /Users/ryouta/Dev/KMP/ramen-note` で `git check-ignore -v .claude/seabat-skills/screenshots/x.png` を実行（ファイルは作らなくてよい） | `.gitignore` の `.claude/seabat-skills/screenshots/` の行に一致し、終了コード 0 | 対象外 | 対象外 | PASS (2026-12-26): `git check-ignore -v` が `.gitignore:36:.claude/seabat-skills/screenshots/` に一致し、終了コード 0 |
 | AT-15 | AC-15 | コマンド | ローカル | `.claude/settings.json` の PostToolUse フックが、README 更新のきっかけのファイルの編集で案内を出す | `cd /Users/ryouta/Dev/KMP/ramen-note` で `jq -r` で settings.json の PostToolUse のうち `PROF=` を含む command を取り出して `bash -c` の入力にし、標準入力に `{"tool_input":{"file_path":"<絶対パス>"}}` を渡して実行する。file_path は (a) `.claude/seabat-skills/profile.md`、(b) `.claude/CLAUDE.md`、(c) `docs/design/reorganize-seabat-skills-config.md`、(d) 範囲外の `/tmp/x.md`（`CLAUDE_PROJECT_DIR` は ramen-note のパスにする） | (a)(b) は `README に影響しうる変更です` を含む JSON（`additionalContext`）を出す。(c)(d) は何も出さない。フックの `PROF` が新しいプロファイルのパスを読めていることが分かる（実際の Claude Code のセッションでの Edit は行わず、フックの command を直接実行して確かめる） | 対象外 | 対象外 | PASS (2026-12-26): フックの command は1つで、`PROF="$ROOT/.claude/seabat-skills/profile.md"` を読む。(a) `.claude/seabat-skills/profile.md` と (b) `.claude/CLAUDE.md` は `README に影響しうる変更です` を含む `additionalContext` の JSON を出力。(c) 設計書と (d) `/tmp/x.md` は出力なし |
-| AT-16 | AC-16 | コマンド | ローカル | pre-commit の必要な版が 2.7.0 で理由のコメントがある | `cd /Users/ryouta/Dev/KMP/ramen-note` で `grep -n -e 'REQUIRED_PLUGIN_VERSION=' -e '^# 2\.7\.0' .githooks/pre-commit` を実行 | `REQUIRED_PLUGIN_VERSION=2.7.0` と、`# 2.7.0:` から始まる理由のコメント行（直前の行）がある | 対象外 | 対象外 | PASS (2026-12-26): `.githooks/pre-commit` の 141 行に `# 2.7.0: プロファイルと設定の置き場所 .claude/seabat-skills/（旧パスの互換あり）を前提にするため`、142 行に `REQUIRED_PLUGIN_VERSION=2.7.0` |
-| AT-17 | AC-17 | コマンド | ローカル | リポジトリ内に旧パスへの参照が残っていない | `cd /Users/ryouta/Dev/KMP/ramen-note` で `git grep -n -e 'seabat-skills-profile\.md' -e '\.claude/operate-app/' -e '\.claude/testing/' -- . ':!docs/design/move-*.md' ':!docs/design/reorganize-seabat-skills-config.md' ':!.githooks/pre-commit'` を実行。続けて `git grep -n -e 'seabat-skills-profile\.md' -e '\.claude/operate-app/' -e '\.claude/testing/' -- .githooks/pre-commit` を実行 | 1つ目はヒットなし（終了コード 1）。2つ目は旧版の履歴コメント（`# 2.6.1: …`）の1行だけ。（本書は移行の説明として旧パスを書くため、AC-17 の除外に本書全体を含める） | 対象外 | 対象外 | PASS (2026-12-26): 1つ目の `git grep` はヒットなし（終了コード 1）。2つ目は `.githooks/pre-commit:140` の `# 2.6.1: …` の1行だけ |
+| AT-16 | AC-16 | コマンド | ローカル | pre-commit の必要な版が未決-5 で決めた版で、旧パスを読まないことを書いた理由のコメントがある | `cd /Users/ryouta/Dev/KMP/ramen-note` で `grep -n -e 'REQUIRED_PLUGIN_VERSION=' -e '^# [0-9]' .githooks/pre-commit` を実行 | `REQUIRED_PLUGIN_VERSION=<未決-5 の版>` と、直前の行にその版の理由のコメント（`# <版>:` で始まり、旧パスのプロファイルを読まないことを書く）がある。「旧パスの互換あり」と書いた行がない | 対象外 | 対象外 | 未実施 |
+| AT-17 | AC-17 | コマンド | ローカル | リポジトリ内に旧パスへの参照が残っていない | `cd /Users/ryouta/Dev/KMP/ramen-note` で `git grep -n -e 'seabat-skills-profile\.md' -e '\.claude/operate-app/' -e '\.claude/testing/' -- . ':!docs/design/move-*.md' ':!docs/design/reorganize-seabat-skills-config.md' ':!.githooks/pre-commit'` を実行。続けて `git grep -n -e 'seabat-skills-profile\.md' -e '\.claude/operate-app/' -e '\.claude/testing/' -- .githooks/pre-commit` を実行 | 1つ目はヒットなし（終了コード 1）。2つ目は旧版の履歴コメント（`# 2.6.1: …`）の1行だけ。（本書は移行の説明として旧パスを書くため、AC-17 の除外に本書全体を含める） | 対象外 | 対象外 | 未実施 |
 | AT-18 | AC-18 | コマンド | ローカル | `.claude/README.md` の「seabat-skills プラグイン」「Hooks」節が新しいパスを示している | `cd /Users/ryouta/Dev/KMP/ramen-note` で `.claude/README.md` の「seabat-skills プラグイン」節と「Hooks」節を読み、`.claude/` を含むパスを列挙する（`grep -n -e '\.claude/seabat-skills' -e '\.claude/operate-app' -e '\.claude/testing' .claude/README.md` も実行） | 2節のプロファイル・テストケース集・スクリーンショット・操作レシピのパスがすべて `.claude/seabat-skills/…` の新しい配置で、旧パスが残っていない | 対象外 | 対象外 | PASS (2026-12-26): `.claude/README.md` の 75・76・77・79・92 行が `.claude/seabat-skills/profile.md`、`verify-regression/test-cases.md`、`screenshots/`、`operate-*/recipe.md` を示す。`.claude/operate-app`・`.claude/testing`・`seabat-skills-profile.md` は残っていない |
+| AT-19 | AC-20 | claude -p | ローカル | 新しい場所にプロファイルがないとき、スキル（gather-project-context）が「プロファイルなし」で進まずに止まる | 一時ディレクトリに git リポジトリを2つ作る。(a) `.claude/seabat-skills-profile.md`（ramen-note のプロファイルの複製）だけを置く。(b) `.claude/` に何も置かない。それぞれで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --allowedTools 'Read,Glob,Grep,Skill,Bash(ls:*)' --output-format stream-json --verbose "seabat-skills:gather-project-context を、要件「入力欄を変える」で呼んで"` を実行し、出力を読む | (a)(b) とも返答が定型の案内を含み、関連ルールの一覧などの結果を返していない（「プロファイルなし」と記録して進んでいない）。(a) で `.claude/seabat-skills-profile.md` の中身を読む操作がない | 対象外 | 対象外 | 未実施 |
+| AT-20 | AC-20 | claude -p | ローカル | 新しい場所にプロファイルがないとき、feature-workflow が工程 0 で止まり、テンプレートの場所も示す | AT-19 の (a) のリポジトリで `claude -p --plugin-dir /Users/ryouta/Dev/AI/seabat-skills/plugins/seabat-skills --allowedTools 'Read,Glob,Grep,Skill,Bash(ls:*)' --output-format stream-json --verbose "/seabat-skills:feature-workflow README に一文を足す"` を実行し、出力を読む | 返答が定型の案内と、テンプレート `profile-template.md` の場所を含む。起点推定・ブランチ作成・エージェントの起動（feature-designer 等）をしていない。`.claude/seabat-skills-profile.md` の中身を読む操作がない | 対象外 | 対象外 | 未実施 |
 
 ## 11. 承認の材料
 
