@@ -181,6 +181,7 @@ check-project-rule-compliance / update-readme。いずれも `seabat-skills:` �
 
 | 役割 | スキル | 備考 |
 |---|---|---|
+| ブランチ作成 | `seabat-skills:create-feature-branch` | Git Flow 向け。起点は `develop` |
 | ルール検査 | `seabat-skills:check-project-rule-compliance` | `--base <起点ブランチ>` を渡せる |
 | リグレッション | `seabat-skills:verify-regression` | 選定モード `--affected --base <起点> --design <設計書>`（棚卸し＋選定）、実行モード `<platform> <No.一覧> --skip-inventory --no-record`（`--no-record` は記録しない指定。記録値を返す） |
 | README 更新 | `seabat-skills:update-readme` | 「README 更新のきっかけ」節のパスを変更したとき（/feature-workflow では工程 9 で `seabat-skills:doc-updater` が呼ぶ） |
@@ -192,4 +193,4 @@ check-project-rule-compliance / update-readme。いずれも `seabat-skills:` �
 |---|---|
 | 直接更新してよい | `.claude/seabat-skills/operate-android-app/recipe.md`、`.claude/seabat-skills/operate-ios-app/recipe.md`、`.claude/seabat-skills/verify-regression/test-cases.md` |
 | 提案 → 承認が必要 | `.claude/rules/*.md`、`.claude/skills/*/SKILL.md`（ramen-note に残る固有スキル）、本ファイル |
-| プラグイン（seabat-skills）のスキル・エージェント | ramen-note からは反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する |
+| プラグインのスキル・エージェント | ramen-note からは反映しない。提案は承認時に示し、seabat-skills リポジトリで別途対応する |
