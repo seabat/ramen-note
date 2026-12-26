@@ -85,7 +85,7 @@ ramen-note/
 
 ## 開発フロー
 開発フローのエージェント・汎用スキルはプラグインにある（直すときはプラグイン側で行い、`.claude/skills/`・`.claude/agents/` には
-置かない。どのプラグインかは `.claude/README.md`）。ramen-note 固有の値はプロファイル `.claude/seabat-skills-profile.md`。
+置かない。どのプラグインかは `.claude/README.md`）。ramen-note 固有の値はプロファイル `.claude/seabat-skills/profile.md`。
 
 ## スキルの設計方針
 `.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの

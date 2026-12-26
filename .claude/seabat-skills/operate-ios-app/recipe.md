@@ -4,12 +4,12 @@
 
 新しい機能を追加したり既存機能を改修したりした場合は、実際に本レシピの手順で動作確認したうえで、変更点をこのファイルに反映すること。
 
-`android.md`（Android版）と対になる内容。画面構成・ナビゲーションは基本的に共通（sharedUI の Compose Multiplatform コードをそのまま共有しているため）だが、**プラットフォーム固有の差異と Maestro 特有の操作クセ**がいくつかある。これらは必ず押さえること。
+`../operate-android-app/recipe.md`（Android版）と対になる内容。画面構成・ナビゲーションは基本的に共通（sharedUI の Compose Multiplatform コードをそのまま共有しているため）だが、**プラットフォーム固有の差異と Maestro 特有の操作クセ**がいくつかある。これらは必ず押さえること。
 
 ## 起動手順（端末の決定 → ビルド → インストール → アプリ起動）
 
 他のスキル（受け入れテスト・リグレッションテストなど）からも呼ばれる共通手順。
-標準端末はプロファイル `.claude/seabat-skills-profile.md` の「プラットフォーム」節に従う（ramen-note の標準は
+標準端末はプロファイル `.claude/seabat-skills/profile.md` の「プラットフォーム」節に従う（ramen-note の標準は
 **`iPhone 17`** シミュレータ。物理端末は手順が未整備のため対象外）。
 
 ### 1. 端末を決める
@@ -90,7 +90,7 @@ xcrun simctl launch "$UDID" dev.seabat.ramennote
 │                         └─ ピンタップ → 店舗詳細 (ShopScreen)
 └─ エリアカード「一覧」ボタン（`ReportListButton`）→ 食レポ一覧 (HistoryScreen、**エリア**フィルタ付き。店舗一覧ではない)
 
-⚠️ Android 版と共通の注意: エリアカードの「一覧」ボタンは AreaShopListScreen（店舗一覧）には遷移しない（`onAreaReportClick` → `goToHistoryWithAreaFiltering`）。店舗一覧を開くにはカード本体（ボタン以外の領域）をタップする。詳細は `android.md` 参照。
+⚠️ Android 版と共通の注意: エリアカードの「一覧」ボタンは AreaShopListScreen（店舗一覧）には遷移しない（`onAreaReportClick` → `goToHistoryWithAreaFiltering`）。店舗一覧を開くにはカード本体（ボタン以外の領域）をタップする。詳細は `../operate-android-app/recipe.md` 参照。
 
 予定 (ScheduleScreen) … 全訪問予定一覧
 └─ カードの 編集/削除 アイコン、食レポアイコンで AddReportScreen へ
@@ -109,7 +109,7 @@ xcrun simctl launch "$UDID" dev.seabat.ramennote
 
 ## Maestro 特有の操作クセ（このアプリで実際にハマった点）
 
-このアプリ（Compose Multiplatform 製、`resource-id`/`id` セレクタが使えない前提は `android.md` の「重要な前提」参照）を実際に操作して判明した、Maestro 固有の注意点。
+このアプリ（Compose Multiplatform 製、`resource-id`/`id` セレクタが使えない前提は `../operate-android-app/recipe.md` の「重要な前提」参照）を実際に操作して判明した、Maestro 固有の注意点。
 
 1. **同じテキストが複数箇所にある場合、`tapOn: "text"` は意図しない要素に当たることがある**。
    例：AddShop/EditShop 画面はアプリバーのタイトルが「登録」、送信ボタンのラベルも「登録」で完全に同じ文字列。`tapOn: "登録"` は最初に見つかった要素（タイトル）に一致してしまい、ボタンを押せない。`inspect_screen` で対象要素の `b`（bounds）を確認し、**曖昧な場合は `point:` で座標指定するか `index:` で区別する**こと。
@@ -152,7 +152,7 @@ xcrun simctl launch "$UDID" dev.seabat.ramennote
 
 1. **登録**: ノート画面右下 `[+]` → 「エリア名を入力してください」フィールドに入力 → 「登録する」
    - Unsplash 画像取得は、2026-09-19 時点では成功していたが、**2026-11-30 時点では失敗した**（応答が `UnsplashPhoto` として
-     解析できず画像なしになる）。この失敗はコード変更と無関係な環境起因として扱う（プロファイル `.claude/seabat-skills-profile.md` の
+     解析できず画像なしになる）。この失敗はコード変更と無関係な環境起因として扱う（プロファイル `.claude/seabat-skills/profile.md` の
      「環境起因とみなす事象」参照）。画像取得に失敗しても登録は成功し、カードは画像なし（グラデーション）で表示される
 2. **編集**: エリアカードを長押し → エリア名変更 / 画像変更 / 削除
    - 画像のないエリアで編集画面を開くと、最初に「画像の読み込みに失敗しました: 画像がありません」ダイアログが一度出る

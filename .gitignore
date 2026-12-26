@@ -33,7 +33,7 @@ node_modules/
 # .claude/: settings.local.json（個人ローカル設定）・テストの証跡スクリーンショット（リグレッション・受け入れ）
 # 以外はすべて追跡する
 .claude/settings.local.json
-.claude/testing/screenshots/
+.claude/seabat-skills/screenshots/
 
 # fastlane（リリース自動化）: lane が metadata/release-notes/ から生成するノートと実行時の出力
 fastlane/metadata/android/*/changelogs/

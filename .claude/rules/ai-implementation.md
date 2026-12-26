@@ -65,7 +65,7 @@
   リプレイ保護を使うには、各リクエストごとに使い捨てトークンを取得するようアプリ側を作り込む必要があり、
   本実装ではその対応をしていない。2026-09-24 に誤って有効化され、ストア配布のリリースビルドを含む
   全クライアントで AI 呼び出しの大半（実測 77%）が失敗する障害を引き起こした（該当インシデントは
-  `.claude/testing/regression-test-cases.md` の Android No.5 参照）。「基本」保護（適用）は
+  `.claude/seabat-skills/verify-regression/test-cases.md` の Android No.5 参照）。「基本」保護（適用）は
   有効のままでよい。
 
 ## 変更時の同期
@@ -80,7 +80,7 @@
   相当の API が追加されたら移行を検討する。
 - 過去に iOS 側がモデル更新（gemini-2.5-flash → gemini-3.1-flash-lite 移行）に追従できておらず、
   廃止直前のモデルを使い続けたことで `FirebaseAILogic.GenerateContentError` が発生した事例がある
-  （2026-09-25、`.claude/testing/regression-test-cases.md` iOS No.5 参照）。
+  （2026-09-25、`.claude/seabat-skills/verify-regression/test-cases.md` iOS No.5 参照）。
 
 ---
 
