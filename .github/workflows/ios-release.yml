@@ -1,29 +1,35 @@
-# release ブランチへのマージで、iOS のリリースビルドを App Store Connect へアップロードし、
-# 処理の完了を待って TestFlight の内部テストグループへ配信する。審査への提出は App Store Connect で手動で行う。
+# Git Flow の release ブランチ（release/x.y.z）への PR のマージで、iOS のリリースビルドを App Store Connect へ
+# アップロードし、処理の完了を待って TestFlight の内部テストグループへ配信する。
+# release/x.y.z を作っただけの push では動かない（下の upload の if）。審査への提出は App Store Connect で手動で行う。
 # 設計の理由と初回設定（証明書・プロファイル・Secrets・Environment 等）は docs/release-automation.md を参照
 name: iOS リリース（TestFlight 内部テスト）
 
 on:
   push:
-    # release への直接 push は Ruleset で禁止し、PR のマージだけがここに来るようにしている。
+    # release/x.y.z への直接 push は Ruleset で禁止し、PR のマージ（とブランチの作成）だけがここに来るようにしている。
     # 誤ったブランチからのアップロード（ビルド番号の消費）を防ぐため、手動実行（workflow_dispatch）は置かない
-    branches: [release]
+    branches: ['release/**']
 
 permissions:
   contents: read
 
 # 続けてマージしたときは順番待ちにする（アップロード後に止めると番号だけ消費した状態が残りうるため）。
+# GitHub は1つのグループに待機中を1件しか持たず、新しい実行が来ると古い待機中を取り消す。ブランチを作った push
+# （ジョブはスキップ）が配信の待機中を押し出さないよう、グループ名に作成かどうかを含めて別グループにする。
 # Android とは別グループにし、互いの失敗・待ちを独立させる
 concurrency:
-  group: ios-release
+  group: ios-release-${{ github.event.created }}
   cancel-in-progress: false
 
 jobs:
   upload:
+    # ブランチを作った push（created が真）では動かさない。作成時はまだ版を上げておらず、動くと
+    # 「番号が使用済み」で失敗して macOS ランナーの費用だけかかるため。版の更新は作成後の PR で入れ、そのマージで配信する
+    if: ${{ !github.event.created }}
     # ラベルを固定し、ランナーの既定 Xcode が変わってもビルドが黙って変わらないようにする。
     # Xcode 27.2（.xcode-version）を含むのは actions/runner-images の xcode-27 イメージ（macOS 27・arm64）だけのため、このラベルを使う
     runs-on: xcode-27
-    # Secrets は release ブランチだけが使える Environment に置く
+    # Secrets は release/* だけが使える Environment に置く
     environment: app-store-connect
     # クリーンビルド（キャッシュは Gradle のみ）＋アップロード＋ TestFlight の処理待ち（lane で 45 分に制限）が入る。
     # 処理待ちを lane 側で先に打ち切り、ジョブの強制終了より先に理由を出す。根拠は docs/release-automation.md の「時間の上限」

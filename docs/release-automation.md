@@ -1,7 +1,8 @@
 # リリースの自動化（Google Play 内部テスト / TestFlight 内部テスト）
 
-`release` ブランチへの PR のマージをきっかけに、Android と iOS のリリースビルドを作り、各ストアの
-**内部テスト**へ配信する仕組みの説明と、初回だけ必要な設定の手順。
+Git Flow の release ブランチ `release/x.y.z`（例: `release/1.5.0`）への PR のマージをきっかけに、Android と iOS の
+リリースビルドを作り、各ストアの**内部テスト**へ配信する仕組みの説明と、リリースの流れ・初回だけ必要な設定の手順。
+ブランチの使い分けは Git Flow（[A successful Git branching model](https://nvie.com/posts/a-successful-git-branching-model/)）に従う。
 
 | | Android | iOS |
 |---|---|---|
@@ -12,31 +13,137 @@
 | 公開の判断 | Play Console で製品版へ昇格（手動） | App Store Connect で審査へ提出（手動） |
 
 どちらも内部テストまでを自動にし、公開の判断は人が行う。2つのワークフローは別ファイル・別の同時実行グループで、
-互いの失敗・待ちに影響しない。ただし同じ `release` へのマージで両方が動くため、片方だけを直すためにマージし直すと、
+互いの失敗・待ちに影響しない。ただし同じ `release/x.y.z` へのマージで両方が動くため、片方だけを直すためにマージし直すと、
 成功済みのもう一方も同じ番号で動いて失敗する（共通の「片方だけ失敗したとき」）。
 
 ---
 
 ## 共通
 
+### リリースの流れ
+
+版ごとに `develop` の先頭から `release/x.y.z` を作り、内部テストで確かめてから `main` と `develop` へマージする。
+以下は 1.5.0 の例（`x.y.z` は先頭に `v` を付けない。タグ・GitHub の Release も同じ形）。
+
+```
+develop ──① 作成（develop の先頭を指す release/1.5.0）──► release/1.5.0     ※ジョブはスキップ（番号を消費しない）
+                                                             │
+  ② 準備: 作業ブランチで版を上げ・ノートを置く → PR をマージ ─►│→ 配信（Play 内部テスト / TestFlight 内部テスト）
+  ③ 修正（必要なときだけ）: 修正 + ビルド番号 +1 → PR をマージ ►│→ 配信（新しい番号）
+                                                             │
+  ④ 終了: PR release/1.5.0 → main をマージ → GitHub の Release 1.5.0 を作る
+          PR release/1.5.0 → develop をマージ → release/1.5.0 を削除
+  ⑤ 公開: Play Console で製品版へ昇格 / App Store Connect で審査へ提出（手動）
+```
+
+`main`・`develop` への直接 push は Ruleset で禁止しているため、`git flow release finish` は使わず、④は PR で行う。
+
+#### ① release/x.y.z を作る
+
+```bash
+git fetch origin
+git push origin origin/develop:refs/heads/release/1.5.0   # develop の先頭を指すブランチを作る（GitHub の画面で作ってもよい）
+```
+
+⚠️ **ブランチを作った push では配信されない。** ワークフローのジョブ `upload` は、ブランチを作った push
+（`github.event.created` が真）ではスキップする（作成時はまだ版を上げておらず、動くと「番号が使用済み」で失敗し、
+ランナーの費用だけかかるため）。手元で commit を足してから push でブランチを作ると、**その commit を含めて配信されない**。
+版の更新とノートは、必ず次の②の PR で入れる。
+
+#### ② 準備の PR（版の更新とリリースノート）
+
+`release/1.5.0` から作業ブランチを作り、`/seabat-skills:create-pr-to-release` で版を上げ・ノートを作り、マージ先に
+`release/1.5.0` を選んで PR を作る。この PR のマージで、Android と iOS のワークフローが動いて内部テストへ配信する。
+
+作業ブランチの名前は、版番号だけ（`1.5.0`）にも `release/` 始まりにもしない。版番号だけの名前は、終了時に作るタグ
+`1.5.0` と同じ名前になって git の参照が曖昧になり、`create-pr-to-release` のマージ先の候補にも出続ける
+（誤って選ぶと配信されない）。PR のマージ後は作業ブランチを消す。
+
+```bash
+git switch -c prepare/1.5.0 origin/release/1.5.0
+# /seabat-skills:create-pr-to-release（マージ先に release/1.5.0 を選ぶ）
+```
+
+#### ③ 修正を入れる（必要なときだけ）
+
+内部テストで不具合が見つかったら、`release/1.5.0` から作業ブランチを作って直し、PR でマージする。
+
+⚠️ **修正を入れるたびに、ビルド番号（Android の `versionCode` / iOS の `CURRENT_PROJECT_VERSION`）を上げる。**
+`release/x.y.z` へのマージのたびに配信が走るため、番号を上げないとストア側で「番号が使用済み」になって失敗する。
+versionName（`MARKETING_VERSION`）は変えない。
+
+```bash
+git switch -c fix-xxx origin/release/1.5.0
+# 修正を commit した後、Claude Code で同じ versionName を渡してビルド番号だけを上げる
+#   /seabat-skills:increment-app-version 1.5.0
+# （versionCode は常に +1 される。「現在値以下」の警告が出るが、そのまま続ける）
+gh pr create --base release/1.5.0
+```
+
+上げ忘れたままマージしたときの症状: Android はビルドの後に `APK specifies a version code that has already been used` 等で、
+iOS はビルドの前に `TestFlight に同じ番号が既にある、またはより大きい番号があります` で失敗する（ストアの状態は変わらない）。
+対処は、ビルド番号を上げる PR を `release/x.y.z` へもう一度マージする。
+
+#### ④ 終了（main・develop へのマージ、タグ、ブランチの削除）
+
+```bash
+# main へ（マージしてもリリースのワークフローは動かない）
+gh pr create --base main --head release/1.5.0 --title "1.5.0 をリリース"
+# マージ後、main の先頭に Release（タグ）を作る。次回の create-pr-to-release は
+# gh release list の最新を前回の版として差分を取るため、付け忘れるとノートの差分の起点がずれる
+git fetch origin
+gh release create 1.5.0 --target main --title 1.5.0 --generate-notes
+
+# develop へ（版の更新・ノート・修正を develop に戻す）
+gh pr create --base develop --head release/1.5.0 --title "1.5.0 の変更を develop に戻す"
+# マージ後、release/1.5.0 を消す（削除の push でもワークフローは動かない）
+git push origin --delete release/1.5.0
+```
+
+#### ⑤ 公開
+
+内部テストで確かめた後、Play Console で製品版へ昇格し、App Store Connect で審査へ提出する（手動。App Store の
+「新機能」はここで貼る）。
+
 ### きっかけと Ruleset
 
-どちらも `release` への `push` だけで動く（手動実行 `workflow_dispatch` は置かない。誤ったブランチからのアップロードで
-番号を消費し、取り消せないため）。`release` への直接 push は Ruleset で禁止し、PR のマージだけがきっかけになるようにする。
+どちらも `release/**` への `push` だけで動く（手動実行 `workflow_dispatch` は置かない。誤ったブランチからのアップロードで
+番号を消費し、取り消せないため）。ただしブランチを作った push（`github.event.created` が真）ではジョブ `upload` を
+スキップする（「リリースの流れ」の①）。`release/x.y.z` への直接 push は Ruleset で禁止し、PR のマージだけが配信の
+きっかけになるようにする。
 
-既存の Ruleset `main-develop-release`（Settings → Rules → Rulesets。対象 `develop` / `main` / `release`、PR 必須・承認 1 件・
-コードオーナーのレビュー）を使う。
+Ruleset（Settings → Rules → Rulesets）は2つ。
 
-- Bypass list の **Admin ロールの迂回モードを「For pull requests only」にする**（「Always」のままだと、管理者の直接 push で
-  アップロードが走る）
+| Ruleset | 対象 | 規則 |
+|---|---|---|
+| `main-develop-release`（id 28930312） | `refs/heads/develop`・`refs/heads/main` | 削除禁止・force push 禁止・PR 必須（承認 1 件・コードオーナーのレビュー） |
+| `release-branches` | `refs/heads/release/**/*` | force push 禁止・PR 必須（承認 1 件・コードオーナーのレビュー）。**削除は禁止しない**（終了後に消すため） |
+
+- どちらも Bypass list の **Admin ロールの迂回モードを「For pull requests only」にする**（「Always」のままだと、管理者の
+  直接 push でアップロードが走る）
 - Bypass list から Admin を外してはいけない。CODEOWNERS が `* @seabat` のため自分の PR を自分で承認できず、
   PR をマージできなくなる
 - 「For pull requests only」なら、PR のマージは今まで通り承認を迂回してでき、直接 push は管理者でも拒否される
+- ブランチの作成（既存の commit を指す push）は PR を経ないが、Ruleset のもとで作れることを確かめてから運用している。
+  作れなくなった場合は、作成のたびに Admin の迂回を一時的に「Always」にするか、PR 必須を外すかを決め直す
+
+Secrets を置く2つの Environment（`google-play`・`app-store-connect`）の Deployment branches は、どちらも
+`release/*`（type: branch）だけを許可する。許可にないブランチのジョブは「Branch is not allowed to deploy」で止まり、
+Secrets を読めない（番号は消費しない）。
+
+- Environment のパターンでは `*` が `/` に一致しないため、`release/1.5.0/x` のような名前は許可されない（Git Flow はこの形を使わない）
+- 確認のコマンド（読み取りだけ）:
+
+```bash
+gh api repos/{owner}/{repo}/environments/google-play/deployment-branch-policies
+gh api repos/{owner}/{repo}/environments/app-store-connect/deployment-branch-policies
+gh api repos/{owner}/{repo}/rulesets
+```
 
 ### 片方だけ失敗したとき（既知の制約）
 
-Android と iOS は同じ `release` への `push` で動く。片方が成功し、もう片方だけが失敗したとき、
-**直すために `release` へマージし直すと、成功済みの側も同じ番号でもう一度動き、その番号は使用済みのため失敗する**
+Android と iOS は同じ `release/x.y.z` への `push` で動く。片方が成功し、もう片方だけが失敗したとき、
+**直すために `release/x.y.z` へマージし直すと、成功済みの側も同じ番号でもう一度動き、その番号は使用済みのため失敗する**
 （仕組みは変えず、運用で回復する）。
 
 1. 失敗の原因がリポジトリの変更なしで直るもの（一時的なエラー、Secrets・App Store Connect / Play Console の設定）なら、
@@ -54,6 +161,7 @@ Android と iOS は同じ `release` への `push` で動く。片方が成功し
 
 Android の `versionName` / `versionCode`（`androidApp/build.gradle.kts`）と iOS の `MARKETING_VERSION` /
 `CURRENT_PROJECT_VERSION`（`project.pbxproj`）は、バージョン更新スキルで同じ値に上げる。
+`release/x.y.z` へ修正を入れるたびに、ビルド番号（`versionCode` / `CURRENT_PROJECT_VERSION`）も上げる（「リリースの流れ」の③）。
 iOS の lane は両者が一致しないとビルドの前に止まる（リリースノートのファイル名を共有するため）。
 
 ### リリースノート
@@ -93,9 +201,81 @@ composite action は Secrets を直接読めないため、各ワークフロー
 
 ### 初回の動かし方の共通事項
 
-`push` のきっかけでは、push されたコミットにあるワークフローのファイルが使われる。つまり、
-**ワークフローを含む変更を `release` にマージした瞬間に、初回のアップロードが走る**。
-マージ前に各プラットフォームの「初回だけ必要な設定」を済ませ、番号を上げ、ノートを置いておくこと。
+`push` のきっかけでは、push されたコミットにあるワークフローのファイルが使われる。`release/x.y.z` を作っただけでは
+走らず（「リリースの流れ」の①）、**最初の準備の PR（版の更新とノート）を `release/x.y.z` へマージした瞬間に走る**。
+そのマージ前に各プラットフォームの「初回だけ必要な設定」と、GitHub の設定（「きっかけと Ruleset」）を済ませておくこと。
+
+### 1本の release ブランチからの移行（一度だけ）
+
+以前は1本の `release` ブランチへのマージで配信していた。`release/x.y.z` 運用へ移るときに、一度だけ次を行う
+（この節の `release` は古いブランチを指す）。順序を守れば、途中で配信は起きない（`develop` へのマージは `release/**` に
+当たらず、古い `release` の先頭にはワークフローがない）。
+
+1. **Environment を変える**: `google-play`・`app-store-connect` の Deployment branches に `release/*` を足し、`release` を消す
+2. **Ruleset を変える**: `main-develop-release` の対象から `refs/heads/release` を外し、`release-branches`（「きっかけと Ruleset」の表）を作る
+3. **ブランチの作成を確かめる**: `release-branches` と同じ規則の一時的な Ruleset（対象 `refs/heads/ruleset-check/**/*`）を作り、
+   `git push origin origin/develop:refs/heads/ruleset-check/x` で作れること、PR を経ない新しい commit の push が拒否されることを
+   確かめる。確かめたら一時的なブランチと Ruleset を消す
+4. **古い `release` を消す**: `main` と同じ commit を指しているため、内容は失われない（2 で Ruleset の削除禁止から外した後に行う）。
+   残すと `create-pr-to-release` のマージ先の候補に出続け、誤って選ぶと配信されない
+5. ワークフローとこの手順書の変更を `develop` へマージする（4 の前でも後でもよい）
+
+コマンドの例（`{owner}/{repo}` は `gh` がカレントのリポジトリに置き換える。**実行前に変更前の値を取得して残しておく**）:
+
+```bash
+# 変更前の値を残す
+gh api repos/{owner}/{repo}/environments/google-play/deployment-branch-policies
+gh api repos/{owner}/{repo}/environments/app-store-connect/deployment-branch-policies
+gh api repos/{owner}/{repo}/rulesets/28930312
+
+# 1. Environment: release/* を足し、release を消す（<id> は上の取得結果の release の id）
+for env in google-play app-store-connect; do
+  gh api -X POST repos/{owner}/{repo}/environments/$env/deployment-branch-policies -f name='release/*' -f type=branch
+done
+gh api -X DELETE repos/{owner}/{repo}/environments/google-play/deployment-branch-policies/<id>
+gh api -X DELETE repos/{owner}/{repo}/environments/app-store-connect/deployment-branch-policies/<id>
+
+# 2. Ruleset: main-develop-release の対象から release を外し、release-branches を作る
+#    既存の Ruleset は、取得した全体から refs/heads/release だけを除いて送る（一部だけを送ると、省いた項目の扱いが
+#    仕様で確かめきれず、守る対象の決め打ちは今の設定と食い違うおそれがあるため）。id・source・_links などの
+#    読み取り専用の項目は、送る本文に含めない
+dir="$(mktemp -d)"   # 取得値はリポジトリの外に置く（誤って commit しないため）
+gh api repos/{owner}/{repo}/rulesets/28930312 > "$dir/ruleset-before.json"
+jq -e '.conditions.ref_name.include | index("refs/heads/release")' "$dir/ruleset-before.json"   # 含まれていなければ止まる
+jq '{name, target, enforcement, bypass_actors, rules, conditions}
+    | .conditions.ref_name.include -= ["refs/heads/release"]' "$dir/ruleset-before.json" > "$dir/ruleset-after.json"
+diff <(jq -S '{name, target, enforcement, bypass_actors, rules, conditions}' "$dir/ruleset-before.json") <(jq -S . "$dir/ruleset-after.json")
+# ↑ 差分が include から refs/heads/release が消えたことだけ（直前の行のカンマを含む）であることを確かめてから送る
+gh api -X PUT repos/{owner}/{repo}/rulesets/28930312 --input "$dir/ruleset-after.json"
+gh api -X POST repos/{owner}/{repo}/rulesets --input - <<'EOF'
+{
+  "name": "release-branches",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["refs/heads/release/**/*"], "exclude": []}},
+  "rules": [
+    {"type": "non_fast_forward"},
+    {"type": "pull_request", "parameters": {
+      "required_approving_review_count": 1,
+      "dismiss_stale_reviews_on_push": false,
+      "require_code_owner_review": true,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": false
+    }}
+  ],
+  "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}]
+}
+EOF
+
+# 3. 一時的な Ruleset で確かめる（上の JSON の name を ruleset-check、include を refs/heads/ruleset-check/**/* にして作る）
+git push origin origin/develop:refs/heads/ruleset-check/x       # 作れること
+# PR を経ない新しい commit の push が拒否されることを確かめた後、片付ける
+git push origin --delete ruleset-check/x
+gh api -X DELETE repos/{owner}/{repo}/rulesets/<一時的な Ruleset の id>
+
+# 4. 古い release を消す
+git push origin --delete release
+```
 
 ---
 
@@ -104,7 +284,7 @@ composite action は Secrets を直接読めないため、各ワークフロー
 ### 全体の流れ
 
 ```
-release へ PR をマージ（直接 push は Ruleset で禁止）
+release/x.y.z へ PR をマージ（直接 push は Ruleset で禁止。ブランチの作成の push ではスキップ）
   └─ GitHub Actions（Environment: google-play）
        1. Secrets から local.properties を作る（API キーが空なら失敗）
        2. Secrets からアップロード鍵を復元する
@@ -125,8 +305,8 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
 | 論点 | 決定 | 理由 |
 |---|---|---|
 | アップロード先 | 内部テストトラックに「完了」で上げる | Play 経由のビルド（Play App Signing で再署名されたもの）を製品版の前に実機で確認できる。App Check のリプレイ保護の障害（`.claude/rules/ai-implementation.md`）のように、ストア配布のビルドでしか出ない問題がある。公開の最終判断は人が行う |
-| きっかけ | `release` への `push` のみ。Ruleset で直接 push を禁止 | ワークフローが単純になり、ビルド対象が `release` の先頭コミットと一致する。手動実行は誤ったブランチからのアップロード（versionCode を消費し取り消せない）を防ぐため置かない |
-| versionCode | バージョン更新スキルで上げた値をそのまま使う | Android と iOS の番号を揃えたまま、リポジトリと Play の値を一致させる。上げ忘れは Play API のエラーで止まる |
+| きっかけ | `release/**` への `push` のみ（ブランチの作成の push ではスキップ）。Ruleset で直接 push を禁止 | ワークフローが単純になり、ビルド対象が `release/x.y.z` の先頭コミットと一致する。作成時はまだ版を上げていないため動かさない。手動実行は誤ったブランチからのアップロード（versionCode を消費し取り消せない）を防ぐため置かない |
+| versionCode | バージョン更新スキルで上げた値をそのまま使う。`release/x.y.z` へ修正を入れるたびに上げる | Android と iOS の番号を揃えたまま、リポジトリと Play の値を一致させる。上げ忘れは Play API のエラーで止まる |
 | リリースノート | `metadata/release-notes/` を唯一の置き場所とし、lane で変換する | iOS と同じファイルを使い続けられる。fastlane の `supply` はノートがなくても上げてしまうため、lane で「なければ失敗」にする |
 | 掲載情報・画像 | 上げない（`skip_upload_metadata` / `skip_upload_images` / `skip_upload_screenshots`） | Play Console で手入力している掲載情報を上書きしないため。`supply` の既定は「上げる」なので注意 |
 | マッピング | 何もしない | AAB にマッピングが含まれるため Play 側は自動で読める。Crashlytics へはビルド時に Crashlytics の Gradle プラグインが送る |
@@ -177,7 +357,7 @@ base64 -i upload-keystore.jks | pbcopy   # macOS。クリップボードに Base
 **Environment**（Settings → Environments → New environment）
 
 - 名前: `google-play`
-- Deployment branches and tags: 「Selected branches and tags」で `release` だけを許可する
+- Deployment branches and tags: 「Selected branches and tags」で `release/*`（Ref type: Branch）だけを許可する
 
 **Secrets**（Environment `google-play` の Environment secrets に登録する）
 
@@ -195,7 +375,7 @@ Ruleset は共通の「きっかけと Ruleset」を参照。
 
 ### 初回の動かし方
 
-共通の「初回の動かし方の共通事項」のとおり、マージした瞬間に走る。マージ前に次を済ませておくこと。
+共通の「初回の動かし方の共通事項」のとおり、最初の準備の PR を `release/x.y.z` へマージした瞬間に走る。マージ前に次を済ませておくこと。
 
 1. 上の「初回だけ必要な設定」をすべて行う
 2. versionCode を Play で未使用の値に上げる（バージョン更新スキル）
@@ -211,9 +391,10 @@ Ruleset は共通の「きっかけと Ruleset」を参照。
 
 | 症状 | 原因と対処 |
 |---|---|
-| `Secret … が設定されていません` / `環境変数 … が設定されていません` | Environment `google-play` の Secrets を確認する。`release` 以外のブランチでは Secrets は読めない |
-| `リリースノートがありません` / `節がありません` / `上限 500 文字を超えています` | `metadata/release-notes/<versionName>.md` を追加・修正して、もう一度 `release` へマージする |
-| `APK specifies a version code that has already been used` 等 | versionCode の上げ忘れ。`increment-app-version` で上げてマージし直す |
+| `Secret … が設定されていません` / `環境変数 … が設定されていません` | Environment `google-play` の Secrets を確認する。`release/*` 以外のブランチでは Secrets は読めない |
+| `Branch "…" is not allowed to deploy to google-play` | Environment `google-play` の Deployment branches に `release/*` があるか確認する（共通の「きっかけと Ruleset」） |
+| `リリースノートがありません` / `節がありません` / `上限 500 文字を超えています` | `metadata/release-notes/<versionName>.md` を追加・修正して、もう一度 `release/x.y.z` へマージする |
+| `APK specifies a version code that has already been used` 等 | versionCode の上げ忘れ（`release/x.y.z` への修正のたびに上げる）。`increment-app-version` で上げて `release/x.y.z` へマージし直す（共通の「リリースの流れ」の③） |
 | 認証・権限のエラー（`403` 等） | Play Console でサービスアカウントの権限、Google Cloud で API の有効化を確認する |
 | 一時的なエラー | GitHub の Actions 画面の「Re-run jobs」で同じコミットを再実行する |
 
@@ -239,7 +420,7 @@ versionCode を消費するので注意する。
 ### 全体の流れ
 
 ```
-release へ PR をマージ（直接 push は Ruleset で禁止）
+release/x.y.z へ PR をマージ（直接 push は Ruleset で禁止。ブランチの作成の push ではスキップ）
   └─ GitHub Actions: ios-release.yml（xcode-27 ランナー、Environment: app-store-connect）
        1. checkout
        2. .xcode-version の Xcode を xcode-select（なければ失敗）
@@ -273,7 +454,7 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
 | # | 論点 | 決定 | 理由 |
 |---|---|---|---|
 | 1 | 自動化の範囲 | アップロード → 処理の完了待ち → TestFlight の内部テストグループへの配信まで。審査提出は手動 | Android の「内部テストまで自動、公開判断は人」と同じ。処理を待たないと処理の失敗に気づけない |
-| 2 | きっかけ・ワークフロー | 別ファイル `ios-release.yml`、`push: branches: [release]`。Environment `app-store-connect`（release のみ）。concurrency は iOS 専用。`workflow_dispatch` なし | Ruleset で release への直接 push は禁止済み。手動実行は誤ったブランチからのアップロード（番号の消費）を防ぐため置かない。Android と別ファイル・別グループにして互いの失敗・待ちを独立させる |
+| 2 | きっかけ・ワークフロー | 別ファイル `ios-release.yml`、`push: branches: ['release/**']`（ブランチの作成の push ではスキップ）。Environment `app-store-connect`（`release/*` のみ）。concurrency は iOS 専用。`workflow_dispatch` なし | Ruleset で `release/x.y.z` への直接 push は禁止済み。作成時はまだ版を上げていないため動かさない。手動実行は誤ったブランチからのアップロード（番号の消費）を防ぐため置かない。Android と別ファイル・別グループにして互いの失敗・待ちを独立させる |
 | 3 | 署名の材料 | 配布用証明書（.p12）と App Store 用プロファイルを Base64 で Secrets に置く。API キーは App Manager ロール | Android のアップロード鍵と同じ形。クラウド署名は Admin ロールが要り、match は証明書用の別リポジトリ等が要るため採らない（最小権限） |
 | 4 | 手動署名への切替 | lane 内で `update_code_signing_settings`（target `iosApp`、Release のみ）で作業コピーだけ Manual に。`build_app` の `export_options` でプロファイルを指定 | リポジトリの pbxproj（Automatic）は手元の開発で使うため変えない。xcodebuild の引数での上書きは SPM パッケージのターゲットにも効いて壊れるため採らない |
 | 5 | バージョン番号 | pbxproj の値をそのまま使う。ビルド前に `latest_testflight_build_number` と比べ、大きくなければ止める。Android の値と一致しなければ止める | macOS ランナーは課金が Linux の 10 倍のため、ビルド前に止める。リリースノートのファイル名を Android と共有するため一致が必要 |
@@ -284,7 +465,7 @@ release へ PR をマージ（直接 push は Ruleset で禁止）
 | 10 | キャッシュ・時間の上限 | `setup-java` の `cache: gradle` のみ。ジョブは `timeout-minutes: 150`、TestFlight の処理待ちは lane で 45 分（`wait_processing_timeout_duration`） | キャッシュはまず単純にし、初回のビルド時間を測って再検討する。時間の上限は下の「時間の上限」 |
 | 11 | API キー（Unsplash / Maps） | Secrets から `local.properties` を作り空なら失敗。`app-store-connect` にも同じ値を登録 | iOS も commonMain の BuildSecrets を使い、Release 構成で `verifyApiKeys` が走る。2か所管理になるため、ローテーション時は両方を更新する（共通の「API キーの Secrets」） |
 | 12 | Crashlytics dSYM | `upload_to_testflight`（配信）の後に `upload_symbols_to_crashlytics`。失敗しても警告で続行 | iOS に dSYM 送信の Run Script がなく、クラッシュを読めない。配信の後に置き、送信の時間で配信が遅れたり時間の上限に掛かったりしないようにする。dSYM の失敗でリリースを止めない |
-| 13 | 初回実行 | develop に入れておき、次の実際のリリースで release へマージする | 自動化のためだけに番号を消費しない |
+| 13 | 初回実行 | develop に入れておき、次の実際のリリースの `release/x.y.z` への準備の PR で動かす | 自動化のためだけに番号を消費しない |
 | 14 | 配信 | `upload_to_testflight(groups: [TESTFLIGHT_INTERNAL_GROUP], distribute_external: false, submit_beta_review: false)`。グループ名は Fastfile の定数で `Seabat`（既存グループ） | 外部テスターは Beta App Review が要るため対象外。`submit_beta_review` の既定（true）のままだと groups を渡したときに Beta App Review へ提出されるため止める |
 | 15 | 運用ドキュメント | 本書に統合（共通 → Android → iOS） | 共通の手順（Ruleset・ノート・Ruby）を一度だけ書く |
 | 16 | アップロード後の失敗 | 再実行では回復させない。「同じ番号が既にある」のエラーに手動での配信の案内を出す | アップロード後の失敗を再実行で回復させる仕組みは複雑になる。番号の事前チェックで二重アップロードは防げる |
@@ -361,7 +542,7 @@ fastlane 2.242.0 はグループの自動配信の設定を見ずに API でビ�
 **Environment**（Settings → Environments → New environment）
 
 - 名前: `app-store-connect`
-- Deployment branches and tags: 「Selected branches and tags」で `release` だけを許可する
+- Deployment branches and tags: 「Selected branches and tags」で `release/*`（Ref type: Branch）だけを許可する
 
 **Secrets**（Environment `app-store-connect` の Environment secrets に登録する）
 
@@ -385,8 +566,8 @@ Ruleset は共通の「きっかけと Ruleset」を参照。
 
 ### 初回の動かし方
 
-自動化のためだけに番号を消費しないよう、この仕組みは develop に入れておき、**次の実際のリリース**（バージョン更新・
-リリースノートと一緒）で `release` へマージする。マージ前に次を済ませておくこと。
+自動化のためだけに番号を消費しないよう、この仕組みは develop に入れておき、**次の実際のリリース**の `release/x.y.z` への
+準備の PR（バージョン更新・リリースノート）のマージで動かす。マージ前に次を済ませておくこと。
 
 1. 上の「初回だけ必要な設定」をすべて行う
 2. iOS と Android のバージョンを、App Store Connect・Play で未使用の同じ値に上げる（バージョン更新スキル）
@@ -426,11 +607,12 @@ Ruleset は共通の「きっかけと Ruleset」を参照。
 
 | 症状 | 原因と対処 |
 |---|---|
-| `Secret … が設定されていません` / `環境変数 … が設定されていません` | Environment `app-store-connect` の Secrets を確認する。`release` 以外のブランチでは Secrets は読めない |
+| `Secret … が設定されていません` / `環境変数 … が設定されていません` | Environment `app-store-connect` の Secrets を確認する。`release/*` 以外のブランチでは Secrets は読めない |
+| `Branch "…" is not allowed to deploy to app-store-connect` | Environment `app-store-connect` の Deployment branches に `release/*` があるか確認する（共通の「きっかけと Ruleset」） |
 | `/Applications/Xcode_<版>.app がランナーにありません` | ランナーのイメージから Xcode が消えた（新しいパッチ版に置き換わった等）。actions/runner-images の一覧を見て `.xcode-version` かランナーのラベルを直す |
 | `iOS と Android のバージョンが一致していません` | `increment-app-version` で両方を同じ値にしてマージし直す |
-| `リリースノートがありません` / `節がありません` / `節が空です` / `TestFlight の上限 4000 バイトを超えています` | `metadata/release-notes/<versionName>.md` を追加・修正して、もう一度 `release` へマージする |
-| `TestFlight に同じ番号が既にある、またはより大きい番号があります` | 前の実行でアップロードまで済んでいるなら、**再実行では回復しない**。App Store Connect の TestFlight で、そのビルドの「テスト内容」にノートの本文を入れ、内部テストグループ `Seabat` に手で追加する。新しく上げるなら `increment-app-version` で番号を上げてマージし直す。Android だけを直すためにマージし直した場合は、共通の「片方だけ失敗したとき」 |
+| `リリースノートがありません` / `節がありません` / `節が空です` / `TestFlight の上限 4000 バイトを超えています` | `metadata/release-notes/<versionName>.md` を追加・修正して、もう一度 `release/x.y.z` へマージする |
+| `TestFlight に同じ番号が既にある、またはより大きい番号があります` | 前の実行でアップロードまで済んでいるなら、**再実行では回復しない**。App Store Connect の TestFlight で、そのビルドの「テスト内容」にノートの本文を入れ、内部テストグループ `Seabat` に手で追加する。`release/x.y.z` への修正で番号を上げ忘れた場合も、この症状になる（ビルドの前に止まり、ストアは変わらない）。新しく上げるなら `increment-app-version` で番号を上げて `release/x.y.z` へマージし直す（共通の「リリースの流れ」の③）。Android だけを直すためにマージし直した場合は、共通の「片方だけ失敗したとき」 |
 | アップロードで拒否される（`ITMS-90186` の `The train version … is closed for new build submissions`、`ITMS-90062` の `must contain a higher version than that of the previously approved version` 等。そのバージョンが公開済みで新しいビルドを受け付けない） | ビルド前のチェックは同じバージョン内の番号の重複しか見ないため、Archive の後で初めて止まる。公開済みのバージョンには番号だけ上げても上がらない。`increment-app-version` で**バージョン（MARKETING_VERSION）も**上げ、そのバージョンのノートを置いてマージし直す |
 | 署名のエラー（`No profile for team …` / `doesn't include signing certificate …` 等） | 証明書とプロファイルの組が合っていない、または期限切れ。「証明書・プロファイルの期限が切れたとき」の手順で作り直す |
 | `Missing package product …` が5つ同時に出る | SPM のパッケージの解決の失敗（個々のプロダクト名の誤りではない）。`.claude/rules/dependencies.md` の「iOS の Swift Package（SPM）が壊れたときの対処」を参照。一時的なものなら再実行する |
