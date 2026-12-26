@@ -58,7 +58,6 @@ seabat-skills の設定**ではない**もの（移さない）:
 - プラグインにスキル同名フォルダの既定パスを持たせること（未決-4 で「持たせない」に決定）。各データのパスは今までどおりプロファイルで指定する
 - `.claude/seabat-skills/` に説明用の README を置くこと（update-readme の管轄が増えるため。要望があれば別途）
 - 過去の作業記録の設計書（`move-ui-operators-to-plugin.md`・`move-regression-test-runner-to-plugin.md` 等）の旧パス（当時の記録として残す。前例どおり）
-- プラグインの各ファイルに繰り返されている「プロファイルの探し方」の1文を、参照1つにまとめる改善（今回は文のパスを直すだけにする。9 の提案-1）
 - seabat-skills の `.claude-plugin/marketplace.json`（description にプロファイルの場所を書いていないため変えない）
 
 ## 3. 受け入れ条件
@@ -83,7 +82,7 @@ seabat-skills の設定**ではない**もの（移さない）:
 | AC-14 | [ramen-note] 新しいスクリーンショットの保存先に置いたファイルが git の管理対象外になる（`git check-ignore` が一致を返す） | [端末] |
 | AC-15 | [ramen-note] Claude Code で、プロファイルの「README 更新のきっかけ」のパスに当たるファイルを編集すると、README 更新の案内が出る | [端末] |
 | AC-16 | [ramen-note] `.githooks/pre-commit` の `REQUIRED_PLUGIN_VERSION` が 2.7.0 で、2.7.0 を求める理由のコメント行がある | [端末] |
-| AC-17 | [ramen-note] リポジトリ内（過去の作業記録の設計書と本書の 11 節を除く）に、旧パス（`.claude/seabat-skills-profile.md`・`.claude/operate-app/`・`.claude/testing/`）への参照が残っていない | [端末] |
+| AC-17 | [ramen-note] リポジトリ内（過去の作業記録の設計書、本書の 11 節、`.githooks/pre-commit` の版の履歴コメントを除く）に、旧パス（`.claude/seabat-skills-profile.md`・`.claude/operate-app/`・`.claude/testing/`）への参照が残っていない | [端末] |
 | AC-18 | [ramen-note] `.claude/README.md` の「seabat-skills プラグイン」「Hooks」節が新しいパスを示している | [端末] |
 
 ## 4. 変更方針
@@ -129,7 +128,9 @@ seabat-skills の設定**ではない**もの（移さない）:
 | — | どれもない | 「プロファイルなし」（従来どおり） |
 
 - 詳しい扱いは feature-workflow の `SKILL.md`（「プロファイルの置き場所の扱い」の箇条書き）と `docs/skills-and-agents.md` に1回だけ書く。
-  各スキル・エージェントは「プロファイル（`.claude/seabat-skills/profile.md`。なければ旧パス `.claude/seabat-skills-profile.md`・`.claude/feature-workflow.md` を読み、移すよう促す）」の1文にする（2.6.1 の前例と同じ書き方）
+  各スキル・エージェントは、プロファイルの場所と「なければ旧パスを探す」だけを書き、探し方はその箇所を参照する1文にする（設計の承認で提案-1 を今回に入れた）。
+  スキルは `${CLAUDE_SKILL_DIR}/../feature-workflow/SKILL.md` の「プロファイルの置き場所の扱い」、エージェントは `seabat-skills:feature-workflow` スキルの同じ箇所を参照する。
+  場所そのもの（`.claude/seabat-skills/profile.md`）は、単独で呼ばれたスキル・エージェントが参照先を読まなくても新しい場所を読めるよう各文に残す（旧パスの列挙だけを1か所にまとめる）
 - プラグインにはプロファイルの場所だけを持たせ、レシピ・テストケース集・証跡の場所は今までどおりプロファイルで指定させる
   （未決-4 の決定。seabat-skills の `CLAUDE.md`「このリポジトリに入れないもの」）
 
@@ -283,7 +284,7 @@ ramen-note（/feature-workflow の中では `--env FEATURE_WORKFLOW_SKIP_RULES_R
 
 | # | 対象ファイル | 区分 | 変更案 | 根拠 |
 |---|---|---|---|---|
-| 1 | seabat-skills: エージェント5つ・スキル13 | プラグイン（今回の範囲外。seabat-skills で別途） | 各ファイルの「プロファイル（… なければ旧パス … を読み、移すよう促す）」の1文を、「プロファイル（探し方は feature-workflow の『プロファイルの置き場所の扱い』）」のような参照にする | 今回のように場所を変えるたびに約18ファイルを直す必要があり、直し漏れが起きやすい |
+| 1 | seabat-skills: エージェント5つ・スキル13 | プラグイン（今回の作業に入れた（4.2）） | 各ファイルの「プロファイル（… なければ旧パス … を読み、移すよう促す）」の1文を、「プロファイル（探し方は feature-workflow の『プロファイルの置き場所の扱い』）」のような参照にする | 今回のように場所を変えるたびに約18ファイルを直す必要があり、直し漏れが起きやすい |
 
 ## 10. 受け入れテスト
 
