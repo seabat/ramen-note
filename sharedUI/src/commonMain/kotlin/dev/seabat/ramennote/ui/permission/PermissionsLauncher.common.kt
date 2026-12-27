@@ -29,3 +29,10 @@ interface PermissionHandler {
 
 @Composable
 expect fun launchSettings()
+
+/**
+ * 設定アプリ（このアプリの設定画面）を開く関数を返す。
+ * [launchSettings] はコンポーザブルとしてしか呼べないため、イベントハンドラから呼ぶときはこちらを使う。
+ */
+@Composable
+expect fun rememberLaunchSettings(): () -> Unit
