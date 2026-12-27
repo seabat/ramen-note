@@ -151,6 +151,10 @@ adb shell monkey -p dev.seabat.ramennote -c android.intent.category.LAUNCHER 1
 1. **登録**: 店舗詳細の 🍜追加 → 店名は固定表示、日付選択（デフォルト当日）、評価（星5段階）、メニュー情報、感想、他アプリ共有チェックボックス → 「レポートする」
 2. **一覧確認**: 店舗詳細の 🍜一覧、または食レポタブ（全件、年/月フィルタ付き）
 3. **編集/削除**: 食レポカードを長押し → EditReportScreen → 「編集する」/「削除する」
+   - 長押しは `adb shell input swipe <x> <y> <x> <y> 900`（同じ座標を 900ms）で行える
+4. **写真（登録・編集画面の写真欄）**:
+   - 「カメラで撮影」: 押すと camera2 が開く。シャッター（画面下中央）→ Done（resource-id `done_button`）の順に押す。カメラ画面の layout には resource-id が出る（アプリ本体には出ない）。撮影画像は `adb shell run-as dev.seabat.ramennote ls files` の `R_<日時>.png` で保存を確認できる
+   - 「画像選択」: フォトピッカーでサムネイルを選び、右下の Done を押す
 
 ### 訪問予定 CRUD（店舗詳細の📋、または 予定タブ）
 
