@@ -106,7 +106,9 @@ ramen-note は、[Claude Code](https://claude.ai/code) のプラグイン **[sea
 
 ### 必要な環境
 
-- JDK 11 以上
+- JDK 17 以上（ターミナルで `./gradlew` を実行する場合。commit 時の pre-commit フックも使う）
+  - ビルドに使う JDK 21 は Gradle が自動で取得する（`gradle/gradle-daemon-jvm.properties`）
+  - Android Studio からのビルドだけなら用意は不要
 - Android Studio または IntelliJ IDEA
 - Xcode (iOS ビルドの場合)
 
