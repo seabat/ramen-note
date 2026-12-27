@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import dev.seabat.ramennote.ui.components.AppProgressBar
 import dev.seabat.ramennote.ui.components.PhotoSelectionHandler
 import dev.seabat.ramennote.ui.components.alert.AppAlert
 import dev.seabat.ramennote.ui.components.button.MaxWidthButton
+import dev.seabat.ramennote.ui.components.rememberCameraCapture
 import dev.seabat.ramennote.ui.gallery.SharedImage
 import dev.seabat.ramennote.ui.navigation.Screen
 import dev.seabat.ramennote.ui.screens.componens.DateSelectItem
@@ -46,6 +48,7 @@ import dev.seabat.ramennote.ui.screens.componens.ShopInputField
 import dev.seabat.ramennote.ui.share.createPostText
 import dev.seabat.ramennote.ui.share.createRememberedXShareLauncher
 import dev.seabat.ramennote.ui.theme.RamenNoteTheme
+import dev.seabat.ramennote.ui.util.LocalDateSaver
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -72,14 +75,16 @@ fun AddReportScreen(
     goToHistory: () -> Unit,
     viewModel: AddReportViewModelContract = koinViewModel<AddReportViewModel>()
 ) {
-    var menuName by remember { mutableStateOf(menuName) }
+    // 入力欄はアクティビティの作り直し（カメラ表示中の構成変更・プロセス破棄）でも残るよう rememberSaveable で持つ
+    var menuName by rememberSaveable { mutableStateOf(menuName) }
+    // 画像は大きいため保存しない（撮影画像はカメラランチャー側で復元される）
     var image by remember { mutableStateOf(SharedImage()) }
-    var reportedDate by remember {
+    var reportedDate by rememberSaveable(stateSaver = LocalDateSaver) {
         mutableStateOf(scheduledDate ?: createTodayLocalDate())
     }
-    var star by remember { mutableStateOf(1) }
-    var impression by remember { mutableStateOf("") }
-    var postToX by remember { mutableStateOf(false) }
+    var star by rememberSaveable { mutableStateOf(1) }
+    var impression by rememberSaveable { mutableStateOf("") }
+    var postToX by rememberSaveable { mutableStateOf(false) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
@@ -95,6 +100,7 @@ fun AddReportScreen(
         permissionEnabled = permissionEnabled,
         onPermissionEnabledChange = { permissionEnabled = it }
     )
+    val launchCamera = rememberCameraCapture { image = it }
 
     Box(
         modifier =
@@ -139,7 +145,8 @@ fun AddReportScreen(
                     menuName = menuName,
                     sharedImage = image,
                     enablePermission = { permissionEnabled = true },
-                    onMenuValueChange = { menuName = it }
+                    onMenuValueChange = { menuName = it },
+                    onCameraClick = launchCamera
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

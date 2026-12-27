@@ -1,6 +1,7 @@
 package dev.seabat.ramennote.ui.permission
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
@@ -83,7 +84,17 @@ actual class PermissionsLauncher actual constructor(
 
 @Composable
 actual fun launchSettings() {
+    openAppSettings(LocalContext.current)
+}
+
+@Composable
+actual fun rememberLaunchSettings(): () -> Unit {
     val context = LocalContext.current
+    return remember(context) { { openAppSettings(context) } }
+}
+
+/** アプリの詳細設定画面（設定アプリ）を開く */
+private fun openAppSettings(context: Context) {
     Intent(
         ACTION_APPLICATION_DETAILS_SETTINGS,
         Uri.fromParts("package", context.packageName, null)
