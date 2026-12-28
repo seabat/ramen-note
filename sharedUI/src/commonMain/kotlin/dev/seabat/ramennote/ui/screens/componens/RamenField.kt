@@ -3,7 +3,6 @@ package dev.seabat.ramennote.ui.screens.componens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,13 +38,16 @@ import ramennote.sharedui.generated.resources.Res
 import ramennote.sharedui.generated.resources.add_shop_menu_name_label
 import ramennote.sharedui.generated.resources.add_shop_no_image
 import ramennote.sharedui.generated.resources.add_shop_select_button
+import ramennote.sharedui.generated.resources.camera_capture_button
 
 @Composable
 fun RamenField(
     menuName: String = "",
     sharedImage: SharedImage?,
     enablePermission: () -> Unit,
-    onMenuValueChange: (String) -> Unit
+    onMenuValueChange: (String) -> Unit,
+    // null のときは「カメラで撮影」を表示しない
+    onCameraClick: (() -> Unit)? = null
 ) {
     Box(
         modifier = Modifier.fillMaxWidth()
@@ -76,7 +79,8 @@ fun RamenField(
                 // 写真
                 PhotoSelectionField(
                     sharedImage = sharedImage,
-                    onClick = enablePermission
+                    onClick = enablePermission,
+                    onCameraClick = onCameraClick
                 )
             }
         }
@@ -98,7 +102,8 @@ fun RamenField(
 @Composable
 private fun PhotoSelectionField(
     sharedImage: SharedImage? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onCameraClick: (() -> Unit)? = null
 ) {
     var imageBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(sharedImage) {
@@ -124,12 +129,24 @@ private fun PhotoSelectionField(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(Res.string.add_shop_select_button),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.Blue,
-                modifier = Modifier.clickable { onClick() }
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TextButton(onClick = onClick) {
+                    Text(
+                        text = stringResource(Res.string.add_shop_select_button),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (onCameraClick != null) {
+                    TextButton(onClick = onCameraClick) {
+                        Text(
+                            text = stringResource(Res.string.camera_capture_button),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            }
             if (imageBitmap != null) {
                 Image(
                     modifier =
@@ -169,7 +186,8 @@ private fun RamenPreview() {
             menuName = "チャーシューメン",
             sharedImage = null,
             enablePermission = {},
-            onMenuValueChange = {}
+            onMenuValueChange = {},
+            onCameraClick = {}
         )
     }
 }

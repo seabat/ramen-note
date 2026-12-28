@@ -118,14 +118,19 @@ actual class PermissionsLauncher actual constructor(
 
 @Composable
 actual fun launchSettings() {
-    // メインスレッドで実行し、canOpenURL を確認してから options/handler 付きで開く
+    openAppSettings()
+}
+
+@Composable
+actual fun rememberLaunchSettings(): () -> Unit = remember { { openAppSettings() } }
+
+/** 設定アプリの本アプリのページを開く。メインスレッドで実行し、canOpenURL を確認してから開く */
+private fun openAppSettings() {
     dispatch_async(dispatch_get_main_queue()) {
         val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return@dispatch_async
         val app = UIApplication.sharedApplication
         if (app.canOpenURL(url)) {
-            app.openURL(url, options = emptyMap<Any?, Any?>()) { _ ->
-                // 失敗時は必要に応じてハンドリング
-            }
+            app.openURL(url, options = emptyMap<Any?, Any?>(), completionHandler = null)
         }
     }
 }

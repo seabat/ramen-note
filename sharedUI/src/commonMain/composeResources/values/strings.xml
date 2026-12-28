@@ -137,6 +137,13 @@
     <string name="editreport_delete_button">削除する</string>
     <string name="editreport_edit_button">編集する</string>
 
+    <!-- Camera Capture -->
+    <string name="camera_capture_button">カメラで撮影</string>
+    <string name="camera_permission_denied_message">カメラで撮影するには、カメラへのアクセス許可が必要です。設定から許可してください。</string>
+    <string name="camera_unavailable_message">このデバイスではカメラを使用できません。</string>
+    <string name="camera_dialog_settings_button">設定</string>
+    <string name="camera_dialog_cancel_button">キャンセル</string>
+
     <!-- Select Shop Dialog -->
     <string name="select_shop_dialog_title">店舗を選択</string>
     <string name="select_shop_dialog_area_label">エリア</string>

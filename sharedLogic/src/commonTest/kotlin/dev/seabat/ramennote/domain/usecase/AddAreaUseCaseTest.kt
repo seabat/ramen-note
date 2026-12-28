@@ -61,6 +61,14 @@ class AddAreaUseCaseTest {
         assertIs<RunStatus.Success<String>>(result)
     }
 
+    @Test
+    fun `invoke - 前後スペース付きの名前でもSuccessのdataは保存名（トリム済み）になる`() = runTest {
+        val result = useCase("  福岡  ")
+
+        assertIs<RunStatus.Success<String>>(result)
+        assertEquals("福岡", result.data)
+    }
+
     private fun createArea(name: String) = Area(
         areaId = 1,
         name = name,

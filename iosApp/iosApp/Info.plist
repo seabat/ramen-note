@@ -31,5 +31,9 @@
     <!-- アプリ表示名 -->
     <key>CFBundleDisplayName</key>
     <string>ラーメンnote</string>
+
+    <!-- 輸出コンプライアンス: OS 標準の HTTPS のみ使用（免除対象） -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
 </dict>
 </plist>

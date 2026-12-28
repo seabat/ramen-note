@@ -1,0 +1,37 @@
+# リリースのワークフロー（android-release.yml・ios-release.yml）が共通で使う、local.properties の作成。
+# アプリの API キーの一覧をこの1か所にまとめる（.claude/rules/secrets.md）。
+# composite action は secrets を直接読めないため、呼び出し側が with: で Secrets を渡す
+name: local.properties を作成
+description: Secrets で渡された API キーから local.properties を作り、空のキーがあれば失敗する
+
+inputs:
+  unsplash-access-key:
+    description: UNSPLASH_ACCESS_KEY の値（secrets.UNSPLASH_ACCESS_KEY を渡す）
+    required: true
+  google-maps-api-key:
+    description: GOOGLE_MAPS_API_KEY の値（secrets.GOOGLE_MAPS_API_KEY を渡す）
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # generateBuildSecrets は local.properties にキーがないと空文字で生成し失敗しないため、ここで空を検出して止める。
+    # inputs の required は実行時に検査されないため、空のチェックはここで行う。
+    # 値はスクリプトに埋め込まず環境変数で渡す（値に記号が含まれてもスクリプトとして解釈されないようにする）
+    - name: local.properties を作成
+      shell: bash
+      env:
+        UNSPLASH_ACCESS_KEY: ${{ inputs.unsplash-access-key }}
+        GOOGLE_MAPS_API_KEY: ${{ inputs.google-maps-api-key }}
+      run: |
+        keys=(UNSPLASH_ACCESS_KEY GOOGLE_MAPS_API_KEY)
+        for name in "${keys[@]}"; do
+          if [ -z "${!name}" ]; then
+            echo "::error::Secret ${name} が設定されていません"
+            exit 1
+          fi
+        done
+        : > local.properties
+        for name in "${keys[@]}"; do
+          echo "${name}=${!name}" >> local.properties
+        done

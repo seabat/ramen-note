@@ -4,7 +4,8 @@
 KMP（Kotlin Multiplatform）のラーメン店管理アプリ。Android / iOS 対応、Compose Multiplatform を使用。
 
 ## 言語・コミュニケーション
-- コード内コメント・コミットメッセージ・PR・ドキュメントはすべて日本語で記述する
+- コード内コメント・PR・ドキュメントは日本語で記述する
+- commit メッセージの規約 → `.claude/rules/commit.md`
 
 ## 技術スタック
 Compose Multiplatform（UI）/ Room（DB）/ Koin（DI）/ Ktor（HTTP）/ Coil（画像）/
@@ -70,27 +71,31 @@ ramen-note/
   （固定中のバージョンと理由、更新手順、iOS を含む検証コマンド）
 - **過去のデグレ再発防止パターン** → `.claude/rules/regression-patterns.md`
   （HistoryScreen 自動スクロール、RunStatus.Success 完了コールバックの LaunchedEffect ラップ等。
-  該当箇所を実装する前に読むこと。`regression-reviewer` スキルが commit 時に同じ内容で照合する）
+  該当箇所を実装する前に読むこと）
+- **UI/UX（Material Design 3・ユーザビリティ・アクセシビリティ）** → `.claude/rules/ui-ux.md`
+  （画面・コンポーネントの実装・レビュー時。BasicTextField 構造の維持など固有事項を含む）
+- **Compose / KMP の落とし穴** → `.claude/rules/compose-kmp.md`
+  （副作用の LaunchedEffect 化、LaunchedEffect のキー、コルーチンスコープ、状態の購読）
+- **commit メッセージ規約** → `.claude/rules/commit.md`
+  （形式・type・バージョン更新の例外・トレーラー）
 
-## 自動起動するサブエージェント / スキル
-実装中、以下の変更を行ったら対応するサブエージェント・スキルを起動すること（PostToolUse Hook でも該当時にリマインダが出る）。
-- **画面（`*Screen.kt`）を作成・大きく変更したら** → `ui-ux-designer` エージェントで UI/UX（Material Design 3 準拠・アクセシビリティ等）を確認
-- **`.claude/` 配下（agents / skills / settings.json 等）または `build.gradle.kts` を変更したら** → `readme-updater` スキルで README を最新化
+各ルールファイル末尾の「## 判定基準」節に、チェック対象ファイルと
+チェック項目（必須 = FAIL / 推奨 = WARN）を定義している。ルール検査（pre-commit・レビュー）はこの節を読んで
+判定するため、ルールを追加する際は同じ形式の節を設けること。
 
-LazyColumn を含む画面や、RunStatus.Success 完了コールバックを持つ画面（`*Screen.kt`）のデグレ確認は
-`regression-reviewer` スキルが commit 時に自動実行するため、実装中にセッション上で起動する必要はない
-（詳細は下記 Hooks 参照）。
+## 開発フロー
+開発フローのエージェント・汎用スキルはプラグインにある（直すときはプラグイン側で行い、`.claude/skills/`・`.claude/agents/` には
+置かない。どのプラグインかは `.claude/README.md`）。ramen-note 固有の値はプロファイル `.claude/seabat-skills/profile.md`。
 
-## Hooks
-自動動作の詳細は @.claude/settings.json を参照。
-PostToolUse: Edit/Write 後に変更ファイルを判定し、上記サブエージェントの起動を促すリマインダを注入する。
+## スキルの設計方針
+`.claude/skills/` のスキルは、本文に目的・手順の骨格・判断の基準だけを書き、例外を列挙しない。確実さはスクリプトの
+検出・検算・巻き戻しで担保し、想定外では理由を示して止まる。取り消しにくい操作（書き換え・commit）は実行前の確認を
+手順に置く。
 
-git の pre-commit フック（`.githooks/pre-commit`）が commit 時に ktlint 整形 → `rules-reviewer` →
-`regression-reviewer` を自動実行し、整形差分や FAIL があれば commit をブロックする（Claude Code の
-Hooks とは別物）。`regression-reviewer` は `.claude/rules/regression-patterns.md` に蓄積された
-チェックリストに基づき、対象ファイル（`HistoryScreen.kt`、または LazyColumn・onCompleted を含む
-`*Screen.kt`）がステージされている場合のみ実行される。
-詳細は README の「Git Hooks の設定」を参照。
+## pre-commit フック
+commit 時に `.githooks/pre-commit` が ktlint 整形とルール検査を実行し、整形差分・FAIL・
+プラグインの未導入や版の不足があれば commit を中止する。中止されたら出力に従って直す（`--no-verify` で飛ばさない）。
+仕組みは `.claude/README.md` の「pre-commit フック」、有効化とプラグインの導入は README の「セットアップ」。
 
 ## 注意事項
 - Room の KSP 生成タスクと Compose Resource 生成タスクに依存関係がある（build.gradle.kts 参照）
