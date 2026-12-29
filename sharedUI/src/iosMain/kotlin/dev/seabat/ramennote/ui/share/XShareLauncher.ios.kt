@@ -11,6 +11,7 @@ import platform.Foundation.dataWithBytes
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
+import platform.UIKit.popoverPresentationController
 
 actual class XShareLauncher {
     @OptIn(ExperimentalForeignApi::class)
@@ -48,7 +49,14 @@ actual class XShareLauncher {
                 activityItems = items.toList(),
                 applicationActivities = null
             )
-        // TODO: iPad対応（popoverPresentationControllerの設定）
+
+        // iPad ではポップオーバーで表示されるため、起点となる sourceView がないと例外でアプリが終了する。
+        // sourceRect は既定値（CGRectNull）のままにし、画面の回転やサイズ変更に追従させる。
+        // 起点が画面全体で矢印の指す先がないため、矢印は表示しない。iPhone ではこの設定は使われない
+        activityViewController.popoverPresentationController?.apply {
+            sourceView = viewController.view
+            permittedArrowDirections = 0uL
+        }
 
         viewController.presentViewController(
             viewControllerToPresent = activityViewController,
