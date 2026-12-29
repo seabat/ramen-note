@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>スクリーンショット（iPhone 1320x2868 / iPad 2064x2752）</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.canvas { width: 1320px; height: 2868px; }
+.canvas.light { background: linear-gradient(170deg, #fff8f6 0%, #ffe9e0 55%, #ffdbcf 100%); }
+.copy { left: 0; top: 150px; width: 1320px; text-align: center; color: #fff; }
+.light .copy { color: #5d260f; }
+h1 { font-weight: 800; font-size: 124px; line-height: 1.28; white-space: nowrap; }
+h1 i { font-style: normal; margin-right: -.6em; } /* 読点の余白で中央がずれて見えるのを防ぐ */
+p { margin-top: 34px; font-weight: 600; font-size: 50px; color: #ffe6dc; white-space: nowrap; }
+.light p { color: #77574c; }
+.phone { position: absolute; left: 150px; top: 700px; width: 1020px; padding: 24px; border-radius: 156px; background: #1d1411;
+  box-shadow: 0 0 0 5px #6d564d, 0 50px 100px rgba(35,10,0,.4); }
+.phone img { display: block; width: 100%; border-radius: 132px; }
+.phone::after { content: ""; position: absolute; left: 50%; top: 56px; width: 280px; height: 80px; margin-left: -140px; border-radius: 40px; background: #000; }
+/* 6枚目: 安心の3点 */
+ul { position: absolute; left: 150px; top: 560px; width: 1020px; list-style: none; }
+li { display: flex; align-items: center; height: 168px; margin-bottom: 26px; padding: 0 48px; border-radius: 40px; background: #fff8f6; color: #5d260f; font-weight: 800; font-size: 60px; }
+li svg { width: 76px; height: 76px; margin-right: 36px; flex: none; }
+.trust .phone { top: 1210px; }
+/* iPad 用。端末の下側は画像の外へはみ出させ、中身を大きく見せる */
+.ipad.canvas { width: 2064px; height: 2752px; }
+.ipad .copy { top: 116px; width: 2064px; }
+.ipad h1 { font-size: 118px; }
+.ipad h1 i { margin-right: -.3em; }
+.ipad h1 br { display: none; }
+.ipad p { margin-top: 24px; font-size: 58px; }
+.ipad .phone { left: 142px; top: 464px; width: 1780px; padding: 40px; border-radius: 96px; }
+.ipad .phone img { border-radius: 58px; }
+.ipad .phone::after { display: none; }
+.ipad ul { left: 142px; top: 340px; width: 1780px; display: flex; gap: 24px; }
+.ipad li { flex: auto; justify-content: center; height: 160px; margin: 0; padding: 0 30px; font-size: 56px; white-space: nowrap; }
+.ipad li svg { width: 68px; height: 68px; margin-right: 24px; }
+.ipad.trust .phone { top: 620px; }
+</style></head>
+<body><div class="canvas" id="c"></div>
+<script>
+// 1枚につき1つのことを伝える。URL の ?1 〜 ?6 が iPhone 用、?1-ipad 〜 ?6-ipad が iPad 用
+const pages = [
+  { img: 'shop', t: '行きたい店を、<br>もう忘れない', s: '評価・最寄り駅・メモをまとめて保存' },
+  { img: 'history', t: '食べた一杯を、<br>写真と残す', s: '星の評価と感想もいっしょに', light: 1 },
+  { img: 'note', t: 'エリアごとに、<br>店を整理', s: '行く場所から、お店を探せる' },
+  { img: 'schedule', t: '次に行く日を、<br>決めておく', s: 'いちばん近い予定はホームに表示', light: 1 },
+  { img: 'home', t: '一年の食べ歩きが、<br>ひと目でわかる', s: '月ごとの食レポ回数をグラフで表示' },
+  { img: 'home', t: '安心して、<br>記録できる', list: ['広告なし', '会員登録なし', '食レポと写真は端末の中に'], light: 1 },
+];
+const [no, ipad] = location.search.slice(1).split('-');
+const g = pages[(+no || 1) - 1], c = document.getElementById('c');
+const check = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#8f4c33"/><path d="M6.5 12.5l3.7 3.7 7.3-7.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+if (ipad) c.classList.add('ipad');
+if (g.light) c.classList.add('light');
+if (g.list) c.classList.add('trust');
+c.innerHTML = `<div class="abs copy"><h1>${g.t.replace('、', '<i>、</i>')}</h1>${g.s ? `<p>${g.s}</p>` : ''}</div>`
+  + (g.list ? `<ul>${g.list.map(x => `<li>${check}${x}</li>`).join('')}</ul>` : '')
+  + `<div class="phone"><img src="screens/${ipad ? 'ipad/' : ''}${g.img}.png"></div>`;
+</script></body></html>
