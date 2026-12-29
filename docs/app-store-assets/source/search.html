@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>検索 3840x2560</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.canvas { width: 3840px; height: 2560px; }
+/* 必ず見える範囲: x836 y765 2168x1030。言葉と画面の上半分をこの中に入れる */
+.copy { left: 836px; top: 765px; width: 2168px; text-align: center; color: #fff; }
+h1 { font-weight: 800; font-size: 160px; line-height: 1.1; white-space: nowrap; }
+p { margin-top: 18px; font-weight: 600; font-size: 60px; line-height: 1.2; color: #ffe6dc; white-space: nowrap; }
+.phone { position: absolute; top: 1062px; width: 690px; padding: 16px; border-radius: 104px; background: #1d1411;
+  box-shadow: 0 0 0 4px #6d564d, 0 40px 80px rgba(35,10,0,.45); }
+.phone img { display: block; width: 100%; border-radius: 88px; }
+/* 画面上部の黒い島 */
+.phone::after { content: ""; position: absolute; left: 50%; top: 38px; width: 190px; height: 54px; margin-left: -95px; border-radius: 27px; background: #000; }
+</style></head>
+<body><div class="canvas" id="c">
+  <img class="ghost" src="notebook.png" style="width:760px;left:20px;top:90px;transform:rotate(-14deg)">
+  <img class="ghost" src="notebook.png" style="width:640px;left:90px;top:1560px;transform:rotate(12deg)">
+  <img class="ghost" src="notebook.png" style="width:660px;left:3080px;top:120px;transform:rotate(13deg)">
+  <img class="ghost" src="notebook.png" style="width:720px;left:3080px;top:1500px;transform:rotate(-10deg)">
+  <div class="abs copy"><h1>店の登録から食レポまで</h1><p>広告なし・会員登録なし・記録は端末の中に</p></div>
+  <div class="phone" style="left:841px"><img src="screens/shop.png"></div>
+  <div class="phone" style="left:1575px"><img src="screens/home.png"></div>
+  <div class="phone" style="left:2309px"><img src="screens/history.png"></div>
+  <div class="safe" style="left:836px;top:765px;width:2168px;height:1030px"></div>
+</div><script>if(location.search==='?guide')document.getElementById('c').classList.add('guide')</script></body></html>

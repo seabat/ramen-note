@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>ヘッダー 3840x1646</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.canvas { width: 3840px; height: 1646px; }
+/* 必ず見える範囲: x1097 y493 1646x661 */
+.book { left: 1099px; top: 496px; }
+.book img { height: 640px; display: block; filter: drop-shadow(0 14px 22px rgba(40,12,2,.4)); }
+.copy { left: 1796px; top: 493px; height: 661px; width: 947px; display: flex; flex-direction: column; justify-content: center; color: #fff; }
+h1 { font-weight: 800; font-size: 154px; line-height: 1.3; letter-spacing: -.01em; white-space: nowrap; }
+p { margin-top: 44px; font-weight: 600; font-size: 46px; color: #ffe6dc; white-space: nowrap; }
+</style></head>
+<body><div class="canvas" id="c">
+  <img class="ghost" src="notebook.png" style="width:760px;left:60px;top:-120px;transform:rotate(-14deg)">
+  <img class="ghost" src="notebook.png" style="width:640px;left:330px;top:900px;transform:rotate(12deg)">
+  <img class="ghost" src="notebook.png" style="width:620px;left:2950px;top:-90px;transform:rotate(13deg)">
+  <img class="ghost" src="notebook.png" style="width:820px;left:3030px;top:760px;transform:rotate(-10deg)">
+  <div class="abs book"><img src="notebook.png"></div>
+  <div class="abs copy"><h1>次の一杯を、<br>ノートに。</h1><p>広告なし・会員登録なし・記録は端末の中に</p></div>
+  <div class="safe" style="left:1097px;top:493px;width:1646px;height:661px"></div>
+</div><script>if(location.search==='?guide')document.getElementById('c').classList.add('guide')</script></body></html>

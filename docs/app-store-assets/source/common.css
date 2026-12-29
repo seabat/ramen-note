@@ -1,0 +1,13 @@
+/* ヘッダーと検索の画像で共通の配色・書体 */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Hiragino Sans", sans-serif; overflow: hidden; }
+.canvas { position: relative; overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 85% at 50% 45%, #b56a4d 0%, rgba(181,106,77,0) 100%),
+    linear-gradient(160deg, #a55d42 0%, #8f4c33 45%, #5d260f 100%); }
+.abs { position: absolute; }
+/* 背景に散らす飾りのノート（切れてもよい） */
+.ghost { position: absolute; opacity: .11; }
+/* 確認用の枠（?guide を付けたときだけ表示） */
+.safe { position: absolute; border: 6px dashed #00e5ff; display: none; }
+.guide .safe { display: block; }
