@@ -3,8 +3,8 @@
 seabat-skills プラグインのスキル・エージェント（`seabat-skills:feature-workflow` 一式や、単独で使う verify-regression・operate-android-app 等）が読む、
 **このプロジェクト固有の値**をまとめたファイル。エージェントやスキル本体にはプロジェクト固有の値を
 書かず、すべてここから読む。読むのは開発エージェントと汎用スキル（write-design-doc / gather-project-context / verify-build /
-write-unit-tests / verify-acceptance / verify-regression / operate-android-app / operate-ios-app / update-rules /
-check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）。
+write-unit-tests / verify-acceptance / verify-regression / operate-android-app / operate-ios-app /
+propose-agent-doc-updates / apply-agent-doc-updates / check-project-rule-compliance / update-readme。いずれも `seabat-skills:` 付き）。
 
 - 見出し（`## …`）と表の列名は各スキルが参照するため変更しないこと
 - 項目が存在しない・空欄の場合、その工程は「未実施（プロファイル未定義）」として報告し、フローは止めない
