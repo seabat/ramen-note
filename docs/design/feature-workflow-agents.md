@@ -69,7 +69,8 @@ seabat-skills プラグイン（plugins/seabat-skills/）
     ├── write-unit-tests/       # │ 固有値はプロファイルから読む
     ├── verify-acceptance/        # │
     ├── verify-regression/        # │ リグレッション（役割「リグレッション」。テストケース集はプロファイルの「リグレッション」節）
-    ├── update-rules/            # ┘
+    ├── propose-agent-doc-updates/  # │ エージェント向け文書（ルール・プロファイル・操作レシピなど）の更新の提案
+    ├── apply-agent-doc-updates/    # ┘ 承認された提案の反映
     ├── operate-android-app/     # 端末操作（プロファイルの「プラットフォーム」節の操作スキル。起動手順・画面遷移は操作レシピから読む）
     ├── operate-ios-app/         #
     ├── update-readme/           # README 更新（プロファイルの役割「README 更新」。管轄はプロファイルの「README」節）
@@ -183,10 +184,10 @@ ramen-note（.claude/）
 | `seabat-skills:feature-implementer` | opus | 設計書（作業メモ）に沿って実装する。言語・プラットフォームを問わず1エージェント。引き渡し前に整形・ビルドを通す | プロダクションコード、設計書の「変更予定ファイル」節 | gather-project-context, verify-build, commit-changes |
 | `seabat-skills:code-reviewer` | opus | 下記①〜④を統合し、必須 / 推奨・根拠付きの単一の指摘リストを返す | なし（編集しない） | gather-project-context, ルール検査, /code-review |
 | `seabat-skills:tester` | sonnet | 単体テスト・受け入れテスト・リグレッションテスト。プロダクションコードの不具合は直さず差し戻す | テストコード、設計書の「受け入れテスト」節、テストケース集、操作手順、スクリーンショット | verify-build, write-unit-tests, verify-acceptance, リグレッション, 端末操作 |
-| `seabat-skills:doc-updater` | sonnet | 承認されたルール・スキル更新提案の反映と、README の更新を行い、それぞれ別 commit にする。反映できない提案・再検査の FAIL は止めて返す | 提案の対象ファイル、README | update-rules（apply）, ルール検査, README 更新（`--no-confirm`）, commit-changes |
+| `seabat-skills:doc-updater` | sonnet | 承認されたルール・スキル更新提案の反映と、README の更新を行い、それぞれ別 commit にする。反映できない提案・再検査の FAIL は止めて返す | 提案の対象ファイル、README | apply-agent-doc-updates, ルール検査, README 更新（`--no-confirm`）, commit-changes |
 
 - 判断の重い設計・実装・レビューは opus、手順の決まったテスト・反映は sonnet にしている
-- **共通**: 返答の末尾に「ルール・スキル更新の提案」節（`update-rules` の提案形式）を持つ。提案するのは、
+- **共通**: 返答の末尾に「エージェント向け文書の更新の提案」節（`propose-agent-doc-updates` の提案形式）を持つ。提案するのは、
   コードや git 履歴を読んでも分からない、後から見て非自明なことだけ
 
 ### code-reviewer の観点
@@ -258,7 +259,8 @@ ramen-note（.claude/）
 | `seabat-skills:verify-build` | feature-implementer（`quick`）、tester（`full`） | プロファイルのコマンドを実行し、ログを要約して失敗原因を分類する |
 | `seabat-skills:write-unit-tests` | tester | 既存テストから書き方を読み取り、受け入れ条件と差分からテストを追加し、受け入れ条件との対応表を作る |
 | `seabat-skills:verify-acceptance` | tester | 受け入れ条件からケースを作り、プロファイルの端末操作スキルで実行・記録し、テストデータを削除する |
-| `seabat-skills:update-rules` | 全エージェント（提案）、doc-updater（反映） | 提案の形式と、反映手順（既存書式に合わせる → ルール再検査 → 別 commit） |
+| `seabat-skills:propose-agent-doc-updates` | 設計・実装・レビュー・テストの各エージェント | エージェント向け文書（ルール・プロファイル・操作レシピなど）の更新を提案する。提案の基準と形式を持つ |
+| `seabat-skills:apply-agent-doc-updates` | doc-updater | 承認された提案の反映手順（既存書式に合わせる → ルール再検査 → 別 commit） |
 | `seabat-skills:update-readme` | doc-updater（プロファイルの役割「README 更新」）、ユーザー | プロファイルの「README」節の管轄セクションだけを情報源と照合し、ずれている箇所を直す（`--no-confirm` で確認を省く） |
 
 ### 機能の設計書と受け入れ条件
@@ -344,7 +346,7 @@ ramen-note（.claude/）
 | デグレ防止チェック | `regression-patterns.md`（差戻しで直したバグが同じ型で再発しうるなら CHECK-N を追加） | 提案 → 承認 |
 | 規約・制約 | `rules/*.md` | 提案 → 承認 |
 | 固有スキル・プロファイル | `skills/*/SKILL.md`（ramen-note に残る固有スキル）、`.claude/seabat-skills/profile.md` | 提案 → 承認 |
-| プラグインのスキル・エージェント | seabat-skills の `skills/`・`agents/` | ramen-note からは反映しない（`update-rules apply` は「プラグイン側で対応が必要」として返す）。seabat-skills リポジトリで別途対応する |
+| プラグインのスキル・エージェント | seabat-skills の `skills/`・`agents/` | ramen-note からは反映しない（`apply-agent-doc-updates` は「プラグイン側で対応が必要」として返す）。seabat-skills リポジトリで別途対応する |
 
 - 設計担当の提案は設計の承認で確認し、承認分は**実装の前に** doc-updater が反映する（実装担当・レビュー担当がそれに従えるようにするため）
 - それ以外のエージェントの提案は結果の承認で確認し、doc-updater が実装とは別の commit で反映する
